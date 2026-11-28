@@ -29,6 +29,7 @@ def main():
     for lod,size,triangles in CASES[args.family]:
         src=w/f"lod{lod}-source";dst=w/f"lod{lod}-atlas"
         result={"family":args.family,"lod":lod,"texture_size":size,"expected_triangles":triangles,"status":"FAIL"}
+        violations = []
         try:
             a=build(request,args.blender,args.godot,src,derived_lod=lod)
             result["source"]=a
@@ -44,6 +45,9 @@ def main():
             result["atlas"]=r
             if r["status"]!="PASS":raise ValueError("atlas native stage failed")
             if r["asset"]["triangles"]!=triangles:raise ValueError("historical triangle count drift")
+            for report in ("blender_uv_precision", "godot_uv_precision"):
+                if r[report]["subpixel_altitude_triangles"]:
+                    violations.append(f"{report}: UV2 has subpixel triangles")
             if old is not None:
                 if old["asset"]["maps"]!=r["asset"]["maps"]:raise ValueError("PBR map regression")
                 result["capture_hash_equal"]=digest(baseline/"staging/capture.png")==digest(dst/"staging/capture.png")
@@ -55,6 +59,12 @@ def main():
                 result["full_detail_capture_hash_equal"]=equal
                 result["full_detail_pixel_identity"]="PASS" if equal else "FAIL"
                 result["visual_review"]="NOT_RUN"
+                if not result["capture_hash_equal"]:
+                    violations.append("default A/B pixels differ")
+                if not equal:
+                    violations.append("full-detail A/B pixels differ")
+            if violations:
+                raise ValueError(", ".join(violations))
             result["status"]="PASS"
         except Exception as exc:
             failed=True;result["error"]=str(exc)
