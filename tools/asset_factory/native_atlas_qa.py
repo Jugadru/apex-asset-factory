@@ -4,6 +4,8 @@ import json
 import os
 from pathlib import Path
 import sys
+import shutil
+import subprocess
 from asset_factory.build import build, HERE, digest
 from asset_factory.stage_pbr import stage
 from asset_factory.atlas_capture import capture_full_detail
@@ -11,6 +13,26 @@ from asset_factory.atlas_capture import capture_full_detail
 CASES={"2012":((0,256,11804),(1,256,6844),(2,256,4252)),
        "gt":((0,256,15080),(2,512,4904)),
        "endurance":((0,256,15116),)}
+
+LOD_COUNTS = {"2012": {0: 109, 1: 65, 2: 45},
+              "gt": {0: 125, 2: 53}, "endurance": {0: 123}}
+
+
+def audit_lod_uv(godot, staging):
+    script = "lod_uv_audit.gd"
+    shutil.copyfile(HERE / script, staging / script)
+    result = subprocess.run(
+        [godot, "--headless", "--path", str(staging), "--script", f"res://{script}"],
+        capture_output=True, text=True, check=True, timeout=60,
+    )
+    if "ERROR:" in result.stderr:
+        raise ValueError(result.stderr)
+    reports = [line.removeprefix("MESH_AUDIT ") for line in result.stdout.splitlines()
+               if line.startswith("MESH_AUDIT ")]
+    if len(reports) != 1:
+        raise ValueError("Expected one Godot LOD audit report")
+    return json.loads(reports[0])
+
 
 def logs(w):
     for path in sorted(w.glob("*.log")):
@@ -45,6 +67,13 @@ def main():
             result["atlas"]=r
             if r["status"]!="PASS":raise ValueError("atlas native stage failed")
             if r["asset"]["triangles"]!=triangles:raise ValueError("historical triangle count drift")
+            lod_audit = audit_lod_uv(args.godot, dst / "staging")
+            result["lod_uv0"] = lod_audit
+            expected_lods = LOD_COUNTS[args.family][lod]
+            if lod_audit["lod_levels"] != expected_lods:
+                violations.append(f"expected {expected_lods} LODs, got {lod_audit['lod_levels']}")
+            if lod_audit["base_uv0_degenerate"] or lod_audit["lod_uv0_degenerate"]:
+                violations.append("Godot UV0 has degenerate triangles")
             for report in ("blender_uv_precision", "godot_uv_precision"):
                 if r[report]["subpixel_altitude_triangles"]:
                     violations.append(f"{report}: UV2 has subpixel triangles")
