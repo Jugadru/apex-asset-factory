@@ -58,13 +58,20 @@ def main():
             result["source"]=a
             if a["status"]!="BUILT":raise ValueError("original build failed")
             source_sha=digest(src/"staging/asset.glb")
-            # LOD0 A/B render captures remain ephemeral. No asset publication.
+            # Every original source case needs an independent baseline, including GT LOD2.
+            # A source case is not an individual Godot-generated surface LOD.
             baseline=w/f"lod{lod}-baseline"
-            old=stage(src,source_sha,args.blender,args.godot,baseline,size,True,True,True) if lod==0 else None
-            if old is not None:
-                result["baseline"]=old
-                if old["status"]!="PASS":raise ValueError("baseline PBR failed")
-            r=stage(src,source_sha,args.blender,args.godot,dst,size,lod==0,True,True,True,2048)
+            old=stage(src,source_sha,args.blender,args.godot,baseline,size,True,True,True)
+            result["baseline"]=old
+            if old["status"]!="PASS":raise ValueError("baseline PBR failed")
+            before_full=capture_full_detail(baseline/"staging",w/f"lod{lod}-baseline-full-detail",args.godot,old["asset"]["sha256"])
+            repeat_full=capture_full_detail(baseline/"staging",w/f"lod{lod}-baseline-full-detail-repeat",args.godot,old["asset"]["sha256"])
+            aa=compare_pngs(w/f"lod{lod}-baseline-full-detail/capture.png",w/f"lod{lod}-baseline-full-detail-repeat/capture.png",960,540)
+            result["full_detail_aa"]=aa
+            result["full_detail_aa_captures"]={"first":before_full,"repeat":repeat_full}
+            if aa["pixel_identity"]!="PASS" or not aa["png_sha256_equal"]:
+                raise ValueError("full-detail A/A unstable; A/B not interpretable")
+            r=stage(src,source_sha,args.blender,args.godot,dst,size,True,True,True,True,2048)
             result["atlas"]=r
             if r["status"]!="PASS":raise ValueError("atlas native stage failed")
             if r["asset"]["triangles"]!=triangles:raise ValueError("historical triangle count drift")
@@ -78,20 +85,12 @@ def main():
             for report in ("blender_uv_precision", "godot_uv_precision"):
                 if r[report]["subpixel_altitude_triangles"]:
                     violations.append(f"{report}: UV2 has subpixel triangles")
-            if old is not None:
+            if old["status"]=="PASS":
                 if old["asset"]["maps"]!=r["asset"]["maps"]:raise ValueError("PBR map regression")
                 # Keep the existing exact file gate and independently decode pixels.
                 default_ab=compare_pngs(baseline/"staging/capture.png",dst/"staging/capture.png",960,540)
                 result["default_ab"]=default_ab
                 result["capture_hash_equal"]=default_ab["png_sha256_equal"]
-                # Independent A/A capture at the same explicit source LOD, using fresh imports.
-                before_full=capture_full_detail(baseline/"staging",w/f"lod{lod}-baseline-full-detail",args.godot,old["asset"]["sha256"])
-                repeat_full=capture_full_detail(baseline/"staging",w/f"lod{lod}-baseline-full-detail-repeat",args.godot,old["asset"]["sha256"])
-                aa=compare_pngs(w/f"lod{lod}-baseline-full-detail/capture.png",w/f"lod{lod}-baseline-full-detail-repeat/capture.png",960,540)
-                result["full_detail_aa"]=aa
-                result["full_detail_aa_captures"]={"first":before_full,"repeat":repeat_full}
-                if aa["pixel_identity"]!="PASS" or not aa["png_sha256_equal"]:
-                    raise ValueError("full-detail A/A unstable; A/B not interpretable")
                 after_full=capture_full_detail(dst/"staging",w/f"lod{lod}-atlas-full-detail",args.godot,r["asset"]["sha256"])
                 result["full_detail_captures"]={"baseline":before_full,"atlas":after_full}
                 full_ab=compare_pngs(w/f"lod{lod}-baseline-full-detail/capture.png",w/f"lod{lod}-atlas-full-detail/capture.png",960,540)
