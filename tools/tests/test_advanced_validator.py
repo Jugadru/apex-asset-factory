@@ -105,7 +105,9 @@ class AdvancedValidatorTest(unittest.TestCase):
             inspect(self.a, 2, "wheel")
         with self.assertRaisesRegex(ValueError, "wheel or mesh coverage"):
             inspect(self.a, 3)
-        self.doc["nodes"][1]["name"] = "seat"
+        self.doc["nodes"][0]["children"] = [1]
+        self.doc["nodes"] = self.doc["nodes"][:2]
+        self.doc["nodes"][1]["name"] = "tire_rim_hub"
         self.write()
         with self.assertRaisesRegex(ValueError, "missing wheel part"):
             inspect(self.a, 3, "wheel")

@@ -268,8 +268,13 @@ def inspect(path, budget=100000, profile="vehicle"):
         root = nodes[roots[0]]
         require("wheel" in (root.get("name") or "").lower() and root.get("children"), "wheel assembly root")
         part_names = [(node.get("name") or "").lower() for node in nodes if "mesh" in node]
-        for role in ("tire", "rim", "hub"):
-            require(any(role in name.split("_") for name in part_names), "missing wheel part: " + role)
+        roles = {"tire", "rim", "hub"}
+        identified = set()
+        for name in part_names:
+            matching = roles.intersection(name.split("_"))
+            if len(matching) == 1:
+                identified.update(matching)
+        require(identified == roles, "missing wheel part: distinct tire, rim and hub required")
         triangles = sum(mesh_triangles[node["mesh"]] for node in nodes if "mesh" in node)
         require(triangles <= budget, "instanced wheel triangle budget")
     return {"status":"PASS","scope":"static untextured indexed " + profile + " subset",
