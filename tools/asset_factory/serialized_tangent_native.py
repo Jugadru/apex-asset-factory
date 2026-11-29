@@ -11,6 +11,7 @@ from asset_factory.pixel_compare import compare_pngs
 from asset_factory.secure_run import run
 from asset_factory.validate_glb import require
 from asset_factory.serialized_tangents import append_tangents
+from asset_factory.residual_pixels import diagnose
 from asset_factory.paired_native_uv_audit import verify_import
 from asset_factory.native_atlas_qa import logs, CASES
 
@@ -101,6 +102,12 @@ def case(args,w,family,level,size,triangles,req):
             result[label]=receipt
         require(digest(rs/"asset.glb")==r["asset"]["sha256"] and digest(cs/"asset.glb")==c["asset"]["sha256"],"parent changed")
         result["status"]="PASS" if all(result[k]["ab"]["pixel_identity"]=="PASS" and result[k]["ab"]["png_sha256_equal"] for k in ("reference","atlas")) else "FAIL"
+        if result["status"]=="FAIL" and result["reference"]["ab"]["pixel_identity"]=="PASS":
+            result["residual_pixels"]=diagnose(w/"reference-explicit",w/"atlas-explicit",
+                result["reference"]["sha256"],result["atlas"]["sha256"],baseline,w/"atlas-capture/capture.png",
+                w/"residual",g)
+            # Diagnostic runtime intervention does not replace the persisted GLB gate.
+
     except Exception as exc:
         result["error"]=str(exc)
         for path in w.iterdir():

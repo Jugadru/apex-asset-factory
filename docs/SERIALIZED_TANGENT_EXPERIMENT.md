@@ -25,3 +25,16 @@ This is an explicit-LOD full-detail visual gate, not a claim to recover the
 historical 520 automatic surface LODs or approve default-distance appearance.
 Do not merge the stacked drafts or promote any vehicle solely on this matrix.
 Main's separately merged wheel component/profile work remains untouched.
+
+## Residual pixels: exact order experiment
+Run 46299574693: 133 contracts, all native tangent/UV gates passed, 5/8 exact
+visual cases. 2012 LOD0/1 differ by 2/1 pixels (max channels 28/52), endurance
+LOD0 by 1 pixel (max channel 81). Do not reduce the exact visual gate.
+For failing cases only, locate exact RGBA differences; compare oriented native
+triangles by position and UV0, and report exact decoded normal/tangent differences.
+Reject ambiguous duplicate oriented faces. Compare original index order to
+reference order, preserving winding. No-op controls and intervention each get
+fresh independent A/A captures. Use RenderingServer index-region update with
+verified raw and decoded readback, all other buffers identical. Runtime ordered
+capture is diagnostic evidence only, not persisted GLB approval. No source change
+or release. If successful, investigate persistent importer ordering next.
