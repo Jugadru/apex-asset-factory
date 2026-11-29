@@ -107,11 +107,11 @@ def compare(expected, cells, grid, actual, resolution, flip_v=False, tolerance=T
             "precision_gate":"PASS" if subpixel==0 else "FAIL","promotion":"BLOCKED"}
 
 
-def verify_import(original, candidate, receipt, source_sha, candidate_sha, budget, resolution, flip_v=False):
-    export=verify_export(original,candidate,source_sha,budget,resolution)
+def verify_import(original, candidate, receipt, source_sha, candidate_sha, budget, resolution, flip_v=False, *, adaptive=False):
+    export=verify_export(original,candidate,source_sha,budget,resolution,adaptive=adaptive)
     require(export["sha256"]==candidate_sha,"candidate hash mismatch")
     _,source_doc,source_dec=inspect(original,budget)
-    grid,plan=_plan(source_doc,source_dec,resolution)
+    grid,plan=_plan(source_doc,source_dec,resolution,adaptive=adaptive)
     qa,doc,dec=inspect(candidate,budget,allow_uv2=True)
     require(qa["sha256"]==candidate_sha,"candidate changed")
     require(len({n["mesh"] for n in doc["nodes"] if "mesh" in n})==

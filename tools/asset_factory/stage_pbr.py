@@ -40,8 +40,8 @@ def stage(source,source_sha,blender,godot,workspace,size=256,capture=False,repai
     if uv_atlas:report["stages"]={k:"NOT_RUN" for k in ("source","uv_repair","uv_atlas","textures","blender_import","godot_import","capture")}
     try:
         require(type(uv_atlas) is bool and (not uv_atlas or repair_uv),"atlas requires explicit UV repair")
-        require(atlas_layout in ("independent","paired") and (atlas_layout=="independent" or uv_atlas),"invalid experimental atlas layout")
-        if atlas_layout=="paired":report["experimental_layout"]="paired"
+        require(atlas_layout in ("independent","paired","adaptive") and (atlas_layout=="independent" or uv_atlas),"invalid experimental atlas layout")
+        if atlas_layout in ("paired","adaptive"):report["experimental_layout"]=atlas_layout
         require(type(repair_uv) is bool and type(normal_maps) is bool,"invalid repair/normal option")
         require(not normal_maps or repair_uv,"normal maps require explicit UV repair")
         req,base,asset=source_contract(source,source_sha,size)
@@ -54,8 +54,8 @@ def stage(source,source_sha,blender,godot,workspace,size=256,capture=False,repai
             material_sha=report["uv_repair"]["sha256"];report["stages"]["uv_repair"]="PASS"
         if uv_atlas:
             atlas_source=w/"atlas.glb"
-            atlas_builder=export_paired if atlas_layout=="paired" else generate_atlas
-            report["uv_atlas"]=atlas_builder(material_source,atlas_source,material_sha,req["triangle_budget"],atlas_resolution)
+            atlas_builder=export_paired if atlas_layout in ("paired","adaptive") else generate_atlas
+            report["uv_atlas"]=atlas_builder(material_source,atlas_source,material_sha,req["triangle_budget"],atlas_resolution,**({"adaptive":True} if atlas_layout=="adaptive" else {}))
             material_source=atlas_source;material_sha=report["uv_atlas"]["sha256"];report["stages"]["uv_atlas"]="PASS"
         report["asset"]=generate(material_source,material_sha,target,req["triangle_budget"],size,normal_maps,uv_atlas=uv_atlas);report["stages"]["textures"]="PASS"
         if repair_uv:require(report["asset"]["uv_degenerate_triangles"]==0,"repaired PBR UV regression")
@@ -70,9 +70,9 @@ def stage(source,source_sha,blender,godot,workspace,size=256,capture=False,repai
         if normal_maps:require("APEX_TANGENT_BLENDER PASS" in log,"Blender tangent gate")
         if uv_atlas:require(f"APEX_UV2_BLENDER PASS {report['asset']['triangles']}" in log.splitlines(),"Blender UV2 count mismatch")
         if uv_atlas:
-            if atlas_layout=="paired":
+            if atlas_layout in ("paired","adaptive"):
                 report["blender_uv_precision"]=verify_paired_import(w/"repaired.glb",material_source,w/"blender-uv.json",
-                    report["uv_repair"]["sha256"],material_sha,req["triangle_budget"],atlas_resolution,flip_v=True)
+                    report["uv_repair"]["sha256"],material_sha,req["triangle_budget"],atlas_resolution,flip_v=True,adaptive=atlas_layout=="adaptive")
                 require(report["blender_uv_precision"]["precision_gate"]=="PASS","paired blender UV2 subpixel altitude")
             else:
                 report["blender_uv_precision"]=verify_import(material_source,w/"blender-uv.json",req["triangle_budget"],atlas_resolution,flip_v=True)
@@ -89,9 +89,9 @@ def stage(source,source_sha,blender,godot,workspace,size=256,capture=False,repai
         if normal_maps:require("APEX_TANGENT_GODOT PASS" in log,"Godot tangent gate")
         if uv_atlas:require(f"APEX_UV2_GODOT PASS {report['asset']['triangles']}" in log.splitlines(),"Godot UV2 count mismatch")
         if uv_atlas:
-            if atlas_layout=="paired":
+            if atlas_layout in ("paired","adaptive"):
                 report["godot_uv_precision"]=verify_paired_import(w/"repaired.glb",material_source,w/"godot-uv.json",
-                    report["uv_repair"]["sha256"],material_sha,req["triangle_budget"],atlas_resolution,flip_v=False)
+                    report["uv_repair"]["sha256"],material_sha,req["triangle_budget"],atlas_resolution,flip_v=False,adaptive=atlas_layout=="adaptive")
                 require(report["godot_uv_precision"]["precision_gate"]=="PASS","paired godot UV2 subpixel altitude")
             else:
                 report["godot_uv_precision"]=verify_import(material_source,w/"godot-uv.json",req["triangle_budget"],atlas_resolution,flip_v=False)

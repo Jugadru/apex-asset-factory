@@ -22,13 +22,13 @@ class CompareAtlasNativeTest(unittest.TestCase):
                  patch.object(qa,"audit_lod_uv",return_value={"lod_levels":53}), \
                  patch.object(qa,"capture_full_detail",return_value={}), \
                  patch.object(qa,"exact_image",return_value=({},stable)), \
-                 patch.object(qa,"candidate",side_effect=[{"status":"FAIL"},{"status":"PASS"}]) as cand:
+                 patch.object(qa,"candidate",side_effect=[{"status":"FAIL"},{"status":"PASS"},{"status":"PASS"}]) as cand:
                 report=qa.run_case(args,root,2,512,4904)
             return report,cand.call_args_list
 
     def test_first_candidate_failure_does_not_skip_second(self):
         r,calls=self.exercise()
-        self.assertEqual([c.args[-1] for c in calls],["independent","paired"])
+        self.assertEqual([c.args[-1] for c in calls],["independent","paired","adaptive"])
         self.assertEqual(r["candidates"]["paired"]["status"],"PASS")
         self.assertEqual(r["status"],"FAIL")
         self.assertEqual(r["promotion"],"BLOCKED")

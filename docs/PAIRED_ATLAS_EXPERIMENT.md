@@ -80,3 +80,17 @@ PNG hashes, historical LOD counts, UV0 degeneracy, UV2 precision, maps, atlas
 occupancy and imported buffer sizes. This is source-case A/B, not individual
 render review of each generated LOD. No physical GPU or promotion claim.
 The caller must use independently verified exact runtime archives.
+
+## Adaptive UV2 shape regularization (third diagnostic candidate)
+
+The native comparison additionally evaluates an adaptive candidate. It keeps
+the original paired charts wherever minimum altitude is at least 1.25 pixels
+at the 2048 reference resolution. Otherwise it blends the UV2 chart toward
+a regular triangle or two triangles sharing a common edge, in deterministic
+increments, retaining the first valid result. Source positions, normals,
+UV0 and triangle order remain unchanged. The report records the number of
+adjusted charts, maximum blend and maximum edge-stretch anisotropy relative
+to the shape-preserving chart. This deliberately trades UV2 angular/metric
+distortion for precision; it is not a proof of acceptable baking quality.
+No existing candidate or acceptance gate is removed. The native audit verifies
+the exact adaptive plan, both UV layers, shared edges and overlap.

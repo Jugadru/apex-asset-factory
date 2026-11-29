@@ -11,7 +11,7 @@ import struct
 
 from asset_factory.material_factory import glb, generate
 from asset_factory.paired_atlas_experiment import (
-    chart_groups, pack_chart, check_pair, compare_layouts, metrics,
+    chart_groups, pack_chart, check_pair, compare_layouts, metrics, adaptive_chart,
 )
 from asset_factory.uv_atlas import ATTRS, grid_size
 from asset_factory.validate_glb import inspect, require, MAX_BYTES
@@ -21,7 +21,7 @@ def _primitives(doc):
     return [p for m in doc["meshes"] for p in m["primitives"]]
 
 
-def _plan(doc, decoded, resolution):
+def _plan(doc, decoded, resolution, *, adaptive=False):
     parts=[]
     for prim in _primitives(doc):
         ids=[r[0] for r in decoded[prim["indices"]]]
@@ -35,7 +35,7 @@ def _plan(doc, decoded, resolution):
         uv=[None]*len(ids)
         cells=[None]*(len(ids)//3)
         for group in groups:
-            packed=pack_chart(group,cell,grid,resolution)
+            packed=adaptive_chart(group,cell,grid,resolution,ids)[0] if adaptive else pack_chart(group,cell,grid,resolution)
             check_pair(ids,group,packed)
             for ordinal,coords in zip(group["triangles"],packed):
                 require(cells[ordinal] is None,"duplicate planned triangle")
@@ -87,7 +87,7 @@ def _encode(doc, decoded, planned):
     return glb(output,data)
 
 
-def verify_export(source, candidate, source_sha, budget, resolution=2048):
+def verify_export(source, candidate, source_sha, budget, resolution=2048, *, adaptive=False):
     before,doc,decoded=inspect(source,budget)
     require(before["sha256"]==source_sha,"source hash mismatch")
     after,ad,ax=inspect(candidate,budget,allow_uv2=True)
@@ -97,7 +97,7 @@ def verify_export(source, candidate, source_sha, budget, resolution=2048):
     require(len(doc["meshes"])==len(ad["meshes"]),"mesh count drift")
     for a,b in zip(doc["meshes"],ad["meshes"]):
         require(a.get("name")==b.get("name") and len(a["primitives"])==len(b["primitives"]),"mesh drift")
-    grid,planned=_plan(doc,decoded,resolution)
+    grid,planned=_plan(doc,decoded,resolution,adaptive=adaptive)
     rows=[];vertex_rows=0;shared_edges=0
     primitives=[]
     for src,dst,(old_ids,expected,cells,groups) in zip(_primitives(doc),_primitives(ad),planned):
@@ -128,7 +128,7 @@ def verify_export(source, candidate, source_sha, budget, resolution=2048):
                 shared_edges+=1
         primitives.append((decoded[src["attributes"]["POSITION"]],old_ids))
     measured=metrics(rows,grid,resolution)
-    comparison=compare_layouts(primitives,resolution)
+    comparison=compare_layouts(primitives,resolution,adaptive=adaptive)
     require(vertex_rows==comparison["paired"]["vertex_rows"] and shared_edges==comparison["paired"]["shared_index_edges"],"serialized topology differs from prediction")
     for key,value in measured.items():
         require(value==comparison["paired"][key],"serialized metric drift: "+key)
@@ -140,18 +140,18 @@ def verify_export(source, candidate, source_sha, budget, resolution=2048):
                 baking_readiness="NOT_RUN")
 
 
-def export_paired(source, output, source_sha, budget, resolution=2048):
+def export_paired(source, output, source_sha, budget, resolution=2048, *, adaptive=False):
     p=Path(output).absolute()
     require(not p.exists() and not p.is_symlink() and p.suffix==".glb"
             and p.parent.resolve()==p.parent,"new regular GLB required")
     before,doc,decoded=inspect(source,budget)
     require(before["sha256"]==source_sha,"source hash mismatch")
-    _,planned=_plan(doc,decoded,resolution)
+    _,planned=_plan(doc,decoded,resolution,adaptive=adaptive)
     raw=_encode(doc,decoded,planned)
     require(len(raw)<=MAX_BYTES,"GLB size budget")
     with p.open("xb") as f:
         f.write(raw)
-    return verify_export(source,p,source_sha,budget,resolution)
+    return verify_export(source,p,source_sha,budget,resolution,adaptive=adaptive)
 
 
 def main():

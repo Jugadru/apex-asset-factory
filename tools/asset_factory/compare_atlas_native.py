@@ -27,7 +27,7 @@ def candidate(src, source_sha, baseline, baseline_full, baseline_report,
             "promotion":"BLOCKED","violations":[]}
     bad=report["violations"]
     try:
-        kwargs={"atlas_layout":"paired"} if layout=="paired" else {}
+        kwargs={"atlas_layout":layout} if layout in ("paired","adaptive") else {}
         r=stage(src,source_sha,args.blender,args.godot,dst,size,True,True,True,True,2048,**kwargs)
         report["stage"]=r
         require(r["status"]=="PASS","native stage failed: "+str(r.get("error","unknown")))
@@ -50,8 +50,8 @@ def candidate(src, source_sha, baseline, baseline_full, baseline_report,
         if not ok:bad.append("full detail A/B mismatch")
         atlas=r["uv_atlas"]
         report["metrics"]={
-            "occupied_uv_fraction":atlas["paired"]["occupied_uv_fraction"] if layout=="paired" else atlas["occupied_uv_fraction"],
-            "vertex_rows":atlas["serialized_vertex_rows"] if layout=="paired" else atlas["vertex_rows_after"],
+            "occupied_uv_fraction":atlas["paired"]["occupied_uv_fraction"] if layout in ("paired","adaptive") else atlas["occupied_uv_fraction"],
+            "vertex_rows":atlas["serialized_vertex_rows"] if layout in ("paired","adaptive") else atlas["vertex_rows_after"],
             "mesh_buffer_bytes":lods["mesh_buffer_bytes"],"lod_index_bytes":lods["lod_index_bytes"],
             "lod_levels":lods["lod_levels"]}
         if not bad:report["status"]="PASS"
@@ -85,12 +85,15 @@ def run_case(args,root,lod,size,triangles):
         result["reference_captures"]=[first,second]
         result["reference_aa"],stable=exact_image(full/"capture.png",repeat/"capture.png")
         require(stable,"reference A/A unstable")
-        for layout in ("independent","paired"):
+        for layout in ("independent","paired","adaptive"):
             result["candidates"][layout]=candidate(src,sha,base,full,r,args,root,lod,size,triangles,layout)
         require(digest(src/"staging/asset.glb")==sha and digest(base/"staging/asset.glb")==r["asset"]["sha256"],"reference mutated")
         a,b=(result["candidates"][k] for k in ("independent","paired"))
         if "metrics" in a and "metrics" in b:
             result["paired_minus_independent"]={k:b["metrics"][k]-a["metrics"][k] for k in a["metrics"]}
+        c=result["candidates"]["adaptive"]
+        if "metrics" in a and "metrics" in c:
+            result["adaptive_minus_independent"]={k:c["metrics"][k]-a["metrics"][k] for k in a["metrics"]}
         if all(c["status"]=="PASS" for c in result["candidates"].values()):
             result["status"]="PASS"
     except Exception as exc:
