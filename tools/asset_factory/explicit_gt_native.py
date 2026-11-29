@@ -8,6 +8,7 @@ from asset_factory.build import build, HERE, ROOT, digest, dump, read_request
 from asset_factory.stage_pbr import stage
 from asset_factory.atlas_capture import capture_full_detail
 from asset_factory.pixel_compare import compare_pngs
+from asset_factory.visual_isolation import isolate
 from asset_factory.secure_run import run
 from asset_factory.validate_glb import require
 from asset_factory.native_atlas_qa import logs
@@ -78,6 +79,10 @@ def main():
                 row["ab"]=compare_pngs(aa/"capture.png",bb/"capture.png",960,540)
                 row["visual_gate"]="PASS" if row["ab"]["pixel_identity"]=="PASS" and row["ab"]["png_sha256_equal"] else "FAIL"
                 row["status"]="NATIVE_IMPORT_PASS"
+                try:
+                    row["visual_isolation"]=isolate(reference/"staging",candidate/"staging",r["asset"]["sha256"],c["asset"]["sha256"],aa/"capture.png",bb/"capture.png",w/f"isolation{level}",args.godot)
+                except Exception as exc:
+                    row["visual_isolation"]={"status":"FAIL","error":str(exc),"promotion":"BLOCKED"}
             except Exception as exc:
                 row["error"]=str(exc)
                 for d in (src,reference,candidate):
@@ -105,6 +110,7 @@ def main():
         validate_native_receipt(report["combined"],expected)
         for i,row in enumerate(report["levels"]):
             require(digest(combined/f"lod{i}.glb")==row["candidate"]["asset"]["sha256"],"combined asset changed")
+        require(all(r["visual_isolation"]["status"]=="DIAGNOSTIC_COMPLETE" for r in report["levels"]),"visual isolation incomplete")
         report["status"]="PARTIAL_NATIVE_PASS"
         report["visual_gate"]="PASS" if all(r["visual_gate"]=="PASS" for r in report["levels"]) else "FAIL"
     except Exception as exc:

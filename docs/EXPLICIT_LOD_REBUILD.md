@@ -33,3 +33,15 @@ The visual gate remains separate and strict; differences are not excused by
 a successful diagnostic job. PARTIAL_NATIVE_PASS is only a three-level import
 experiment. No LOD3 is fabricated. No complete bundle, baking, performance
 or release approval is possible yet.
+
+## Phase 03 — visual cause isolation
+The previous real GT experiment passed import for 15080/8168/4904 triangles,
+but full-detail A/B differed by 1271/1268/1270 pixels respectively. Before
+creating LOD3, compare a two-by-three matrix: original indexed source, split
+atlas geometry without its UV2 binding, and full atlas, each with and without
+normal texture binding. Only JSON references are changed in diagnostic copies;
+binary geometry, UV0, index data and image payloads remain byte-identical to
+each parent. Every new variant gets an independent A/A check. A missing or
+unstable diagnostic is an experiment failure. Normal removal may also affect
+importer tangent generation, so the result is evidence of sensitivity, not proof
+of one internal renderer mechanism. Full-detail A/B remains an exact release gate.
