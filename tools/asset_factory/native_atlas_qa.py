@@ -9,6 +9,7 @@ import subprocess
 from asset_factory.build import build, HERE, digest
 from asset_factory.stage_pbr import stage
 from asset_factory.atlas_capture import capture_full_detail
+from asset_factory.pixel_compare import compare_pngs
 
 CASES={"2012":((0,256,11804),(1,256,6844),(2,256,4252)),
        "gt":((0,256,15080),(2,512,4904)),
@@ -79,25 +80,39 @@ def main():
                     violations.append(f"{report}: UV2 has subpixel triangles")
             if old is not None:
                 if old["asset"]["maps"]!=r["asset"]["maps"]:raise ValueError("PBR map regression")
-                result["capture_hash_equal"]=digest(baseline/"staging/capture.png")==digest(dst/"staging/capture.png")
-                # Preserve default captures; isolate the explicit source LOD in an additional pair.
+                # Keep the existing exact file gate and independently decode pixels.
+                default_ab=compare_pngs(baseline/"staging/capture.png",dst/"staging/capture.png",960,540)
+                result["default_ab"]=default_ab
+                result["capture_hash_equal"]=default_ab["png_sha256_equal"]
+                # Independent A/A capture at the same explicit source LOD, using fresh imports.
                 before_full=capture_full_detail(baseline/"staging",w/f"lod{lod}-baseline-full-detail",args.godot,old["asset"]["sha256"])
+                repeat_full=capture_full_detail(baseline/"staging",w/f"lod{lod}-baseline-full-detail-repeat",args.godot,old["asset"]["sha256"])
+                aa=compare_pngs(w/f"lod{lod}-baseline-full-detail/capture.png",w/f"lod{lod}-baseline-full-detail-repeat/capture.png",960,540)
+                result["full_detail_aa"]=aa
+                result["full_detail_aa_captures"]={"first":before_full,"repeat":repeat_full}
+                if aa["pixel_identity"]!="PASS" or not aa["png_sha256_equal"]:
+                    raise ValueError("full-detail A/A unstable; A/B not interpretable")
                 after_full=capture_full_detail(dst/"staging",w/f"lod{lod}-atlas-full-detail",args.godot,r["asset"]["sha256"])
                 result["full_detail_captures"]={"baseline":before_full,"atlas":after_full}
-                equal=before_full["sha256"]==after_full["sha256"]
-                result["full_detail_capture_hash_equal"]=equal
-                result["full_detail_pixel_identity"]="PASS" if equal else "FAIL"
+                full_ab=compare_pngs(w/f"lod{lod}-baseline-full-detail/capture.png",w/f"lod{lod}-atlas-full-detail/capture.png",960,540)
+                result["full_detail_ab"]=full_ab
+                result["full_detail_capture_hash_equal"]=full_ab["png_sha256_equal"]
+                result["full_detail_pixel_identity"]=full_ab["pixel_identity"]
                 result["visual_review"]="NOT_RUN"
-                if not result["capture_hash_equal"]:
+                if default_ab["pixel_identity"]!="PASS":
                     violations.append("default A/B pixels differ")
-                if not equal:
+                if not default_ab["png_sha256_equal"]:
+                    violations.append("default A/B PNG bytes differ")
+                if full_ab["pixel_identity"]!="PASS":
                     violations.append("full-detail A/B pixels differ")
+                if not full_ab["png_sha256_equal"]:
+                    violations.append("full-detail A/B PNG bytes differ")
             if violations:
                 raise ValueError(", ".join(violations))
             result["status"]="PASS"
         except Exception as exc:
             failed=True;result["error"]=str(exc)
-            for d in (src,w/f"lod{lod}-baseline",dst,w/f"lod{lod}-baseline-full-detail",w/f"lod{lod}-atlas-full-detail"):
+            for d in (src,w/f"lod{lod}-baseline",dst,w/f"lod{lod}-baseline-full-detail",w/f"lod{lod}-baseline-full-detail-repeat",w/f"lod{lod}-atlas-full-detail"):
                 if d.exists():logs(d)
         finally:
             results.append(result)
