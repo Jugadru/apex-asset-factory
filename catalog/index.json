@@ -1,0 +1,19 @@
+{
+  "schema": 1,
+  "channel": "production",
+  "entries": [
+    {
+      "id": "sport-wheel-uv",
+      "version": "0.1.0",
+      "file": "sport_wheel_uv.glb",
+      "bytes": 4462524,
+      "sha256": "ed83a61a8966246115cabef96ea4a9326d186988755c1a345f6e574ea7f49d61",
+      "profile": "wheel",
+      "triangle_budget": 180000,
+      "triangles": 173600,
+      "validation": {"factory_revision": "a594b0a82f20f5e57d66e5b557df60648ee64e2b", "godot": "4.7.2.stable.official.ed1daf0bf"},
+      "authorization": "authorizations/sport-wheel-uv-0.1.0.json",
+      "download": "https://github.com/Jugadru/apex-asset-factory/releases/download/asset-sport-wheel-uv-v0.1.0/sport_wheel_uv.glb"
+    }
+  ]
+}
