@@ -79,7 +79,7 @@ class AdvancedValidatorTest(unittest.TestCase):
             inspect(self.a, 120_000)
 
         accessor["count"] -= 1
-        self.doc["accessors"].append(dict(accessor))
+        self.doc["accessors"].extend([dict(accessor), dict(accessor)])
         self.write()
         with self.assertRaisesRegex(ValueError, "decoded row limit"):
             inspect(self.a, 120_000)
