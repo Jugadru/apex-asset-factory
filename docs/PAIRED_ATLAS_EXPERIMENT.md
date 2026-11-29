@@ -42,3 +42,23 @@ claim concerns unique mesh primitives, not repeated instances. Subpixel
 triangles remain a reported diagnostic, not an approval. The existing native
 audit assumes one triangle per cell; it cannot certify this alternative
 without a separately validated pair-aware audit. Do not promote this export.
+
+## Paired native receipt audit
+
+The independent experimental auditor checks native UV0/UV2 receipts against a
+verified paired export. It accepts reordered triangles and the Blender V-axis
+flip, but requires unique one-to-one matching, exact shared UV endpoints, no
+same-side triangles, the existing precision tolerance and cell padding.
+Run the existing Blender and Godot PBR fixtures with --uv-atlas and
+--uv-audit-output first, then:
+
+```sh
+PYTHONPATH=tools python3 -m asset_factory.paired_native_uv_audit \
+  repaired.glb paired.glb native-uv.json --source-sha256 SOURCE_SHA \
+  --candidate-sha256 PAIRED_SHA --budget ORIGINAL_BUDGET --resolution 2048
+```
+
+Add --flip-v for Blender only. A caller-supplied receipt is not proof of
+native execution; the calling harness must record its provenance and runtime
+hashes. The command exits nonzero for subpixel altitude or invalid UV data.
+The original independent-cell native auditor remains untouched.
