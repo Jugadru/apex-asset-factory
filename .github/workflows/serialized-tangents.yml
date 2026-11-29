@@ -12,6 +12,10 @@ jobs:
     if: github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref == 'experiment/explicit-glb-tangents'
     runs-on: ubuntu-latest
     timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        family: ['2012', gt, endurance]
     env:
       LIBGL_ALWAYS_SOFTWARE: '1'
     steps:
@@ -54,9 +58,10 @@ jobs:
           "$RUNNER_TEMP/runtime-godot/Godot_v4.7.2-stable_linux.x86_64" --version
       - name: Run structural contracts
         run: python3 -m unittest discover -s tools/tests -v
-      - name: Exact visual and native gates for serialized GT tangents
+      - name: Exact visual and native gates for serialized vehicle tangents
         run: |
           PYTHONPATH="$PWD/tools" python3 -m asset_factory.serialized_tangent_native \
+            --family "${{ matrix.family }}" \
             --blender "$RUNNER_TEMP/runtime-blender/blender" \
             --godot "$RUNNER_TEMP/runtime-godot/Godot_v4.7.2-stable_linux.x86_64" \
-            --workspace "$RUNNER_TEMP/serialized-tangent-gt"
+            --workspace "$RUNNER_TEMP/serialized-tangent-${{ matrix.family }}"

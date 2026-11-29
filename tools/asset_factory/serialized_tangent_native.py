@@ -1,4 +1,4 @@
-"""Independent native test of persisted reference tangents for original GT levels."""
+"""Native persisted tangent matrix: six historical cases plus prior GT coverage."""
 import argparse
 import json
 from pathlib import Path
@@ -12,7 +12,15 @@ from asset_factory.secure_run import run
 from asset_factory.validate_glb import require
 from asset_factory.serialized_tangents import append_tangents
 from asset_factory.paired_native_uv_audit import verify_import
-from asset_factory.native_atlas_qa import logs
+from asset_factory.native_atlas_qa import logs, CASES
+
+# Preserve both the historical texture configurations and all three already
+# homologated GT tests at 512. GT LOD0 has two distinct texture configurations.
+MATRIX={**CASES,"gt":(*CASES["gt"],(0,512,15080),(1,512,8168))}
+
+
+def case_id(level,size):
+    return f"lod{level}-tex{size}"
 
 
 def stable(staging,sha,w,godot):
@@ -24,40 +32,46 @@ def stable(staging,sha,w,godot):
     return w/"capture.png",aa
 
 
-def native_check(staging,level,w,args,candidate_report,req):
+def native_check(staging,level,w,args,candidate_report,req,size):
     # Fresh capture workspace contains the actual editor-imported asset.
     g=str(Path(args.godot).resolve(strict=True));b=str(Path(args.blender).resolve(strict=True))
     expected=str(candidate_report["asset"]["materials"])
     target=staging/"asset.glb"
     opts=["--uv-clean","--normal-maps"]
     if level=="atlas":opts+=["--uv-atlas","--uv-audit-output",str(w/"blender-uv.json")]
-    log=run([b,"--background","--factory-startup","--python-exit-code","1","--python",str(HERE/"pbr_blender.py"),"--",str(target),expected,"512",*opts],w,w/"blender.log",120)
+    log=run([b,"--background","--factory-startup","--python-exit-code","1","--python",str(HERE/"pbr_blender.py"),"--",str(target),expected,str(size),*opts],w,w/"blender.log",120)
     require("APEX_PBR_BLENDER PASS" in log and "APEX_TANGENT_BLENDER PASS" in log,"Blender tangent/PBR gate")
     shutil.copyfile(HERE/"pbr_godot.gd",staging/"pbr_godot.gd")
     opts=["--uv-clean","--normal-maps"]
     if level=="atlas":opts+=["--uv-atlas","--uv-audit-output",str(w/"godot-uv.json")]
-    log=run([g,"--headless","--path",str(staging),"--script","res://pbr_godot.gd","--",expected,"512",*opts],w,w/"godot.log",60)
+    log=run([g,"--headless","--path",str(staging),"--script","res://pbr_godot.gd","--",expected,str(size),*opts],w,w/"godot.log",60)
     require("APEX_PBR_GODOT PASS" in log and "APEX_TANGENT_GODOT PASS" in log and "ERROR:" not in log,"Godot tangent/PBR gate")
+    receipt={"blender":"PASS","godot":"PASS","normal_maps":"PASS"}
     if level=="atlas":
         original=w.parent/"candidate"/"repaired.glb";atlas=w.parent/"candidate"/"atlas.glb"
         for engine,flip in (("blender",True),("godot",False)):
             uv=verify_import(original,atlas,w/(engine+"-uv.json"),candidate_report["uv_repair"]["sha256"],
                              candidate_report["uv_atlas"]["sha256"],req["triangle_budget"],2048,flip_v=flip,adaptive=True)
-            require(uv["precision_gate"]=="PASS" and uv["uv2_overlap"]=="PASS","native UV2 gate")
+            require(uv["precision_gate"]=="PASS" and uv["uv2_overlap"]=="PASS" and uv["subpixel_altitude_triangles"]==0,"native UV2 gate")
+            receipt[engine+"_uv_precision"]=uv
+    return receipt
 
 
-def case(args,w,level,req):
+def case(args,w,family,level,size,triangles,req):
     w.mkdir()
-    result={"level":level,"status":"FAIL","promotion":"BLOCKED"}
+    result={"family":family,"level":level,"texture_size":size,"expected_triangles":triangles,"status":"FAIL","promotion":"BLOCKED"}
     try:
         src=w/"source";ref=w/"reference";cand=w/"candidate"
-        a=build(HERE/"demo_wheel_gt.json",args.blender,args.godot,src,derived_lod=level)
-        require(a["status"]=="BUILT","GT build")
+        a=build(HERE/f"demo_wheel_{family}.json",args.blender,args.godot,src,derived_lod=level)
+        require(a["status"]=="BUILT","original vehicle build")
         sha=digest(src/"staging/asset.glb")
-        r=stage(src,sha,args.blender,args.godot,ref,512,False,True,True)
-        c=stage(src,sha,args.blender,args.godot,cand,512,False,True,True,True,2048,atlas_layout="adaptive")
+        r=stage(src,sha,args.blender,args.godot,ref,size,False,True,True)
+        c=stage(src,sha,args.blender,args.godot,cand,size,False,True,True,True,2048,atlas_layout="adaptive")
         require(r["status"]==c["status"]=="PASS","original native staging")
-        require(r["asset"]["maps"]==c["asset"]["maps"] and r["asset"]["triangles"]==c["asset"]["triangles"]==[15080,8168,4904][level],"original GT drift")
+        require(r["asset"]["maps"]==c["asset"]["maps"] and r["asset"]["triangles"]==c["asset"]["triangles"]==triangles,"historical triangle or map drift")
+        result["triangles"]=triangles
+        result["atlas_metrics"]=c["uv_atlas"]["paired"]
+        result["atlas_distortion"]=c["uv_atlas"]["adaptive_uv2"]
         rs=ref/"staging";cs=cand/"staging"
         raw=(rs/"asset.glb").read_bytes()
         require(digest(rs/"asset.glb")==r["asset"]["sha256"] and digest(cs/"asset.glb")==c["asset"]["sha256"],"source hash")
@@ -79,7 +93,8 @@ def case(args,w,level,req):
             capture=w/(label+"-capture")
             image,aa=stable(staged,receipt["sha256"],capture,g)
             check=w/(label+"-native");check.mkdir()
-            native_check(capture,label,check,args,report,req)
+            receipt["native_checks"]=native_check(capture,label,check,args,report,req,size)
+            require(digest(capture/"asset.glb")==receipt["sha256"] and digest(staged/"asset.glb")==receipt["sha256"],"corrected GLB changed during native checks")
             receipt["aa"]=aa
             receipt["ab"]=compare_pngs(baseline,image,960,540)
             receipt["native"]="PASS"
@@ -95,16 +110,18 @@ def case(args,w,level,req):
 
 def main():
     p=argparse.ArgumentParser(description=__doc__)
+    p.add_argument("--family",choices=MATRIX,required=True)
     p.add_argument("--blender",required=True);p.add_argument("--godot",required=True);p.add_argument("--workspace",required=True)
     args=p.parse_args();w=Path(args.workspace).absolute()
     require(w.resolve()==w and not w.exists() and w!=ROOT and ROOT not in w.parents,"new external workspace")
-    w.mkdir();req=read_request(HERE/"demo_wheel_gt.json")
+    w.mkdir();req=read_request(HERE/f"demo_wheel_{args.family}.json")
     results=[]
-    for level in range(3):
-        r=case(args,w/f"lod{level}",level,req);results.append(r)
+    for level,size,triangles in MATRIX[args.family]:
+        r=case(args,w/case_id(level,size),args.family,level,size,triangles,req);results.append(r)
         print("APEX_SERIALIZED_TANGENTS "+json.dumps(r,sort_keys=True,allow_nan=False),flush=True)
-    summary={"status":"PASS" if all(r["status"]=="PASS" for r in results) else "FAIL","levels":results,"promotion":"BLOCKED"}
+    summary={"family":args.family,"physical_gpu":"NOT_RUN","baking":"NOT_RUN","explicit_lod3":"NOT_RUN","status":"PASS" if all(r["status"]=="PASS" for r in results) else "FAIL","levels":results,"promotion":"BLOCKED"}
     dump(w/"summary.json",summary)
+    print("APEX_SERIALIZED_MATRIX "+json.dumps({"family":args.family,"status":summary["status"],"cases":[{"level":r["level"],"size":r["texture_size"],"status":r["status"]} for r in results],"promotion":"BLOCKED"},sort_keys=True),flush=True)
     return int(summary["status"]!="PASS")
 
 
