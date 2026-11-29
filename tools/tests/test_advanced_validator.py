@@ -62,6 +62,38 @@ class AdvancedValidatorTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             inspect(self.a,0)
 
+    def test_large_index_stream_and_limits(self):
+        # 120,000 copies of a nondegenerate triangle exercise the full decoder.
+        indices = struct.pack("<3H", 0, 1, 2) * 120_000
+        self.raw[96:] = indices
+        self.doc["buffers"][0]["byteLength"] = len(self.raw)
+        self.doc["bufferViews"][3]["byteLength"] = len(indices)
+        accessor = self.doc["accessors"][3]
+        accessor["count"] = 360_000
+        self.write()
+        self.assertEqual(inspect(self.a, 120_000)[0]["triangles"], 120_000)
+
+        accessor["count"] += 1
+        self.write()
+        with self.assertRaisesRegex(ValueError, "accessor count"):
+            inspect(self.a, 120_000)
+
+        accessor["count"] -= 1
+        self.doc["accessors"].extend([dict(accessor), dict(accessor)])
+        self.write()
+        with self.assertRaisesRegex(ValueError, "decoded row limit"):
+            inspect(self.a, 120_000)
+
+    def test_request_budget_boundary(self):
+        request = json.loads((Path(__file__).resolve().parents[1] / "asset_factory/demo.json").read_text())
+        path = Path(self.tmp.name) / "request.json"
+        for budget in (173600, 180000):
+            path.write_text(json.dumps(dict(request, triangle_budget=budget)))
+            self.assertEqual(read_request(path)["triangle_budget"], budget)
+        path.write_text(json.dumps(dict(request, triangle_budget=180001)))
+        with self.assertRaisesRegex(ValueError, "triangle_budget"):
+            read_request(path)
+
     def test_pipeline_integration(self):
         self.write()
         self.assertEqual(inspect_attributes(self.a,100)["advanced_validation"]["status"],"PASS")

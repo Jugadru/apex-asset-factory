@@ -94,7 +94,7 @@
     "triangle_budget": {
       "type": "integer",
       "minimum": 1,
-      "maximum": 20000
+      "maximum": 180000
     },
     "texture_max_px": {
       "enum": [
