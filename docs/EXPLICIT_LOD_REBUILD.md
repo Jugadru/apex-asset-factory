@@ -45,3 +45,16 @@ each parent. Every new variant gets an independent A/A check. A missing or
 unstable diagnostic is an experiment failure. Normal removal may also affect
 importer tangent generation, so the result is evidence of sensitivity, not proof
 of one internal renderer mechanism. Full-detail A/B remains an exact release gate.
+
+## Phase 04 — native tangent transplant
+The isolation matrix returned exact equality for split vs atlas and for
+reference vs atlas with normal binding removed, across all three GT levels.
+Test the hypothesis that tangent reconstruction causes the remaining delta.
+Match native triangles by exact position, normal and UV0 corner data within
+each corresponding mesh surface; reject mismatches, conflicting tangents and
+ambiguous duplicate faces. Copy the native reference tangent and sign to
+each candidate vertex, preserve all non-tangent arrays and PBR materials.
+Rebuild-only controls for reference and candidate separate ArrayMesh rebuild
+effects from the tangent intervention. Each capture has an independent A/A.
+This is a native runtime experiment, not a serialized tangent export or
+a release fix. The original visual gate remains strict.
