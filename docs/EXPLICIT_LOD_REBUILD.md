@@ -20,3 +20,16 @@ The native fixture uses synthetic BoxMesh nodes only; it does not certify a car.
 Next: actual GT bundle, world pivots and material interfaces, verify all four
 native imports, bake distortion and visual comparisons, grid benchmarks, Foundation
 handoff. No missing LOD may be represented by an alias or duplicated file.
+
+## Phase 02 — real GT partial bundle
+Build the existing original GT at LOD0, LOD1 and LOD2 independently with the
+pinned engines, enrich PBR with adaptive UV2, keep per-level native UV and
+tangent gates, compare exact full-detail A/A and A/B. Import the three PBR GLBs
+into a new combined project with automatic LOD generation explicitly disabled.
+Verify native triangle counts, common world wheel transforms relative to the
+vehicle controller, material names and texture presence, UV0 and UV2 altitude,
+and tangents. A missing fourth level must be rejected by the real controller.
+The visual gate remains separate and strict; differences are not excused by
+a successful diagnostic job. PARTIAL_NATIVE_PASS is only a three-level import
+experiment. No LOD3 is fabricated. No complete bundle, baking, performance
+or release approval is possible yet.
