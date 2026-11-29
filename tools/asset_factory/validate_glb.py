@@ -12,7 +12,9 @@ import sys
 
 MAX_BYTES = 32 * 1024 * 1024
 MAX_JSON = 4 * 1024 * 1024
-MAX_ROWS = 300000
+MAX_ATTRIBUTE_ROWS = 300_000
+MAX_INDEX_ROWS_PER_ACCESSOR = 360_000
+MAX_DECODED_ROWS = 720_000
 MAX_RECORDS = 10000
 FORMATS = {5121: "B", 5123: "H", 5125: "I", 5126: "f"}
 WIDTHS = {"SCALAR": 1, "VEC2": 2, "VEC3": 3}
@@ -120,6 +122,7 @@ def inspect(path, budget=100000):
 
     decoded = []
     total_rows = 0
+    attribute_rows = 0
     for a in accessors:
         allowed(a, "bufferView byteOffset componentType count type min max normalized name", "accessor")
         v = index(views, a.get("bufferView"), "accessor view")
@@ -129,9 +132,14 @@ def inspect(path, budget=100000):
         require(a.get("normalized", False) is False, "normalized accessor unsupported")
         fmt = struct.Struct("<" + FORMATS[c] * WIDTHS[typ])
         unit = struct.calcsize("<" + FORMATS[c])
-        count = integer(a.get("count"), 1, MAX_ROWS, "accessor count")
+        is_index_format = typ == "SCALAR" and c in (5121, 5123, 5125)
+        row_limit = MAX_INDEX_ROWS_PER_ACCESSOR if is_index_format else MAX_ATTRIBUTE_ROWS
+        count = integer(a.get("count"), 1, row_limit, "accessor count")
+        if not is_index_format:
+            attribute_rows += count
+            require(attribute_rows <= MAX_ATTRIBUTE_ROWS, "attribute row limit")
         total_rows += count
-        require(total_rows <= MAX_ROWS, "decoded row limit")
+        require(total_rows <= MAX_DECODED_ROWS, "decoded row limit")
         off = integer(a.get("byteOffset", 0), 0, v["byteLength"], "accessor offset")
         start = v.get("byteOffset", 0) + off
         stride = v.get("byteStride", fmt.size)
