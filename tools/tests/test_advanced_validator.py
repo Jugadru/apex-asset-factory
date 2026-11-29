@@ -94,6 +94,22 @@ class AdvancedValidatorTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "triangle_budget"):
             read_request(path)
 
+    def test_standalone_wheel_profile(self):
+        self.doc["scenes"][0]["nodes"] = [0]
+        self.doc["nodes"] = [{"name": "Wheel_Assembly", "children": [1, 2, 3]}] + [
+            {"name": name, "mesh": 0} for name in ("Tire", "Rim", "Hub")
+        ]
+        self.write()
+        self.assertEqual(inspect(self.a, 3, "wheel")[0]["triangles"], 3)
+        with self.assertRaisesRegex(ValueError, "instanced wheel triangle budget"):
+            inspect(self.a, 2, "wheel")
+        with self.assertRaisesRegex(ValueError, "wheel or mesh coverage"):
+            inspect(self.a, 3)
+        self.doc["nodes"][1]["name"] = "seat"
+        self.write()
+        with self.assertRaisesRegex(ValueError, "missing wheel part"):
+            inspect(self.a, 3, "wheel")
+
     def test_pipeline_integration(self):
         self.write()
         self.assertEqual(inspect_attributes(self.a,100)["advanced_validation"]["status"],"PASS")
