@@ -12,3 +12,7 @@ Comparison reports binary identity separately from same-layout numeric equivalen
 The decoder accepts up to 360,000 unsigned scalar index entries per accessor. Other accessor formats share a budget of 320,000 rows per document. The combined ceiling is 820,000 decoded rows per GLB. These caps control decoder capacity independently of the vehicle triangle budget and required attributes.
 
 Vehicle requests may specify up to 180,000 triangles. Each request sets its own budget. The additional decoded rows allow for UV coordinates and vertices duplicated at UV seams.
+
+### Standalone wheel component
+
+Run `python3 tools/asset_factory/validate_glb.py component.glb --profile wheel --budget 180000`. The profile validates the static indexed geometry, materials, UV0, normals, scene reachability and budget. It accepts one named wheel assembly root with separate mesh nodes identified by the underscore-delimited roles tire, rim and hub. The triangle budget includes repeated mesh instances. Wheel triangles must have a noncollapsed UV0 mapping. Use this profile for individual wheels. Existing vehicle requests retain the four-corner contract. A PASS describes the local GLB inspection. Production distribution requires its own rights and approval record.

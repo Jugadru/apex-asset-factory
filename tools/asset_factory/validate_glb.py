@@ -98,7 +98,10 @@ def read_document(path):
     return doc, memoryview(raw)[28+n:28+n+length], hashlib.sha256(raw).hexdigest(), len(raw)
 
 
-def inspect(path, budget=100000):
+def inspect(path, budget=100000, profile="vehicle"):
+    require(profile in ("vehicle", "wheel"), "unknown profile")
+    if profile == "wheel":
+        integer(budget, 1, 180000, "wheel triangle budget")
     integer(budget, 1, 10000000, "triangle budget")
     doc, data, digest, size = read_document(path)
     views = array(doc.get("bufferViews"), "bufferViews")
@@ -172,7 +175,9 @@ def inspect(path, budget=100000):
 
     triangles = 0
     used = set()
+    mesh_triangles = []
     for mesh in meshes:
+        start_triangles = triangles
         allowed(mesh, "name primitives", "mesh")
         primitives = array(mesh.get("primitives"), "primitives")
         require(primitives, "empty mesh")
@@ -200,11 +205,17 @@ def inspect(path, budget=100000):
             triangles += len(ids)//3
             require(triangles <= budget, "triangle budget")
             for j in range(0,len(ids),3):
+                if profile == "wheel":
+                    texcoords = decoded[attrs["TEXCOORD_0"]]
+                    p0, p1, p2 = (texcoords[i] for i in ids[j:j+3])
+                    area2 = (p1[0]-p0[0])*(p2[1]-p0[1]) - (p1[1]-p0[1])*(p2[0]-p0[0])
+                    require(abs(area2) > 1e-14, "collapsed wheel UV triangle")
                 a,b,c = (positions[i] for i in ids[j:j+3])
                 u = [b[k]-a[k] for k in range(3)]
                 v = [c[k]-a[k] for k in range(3)]
                 cross = (u[1]*v[2]-u[2]*v[1],u[2]*v[0]-u[0]*v[2],u[0]*v[1]-u[1]*v[0])
                 require(any(x != 0 for x in cross), "degenerate triangle")
+        mesh_triangles.append(triangles - start_triangles)
     require(triangles > 0 and used == set(range(len(accessors))), "empty or unused accessor")
 
     parents = {}
@@ -234,7 +245,9 @@ def inspect(path, budget=100000):
             index(nodes,child,"child index")
             require(child not in parents and child != i, "multiple parents or self cycle")
             parents[child] = i
-    require(wheel_meshes == WHEELS and used_meshes == set(range(len(meshes))), "wheel or mesh coverage")
+    require(used_meshes == set(range(len(meshes))), "mesh coverage")
+    if profile == "vehicle":
+        require(wheel_meshes == WHEELS, "wheel or mesh coverage")
     require(len(scenes) == 1, "one scene required")
     scene = index(scenes,doc.get("scene"),"default scene")
     allowed(scene,"name nodes","scene")
@@ -250,17 +263,31 @@ def inspect(path, budget=100000):
         seen.add(i)
         stack.extend(nodes[i].get("children",[]))
     require(len(seen) == len(nodes), "unreachable or cyclic nodes")
-    return {"status":"PASS","scope":"static untextured indexed vehicle subset",
+    if profile == "wheel":
+        require(len(roots) == 1 and not wheel_meshes, "expected a single wheel assembly")
+        root = nodes[roots[0]]
+        require("wheel" in (root.get("name") or "").lower() and root.get("children"), "wheel assembly root")
+        part_names = [(node.get("name") or "").lower() for node in nodes if "mesh" in node]
+        roles = {"tire", "rim", "hub"}
+        identified = set()
+        for name in part_names:
+            matching = roles.intersection(name.split("_"))
+            if len(matching) == 1:
+                identified.update(matching)
+        require(identified == roles, "missing wheel part: distinct tire, rim and hub required")
+        triangles = sum(mesh_triangles[node["mesh"]] for node in nodes if "mesh" in node)
+        require(triangles <= budget, "instanced wheel triangle budget")
+    return {"status":"PASS","scope":"static untextured indexed " + profile + " subset",
             "sha256":digest,"bytes":size,"triangles":triangles,"accessors":len(accessors),
             "decoded_rows":total_rows,"nodes":len(nodes),"wheel_nodes":sorted(wheel_meshes),
             "uv_overlap":"NOT_RUN","pivot_quality":"NOT_RUN","visual_review":"NOT_RUN",
             "promotion":"BLOCKED"}, doc, decoded
 
 
-def compare(first, second, budget=100000, tolerance=1e-6):
+def compare(first, second, budget=100000, tolerance=1e-6, profile="vehicle"):
     require(finite(tolerance) and 0 <= tolerance <= 1e-4, "tolerance range")
-    a, da, xa = inspect(first,budget)
-    b, db, xb = inspect(second,budget)
+    a, da, xa = inspect(first,budget,profile)
+    b, db, xb = inspect(second,budget,profile)
     # Strict document topology, metadata and integer/index equality; floats may differ.
     def same(x,y):
         if type(x) is not type(y):
@@ -294,11 +321,12 @@ def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("asset")
     p.add_argument("--compare")
+    p.add_argument("--profile",choices=("vehicle","wheel"),default="vehicle")
     p.add_argument("--budget",type=int,default=100000)
     p.add_argument("--tolerance",type=float,default=1e-6)
     a=p.parse_args()
     try:
-        result=compare(a.asset,a.compare,a.budget,a.tolerance) if a.compare else inspect(a.asset,a.budget)[0]
+        result=compare(a.asset,a.compare,a.budget,a.tolerance,a.profile) if a.compare else inspect(a.asset,a.budget,a.profile)[0]
     except (ValueError,OSError,TypeError,KeyError,OverflowError,RecursionError) as exc:
         result={"status":"FAIL","error":str(exc),"promotion":"BLOCKED"}
     print(json.dumps(result,indent=2,allow_nan=False))
