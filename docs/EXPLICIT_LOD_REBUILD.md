@@ -58,3 +58,16 @@ Rebuild-only controls for reference and candidate separate ArrayMesh rebuild
 effects from the tangent intervention. Each capture has an independent A/A.
 This is a native runtime experiment, not a serialized tangent export or
 a release fix. The original visual gate remains strict.
+
+## Phase 05 — packed tangent recovery
+Run 46293346978 passed 127 contracts but failed the reference rebuild control
+on all three GT levels: reconstructing ArrayMesh changed a non-tangent array
+before the transfer could be attempted. Replace that experimental operation
+with a raw RenderingServer vertex-buffer update. Require the uncompressed
+attribute format, separate four-byte tangent words, exact offset/stride bounds,
+exact readback of the intended vertex buffer, unchanged other surface fields
+and unchanged all decoded non-tangent arrays. Reference and candidate controls
+write back the same bytes. The transplanted tangent must decode identically to
+the original reference. No source GLB is changed. All earlier gates stay intact.
+The previous reconstruction result remains in the earlier CI receipt; this
+new experiment does not retroactively approve it.

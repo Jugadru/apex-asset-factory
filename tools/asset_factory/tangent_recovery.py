@@ -1,4 +1,4 @@
-"""Native tangent transplantation experiment; compare with rebuild-only controls."""
+"""Native packed tangent transplantation; compare with byte-identical update controls."""
 import json
 from pathlib import Path
 import shutil
@@ -22,7 +22,7 @@ def instrument(script,transplant):
         printerr("TANGENT_TRANSFER_FAIL ",transfer.error)
         quit(20)
         return
-    print("APEX_TANGENT_TRANSFER ",JSON.stringify({"changed_rows":transfer.changed_rows,"max_delta":transfer.max_delta,"mapped_corners":transfer.mapped_corners}))
+    print("APEX_TANGENT_TRANSFER ",JSON.stringify({"changed_rows":transfer.changed_rows,"max_delta":transfer.max_delta,"mapped_corners":transfer.mapped_corners,"verified_surfaces":transfer.verified_surfaces}))
 '''
     return script.replace(old,new)
 
@@ -46,7 +46,9 @@ def capture(parent,reference,parent_sha,ref_sha,w,godot,transplant):
     lines=[x.removeprefix("APEX_TANGENT_TRANSFER ") for x in log.splitlines() if x.startswith("APEX_TANGENT_TRANSFER ")]
     require(len(lines)==1,"missing tangent receipt")
     require(digest(w/"asset.glb")==parent_sha and digest(w/"reference.glb")==ref_sha,"asset changed")
-    return json.loads(lines[0])
+    receipt=json.loads(lines[0])
+    require(receipt["verified_surfaces"]>0 and (receipt["mapped_corners"]>0 if transplant else receipt["changed_rows"]==0),"incomplete native transfer audit")
+    return receipt
 
 
 def diagnose(reference,candidate,ref_sha,cand_sha,ref_image,cand_image,root,godot):
@@ -70,4 +72,4 @@ def diagnose(reference,candidate,ref_sha,cand_sha,ref_image,cand_image,root,godo
     controls=all(r["pixel_identity"]=="PASS" and r["png_sha256_equal"] for r in (a,b))
     return {"status":"DIAGNOSTIC_COMPLETE","controls":"PASS" if controls else "FAIL",
             "reference_rebuild_ab":a,"candidate_rebuild_ab":b,"transfer_ab":c,"rebuilt_transfer_ab":d,
-            "variants":reports,"promotion":"BLOCKED","scope":"native ArrayMesh reconstruction only; no GLB tangent serialization"}
+            "variants":reports,"promotion":"BLOCKED","scope":"native packed tangent region only; no GLB tangent serialization"}
