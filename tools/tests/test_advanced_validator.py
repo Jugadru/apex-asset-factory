@@ -84,6 +84,16 @@ class AdvancedValidatorTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "decoded row limit"):
             inspect(self.a, 120_000)
 
+    def test_request_budget_boundary(self):
+        request = json.loads((Path(__file__).resolve().parents[1] / "asset_factory/demo.json").read_text())
+        path = Path(self.tmp.name) / "request.json"
+        for budget in (173600, 180000):
+            path.write_text(json.dumps(dict(request, triangle_budget=budget)))
+            self.assertEqual(read_request(path)["triangle_budget"], budget)
+        path.write_text(json.dumps(dict(request, triangle_budget=180001)))
+        with self.assertRaisesRegex(ValueError, "triangle_budget"):
+            read_request(path)
+
     def test_pipeline_integration(self):
         self.write()
         self.assertEqual(inspect_attributes(self.a,100)["advanced_validation"]["status"],"PASS")

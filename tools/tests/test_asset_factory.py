@@ -18,11 +18,6 @@ class FactoryTest(unittest.TestCase):
     def test_demo(self):
         self.assertEqual(factory.read_request(HERE/"demo.json"),self.request)
 
-    def test_request_triangle_ceiling(self):
-        factory.validate(dict(self.request, triangle_budget=180000), self.schema)
-        with self.assertRaisesRegex(ValueError, "triangle_budget"):
-            factory.validate(dict(self.request, triangle_budget=180001), self.schema)
-
     def test_invalid(self):
         for changes in ({"id":"../escape"},{"license":"CC0-1.0"},{"approved":False},
                         {"references":["external"]},{"seed":True},{"triangle_budget":0},
