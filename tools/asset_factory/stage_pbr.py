@@ -11,6 +11,8 @@ from asset_factory.secure_run import run
 from asset_factory.uv_repair import repair
 from asset_factory.uv_atlas import generate_atlas
 from asset_factory.native_uv_audit import verify_import
+from asset_factory.paired_atlas_export import export_paired
+from asset_factory.paired_native_uv_audit import verify_import as verify_paired_import
 from asset_factory.import_profile import precise_project, verify_precise_import
 from apex_lab_graphics import inspect as inspect_png
 
@@ -29,7 +31,7 @@ def source_contract(source,source_sha,size):
     return req,base,asset
 
 
-def stage(source,source_sha,blender,godot,workspace,size=256,capture=False,repair_uv=False,normal_maps=False,uv_atlas=False,atlas_resolution=2048):
+def stage(source,source_sha,blender,godot,workspace,size=256,capture=False,repair_uv=False,normal_maps=False,uv_atlas=False,atlas_resolution=2048,*,atlas_layout="independent"):
     source=Path(source).absolute();w=Path(workspace).absolute()
     require(not w.exists() and not w.is_symlink() and ROOT not in w.resolve().parents and w.resolve()!=ROOT and source.resolve() not in w.resolve().parents,"new external workspace required")
     w=w.resolve();w.mkdir()
@@ -38,6 +40,8 @@ def stage(source,source_sha,blender,godot,workspace,size=256,capture=False,repai
     if uv_atlas:report["stages"]={k:"NOT_RUN" for k in ("source","uv_repair","uv_atlas","textures","blender_import","godot_import","capture")}
     try:
         require(type(uv_atlas) is bool and (not uv_atlas or repair_uv),"atlas requires explicit UV repair")
+        require(atlas_layout in ("independent","paired") and (atlas_layout=="independent" or uv_atlas),"invalid experimental atlas layout")
+        if atlas_layout=="paired":report["experimental_layout"]="paired"
         require(type(repair_uv) is bool and type(normal_maps) is bool,"invalid repair/normal option")
         require(not normal_maps or repair_uv,"normal maps require explicit UV repair")
         req,base,asset=source_contract(source,source_sha,size)
@@ -50,7 +54,8 @@ def stage(source,source_sha,blender,godot,workspace,size=256,capture=False,repai
             material_sha=report["uv_repair"]["sha256"];report["stages"]["uv_repair"]="PASS"
         if uv_atlas:
             atlas_source=w/"atlas.glb"
-            report["uv_atlas"]=generate_atlas(material_source,atlas_source,material_sha,req["triangle_budget"],atlas_resolution)
+            atlas_builder=export_paired if atlas_layout=="paired" else generate_atlas
+            report["uv_atlas"]=atlas_builder(material_source,atlas_source,material_sha,req["triangle_budget"],atlas_resolution)
             material_source=atlas_source;material_sha=report["uv_atlas"]["sha256"];report["stages"]["uv_atlas"]="PASS"
         report["asset"]=generate(material_source,material_sha,target,req["triangle_budget"],size,normal_maps,uv_atlas=uv_atlas);report["stages"]["textures"]="PASS"
         if repair_uv:require(report["asset"]["uv_degenerate_triangles"]==0,"repaired PBR UV regression")
@@ -64,7 +69,13 @@ def stage(source,source_sha,blender,godot,workspace,size=256,capture=False,repai
         if repair_uv:require(f"APEX_UV_BLENDER PASS {report['asset']['triangles']}" in log.splitlines(),"Blender UV count mismatch")
         if normal_maps:require("APEX_TANGENT_BLENDER PASS" in log,"Blender tangent gate")
         if uv_atlas:require(f"APEX_UV2_BLENDER PASS {report['asset']['triangles']}" in log.splitlines(),"Blender UV2 count mismatch")
-        if uv_atlas:report["blender_uv_precision"]=verify_import(material_source,w/"blender-uv.json",req["triangle_budget"],atlas_resolution,flip_v=True)
+        if uv_atlas:
+            if atlas_layout=="paired":
+                report["blender_uv_precision"]=verify_paired_import(w/"repaired.glb",material_source,w/"blender-uv.json",
+                    report["uv_repair"]["sha256"],material_sha,req["triangle_budget"],atlas_resolution,flip_v=True)
+                require(report["blender_uv_precision"]["precision_gate"]=="PASS","paired blender UV2 subpixel altitude")
+            else:
+                report["blender_uv_precision"]=verify_import(material_source,w/"blender-uv.json",req["triangle_budget"],atlas_resolution,flip_v=True)
         report["stages"]["blender_import"]="PASS"
         project_text='[application]\nconfig/name="APEX PBR Staging"\n[display]\nwindow/size/viewport_width=960\nwindow/size/viewport_height=540\n[rendering]\nrenderer/rendering_method="gl_compatibility"\n'
         (staging/"project.godot").write_text(precise_project(project_text) if uv_atlas else project_text)
@@ -77,7 +88,13 @@ def stage(source,source_sha,blender,godot,workspace,size=256,capture=False,repai
         if repair_uv:require(f"APEX_UV_GODOT PASS {report['asset']['triangles']}" in log.splitlines(),"Godot UV count mismatch")
         if normal_maps:require("APEX_TANGENT_GODOT PASS" in log,"Godot tangent gate")
         if uv_atlas:require(f"APEX_UV2_GODOT PASS {report['asset']['triangles']}" in log.splitlines(),"Godot UV2 count mismatch")
-        if uv_atlas:report["godot_uv_precision"]=verify_import(material_source,w/"godot-uv.json",req["triangle_budget"],atlas_resolution,flip_v=False)
+        if uv_atlas:
+            if atlas_layout=="paired":
+                report["godot_uv_precision"]=verify_paired_import(w/"repaired.glb",material_source,w/"godot-uv.json",
+                    report["uv_repair"]["sha256"],material_sha,req["triangle_budget"],atlas_resolution,flip_v=False)
+                require(report["godot_uv_precision"]["precision_gate"]=="PASS","paired godot UV2 subpixel altitude")
+            else:
+                report["godot_uv_precision"]=verify_import(material_source,w/"godot-uv.json",req["triangle_budget"],atlas_resolution,flip_v=False)
         report["stages"]["godot_import"]="PASS"
         if capture:
             log=run((["xvfb-run","-a"] if shutil.which("xvfb-run") else [])+[g,"--path",str(staging),"--rendering-method","gl_compatibility","--audio-driver","Dummy","--script","res://staging.gd","--","--capture"],w,w/"godot-capture.log",60)

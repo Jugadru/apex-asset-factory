@@ -62,3 +62,21 @@ Add --flip-v for Blender only. A caller-supplied receipt is not proof of
 native execution; the calling harness must record its provenance and runtime
 hashes. The command exits nonzero for subpixel altitude or invalid UV data.
 The original independent-cell native auditor remains untouched.
+
+## Comparative native harness (opt-in)
+
+```sh
+PYTHONPATH=tools python3 -m asset_factory.compare_atlas_native \
+  --family gt --blender /verified/blender --godot /verified/godot \
+  --workspace /tmp/new-gt-comparison
+```
+
+Repeat for 2012 and endurance. The harness builds each original case once,
+checks reference A/A, compares independent and paired stages against the same
+reference, and records failures without suppressing the second architecture.
+It preserves the original independent-only CI path and uses the same native
+PBR scripts and strict per-layout UV auditors. It compares exact pixels and
+PNG hashes, historical LOD counts, UV0 degeneracy, UV2 precision, maps, atlas
+occupancy and imported buffer sizes. This is source-case A/B, not individual
+render review of each generated LOD. No physical GPU or promotion claim.
+The caller must use independently verified exact runtime archives.
