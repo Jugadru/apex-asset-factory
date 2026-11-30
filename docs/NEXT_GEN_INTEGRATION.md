@@ -57,7 +57,7 @@ Os FPS equivalentes são calculados por 1000 dividido pelo tempo p50 em milisseg
 
 Os caminhos dos GLBs e seus SHA-256 por LOD estão nos três relatórios bridge.json em [evidence/next-gen-integration](https://github.com/Jugadru/apex-asset-factory/tree/integration/next-gen-vehicle-replacement/evidence/next-gen-integration). As fontes .blend ficam na raiz de cada pacote, de lod0 a lod3, e seus hashes constam nos manifestos incluídos. O ZIP de evidências inclui capturas A/A e A/B, métricas brutas e as 12 cenas .scn geradas pelo GLTFDocument. Seu SHA-256 é `dda8e5c84a56f3c8746201186470420d3394c7af77a9f7184e62949759f339b3`. [Pacotes privados e evidências](https://github.com/Jugadru/Advanced-3D-Modeling/releases/tag/apex-next-gen-experimental-20261129).
 
-A PR #22 permanece em rascunho. A v0.3.0.3.1 segue sem homologação. A aprovação artística do M01 e a confirmação do FAST oficial no SHA candidato continuam pendentes. A Foundation e os veículos históricos foram preservados. [PR #22](https://github.com/Jugadru/apex-asset-factory/pull/22) · [CI de contratos](https://github.com/Jugadru/apex-asset-factory/actions/runs/46395381483/job/141767955749).
+A PR #22 permanece em rascunho. A v0.3.0.3.1 segue sem homologação. A aprovação artística do M01 foi registrada. A confirmação do FAST oficial no SHA candidato continua pendente. [FAST oficial](https://github.com/Jugadru/APEX-Simulation/actions/runs/46509879382). A Foundation e os veículos históricos foram preservados. [PR #22](https://github.com/Jugadru/apex-asset-factory/pull/22) · [CI de contratos](https://github.com/Jugadru/apex-asset-factory/actions/runs/46395381483/job/141767955749).
 
 ## Revisão do importador
 
