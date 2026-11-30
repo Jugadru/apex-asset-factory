@@ -9,8 +9,15 @@ func reject(reason: String) -> bool:
     error = reason
     return false
 
-func eligible(part: MeshInstance3D, mesh: Mesh, allow_shadows: bool = false) -> bool:
-    if not is_instance_valid(part) or not part.is_inside_tree() or not part.is_visible_in_tree():
+func eligible(part: MeshInstance3D, mesh: Mesh, allow_shadows: bool = false, managed_hidden: bool = false) -> bool:
+    if not is_instance_valid(part) or not part.is_inside_tree():
+        return false
+    if managed_hidden:
+        # Dynamic owner hides only the source leaf, never its ancestors.
+        var ancestor := part.get_parent_node_3d()
+        if part.visible or ancestor==null or not ancestor.is_visible_in_tree():
+            return false
+    elif not part.is_visible_in_tree():
         return false
     if part.mesh != mesh or part.skin != null or part.material_override != null or part.material_overlay != null:
         return false

@@ -87,3 +87,26 @@ primitive counts, draw-call improvement and complete rollback.
 The original static and shadow fixtures remain unchanged and rerun.
 Inventory remains on the original conservative default until this passes.
 No real vehicle measurements, no version change or publication.
+
+## Dynamic batching 1.0 (experimental)
+CI 46540677308 PASS: static 40 -> 1 (480 primitives), shadow 81 -> 3
+(962), multi-surface 161 -> 5 (1922); all exact pixels, rollback and
+material/shadow controls PASS on llvmpipe. Contracts 144 PASS in 46540677318.
+
+Add a separate explicit transform synchronization adapter. Sources stay
+authoritative Node3D leaves; caller moves them and synchronously calls
+sync_transforms before rendering. Validate all source nodes, resource,
+layers, shadow mode, transforms and batch root before updating any instance.
+Recompute the aggregate AABB on each update. On incompatible source, hide
+and discard the batch and restore original visibility. The caller must own
+source visibility and lifecycle while active; no automatic visibility/LOD
+switching, material changes, gameplay logic or physics interpolation.
+This prototype does full per-instance transform writes and resource checks;
+CPU cost and GPU throughput are not established.
+
+Native fixture uses six distinct translated/rotated poses, 40 synthetic
+two-surface PBR objects with shadows, stable A/A for each reference and
+candidate, exact pixel A/B, unchanged primitive counts, reduced draw calls,
+per-instance transforms and bounds, and invalid-scale fallback. No real
+vehicle assets or game files changed. This is not continuous animation
+or a physical GPU benchmark. Promotion remains blocked.
