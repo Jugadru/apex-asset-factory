@@ -265,7 +265,7 @@ func _run() -> void:
 		return
 	var out := options[0]
 	var contracts: Array[String] = []
-	for profile in ["gt", "monoposto-2012", "monoposto-moderno"]:
+	for profile in ["gt", "monoposto-2012", "monoposto-moderno", "endurance"]:
 		if FileAccess.file_exists("res://legacy-%s-contract.json" % profile):
 			contracts.append(profile)
 	if contracts.size() != 1:

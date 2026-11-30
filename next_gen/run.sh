@@ -6,7 +6,7 @@ if [[ $# -lt 3 || $# -gt 4 || (${4:-} != "" && ${4:-} != "--gpu") ]]; then
     exit 2
 fi
 asset="${APEX_VEHICLE:-gt}"
-case "$asset" in gt|monoposto-2012|monoposto-moderno) ;; *) echo "Unknown vehicle profile: $asset" >&2; exit 2 ;; esac
+case "$asset" in gt|monoposto-2012|monoposto-moderno|endurance) ;; *) echo "Unknown vehicle profile: $asset" >&2; exit 2 ;; esac
 source_dir="$(cd "$(dirname "$0")" && pwd)"
 blender_bin="$(realpath "$2")"
 godot_bin="$(realpath "$3")"
@@ -23,7 +23,7 @@ mkdir -p "$out"/{logs,reports,godot/assets}
 } > "$out/logs/environment.log"
 
 python3 "$source_dir/textures.py" "$out/textures" --asset "$asset"
-cp "$source_dir/godot/"{project.godot,gt_vehicle.gd,fixture.gd} "$out/godot/"
+cp "$source_dir/godot/"{project.godot,gt_vehicle.gd,fixture.gd,preserve_authored_mesh.gd} "$out/godot/"
 cp "$source_dir/../tools/asset_factory/explicit_lod_controller.gd" "$out/godot/"
 cp "$source_dir/godot/legacy-$asset-contract.json" "$out/godot/"
 cp "$out/textures/livery-ember.png" "$out/godot/assets/"

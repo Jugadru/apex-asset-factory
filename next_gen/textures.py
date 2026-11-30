@@ -108,6 +108,11 @@ def main():
                          "26", args.sponsor, args.tagline)
         monoposto_livery(output / "livery-ember.png", "#6f3caa", "#1d1938", "#e3bf46",
                          "52", args.sponsor, args.tagline)
+    elif args.asset == "endurance":
+        livery(output / "livery-ion.png", "#1748a3", "#121d30", "#efad34",
+               "29", args.sponsor, "ENDURANCE WORKS")
+        livery(output / "livery-ember.png", "#a02743", "#271b31", "#ecd17e",
+               "79", args.sponsor, "ENDURANCE WORKS")
     else:
         livery(output / "livery-ion.png", "#087c8e", "#102934", "#f0ba4f", "17", args.sponsor, args.tagline)
         livery(output / "livery-ember.png", "#b03e27", "#291f27", "#fcdf9e", "42", args.sponsor, args.tagline)

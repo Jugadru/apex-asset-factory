@@ -222,7 +222,10 @@ def main():
     asset = args.asset
     bpy.ops.wm.open_mainfile(filepath=str(delivery / f"apex-{asset}-lod{level}.blend"))
     objects = [o for o in bpy.context.scene.objects if o.type == "MESH" and o.name != "Studio Floor"]
-    if asset != "gt":
+    if asset == "endurance":
+        from endurance import HALF_WIDTHS, RADIUS
+        source = audit(objects, True, "BodyShell", HALF_WIDTHS, RADIUS)
+    elif asset != "gt":
         source = audit(objects, True, "Chassis", {"F": .0945, "R": .1143}, .3135)
         source["cockpit_depth_samples_m"] = cockpit_depth(bpy.data.objects["Chassis"])
     else:
