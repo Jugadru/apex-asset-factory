@@ -44,9 +44,11 @@
       "status": "NOT_RUN",
       "target_version": "0.8.0",
       "criterion": "CI próprio e FAST candidato: testes do novo repo e integração no jogo em PR direcionada a main, com PASS no SHA exato; não impor FULL.",
-      "progress": "Hosted contracts CI PASS; game FAST pending",
+      "progress": "Hosted contracts CI PASS; game FAST pending Asset Factory latest CI failed with inaccessible logs and no recorded steps; previous successful CI preserved. Review exact subset 12 local tests PASS, full current suite NOT_RUN/remote FAIL; game FAST remains pending.",
       "evidence": [
-        "https://github.com/Jugadru/apex-asset-factory/actions/runs/45928453298"
+        "https://github.com/Jugadru/apex-asset-factory/actions/runs/45928453298",
+        "https://github.com/Jugadru/apex-asset-factory/actions/runs/46073644946",
+        "https://github.com/Jugadru/apex-asset-factory/blob/feature/v0.2.3-advanced-body/evidence/v0.2.3-review/summary.json"
       ],
       "resolved_commit": null
     },
@@ -80,10 +82,11 @@
       "status": "PASS",
       "target_version": "0.1.1",
       "criterion": "Binário não reproduzível: JSON igual, 14 de 88 accessors UV diferiram até 5,96e-8; definir tolerância geométrica e testar seeds/revisões, sem exigir SHA igual indevidamente.",
-      "progress": "Numeric equivalence PASS in current generator scope: two seeds x two native exports and historical comparison; byte equality FAIL.",
+      "progress": "Numeric equivalence PASS in current generator scope: two seeds x two native exports and historical comparison; byte equality FAIL. Four additional v0.2.3 repeat comparisons numerically PASS at 1e-6; one byte-identical, three not. Scoped status retained.",
       "evidence": [
         "https://github.com/Jugadru/apex-asset-factory/actions/runs/45928453298",
-        "https://github.com/Jugadru/apex-asset-factory/blob/feature/v0.1.2-0.1.5-infrastructure/evidence/v0.1.5-native/summary.json"
+        "https://github.com/Jugadru/apex-asset-factory/blob/feature/v0.1.2-0.1.5-infrastructure/evidence/v0.1.5-native/summary.json",
+        "https://github.com/Jugadru/apex-asset-factory/blob/feature/v0.2.3-advanced-body/evidence/v0.2.3-review/summary.json"
       ],
       "resolved_commit": "4e708830296c653d6630c5e7b42ac0e72136d34b"
     },
@@ -106,10 +109,27 @@
       "status": "NOT_RUN",
       "target_version": "0.2.0",
       "criterion": "Presença de normais/UVs não certifica qualidade: verificar orientação, degeneração, UV overlap, escala por peça, pivôs, sockets, rodas/hubs e eixos.",
-      "progress": "Current model passes finite/unit normals/zero-area checks in four native runs; pivots, wheel shape, UV overlap and design quality pending.",
+      "progress": "GT and endurance continuous shell, curved wheel arches, sampled exported shell clearance and existing wheel QA pass. User rejected previous artistic quality; new assets still prototypes, visual acceptance/UV/articulation/collision pending. v0.2.3 opt-in curved closed-wheel body/canopy and swept lamps, 96 analytic cases and four native variants PASS sampled static clearance; visual quality still prototype, no artist acceptance or comprehensive intersection proof. Review: node names, transforms, hierarchy, material definitions and per-node material sets compared across LODs; 15 builds PASS. Per-face UV/visual review still pending. v0.2.4 GT/endurance seven-piece wheel assemblies, rounded slick and separate brakes, native exact local vertex/pivot/material checks on six LOD variants plus extra GT capture. Openwheel specialized wheels, UV, artist and dynamic articulation pending. v0.2.4.1 specialized original era-inspired openwheel wheel assemblies now native PASS; 9 variants with exported vertex/pivot/material and cockpit QA, 432 analytic cases. UV, artistic review and dynamic articulation still pending. v0.3.0 UV area audit identified degenerate UV triangles: 84 in each tested 2012 LOD; GT 164 LOD0 and 128 LOD2; endurance 172 LOD0. UV repair, seams, overlap and normal/tangent QA remain pending. v0.3.0.1 opt-in UV degeneracy repair: six previously audited variants 716 to zero, 58,000 triangles with exact indexed corner position/normal and valid UV preservation. Native Blender and Godot UV triangle counts PASS. UV overlap, seams, density and production atlas remain pending. v0.3.0.2 six native repaired PBR variants passed generated tangent checks (174000 Blender loop tangents, 62404 Godot vertex tangents); all UV triangles nondegenerate. No cross-engine tangent equivalence, atlas/overlap/density or dynamic articulation certification.",
       "evidence": [
         "https://github.com/Jugadru/apex-asset-factory/actions/runs/45928453298",
-        "https://github.com/Jugadru/apex-asset-factory/blob/feature/v0.1.2-0.1.5-infrastructure/evidence/v0.1.5-native/summary.json"
+        "https://github.com/Jugadru/apex-asset-factory/blob/feature/v0.1.2-0.1.5-infrastructure/evidence/v0.1.5-native/summary.json",
+        "https://github.com/Jugadru/apex-asset-factory/actions/runs/46061670425",
+        "https://github.com/Jugadru/apex-asset-factory/blob/feature/v0.2.0-modular-vehicle/evidence/v0.2.0-native/summary.json",
+        "https://github.com/Jugadru/apex-asset-factory/actions/runs/46064098481",
+        "https://github.com/Jugadru/apex-asset-factory/blob/feature/v0.2.1-era-vehicles/evidence/v0.2.1-native/summary.json",
+        "https://github.com/Jugadru/apex-asset-factory/actions/runs/46065737135",
+        "https://github.com/Jugadru/apex-asset-factory/blob/feature/v0.2.1.1-cockpit-suspension/evidence/v0.2.1.1-native/summary.json",
+        "https://github.com/Jugadru/apex-asset-factory/actions/runs/46067553615",
+        "https://github.com/Jugadru/apex-asset-factory/blob/feature/v0.2.1.2-closed-wheel/evidence/v0.2.1.2-native/summary.json",
+        "https://github.com/Jugadru/apex-asset-factory/actions/runs/46071164548",
+        "https://github.com/Jugadru/apex-asset-factory/blob/feature/v0.2.3-advanced-body/evidence/v0.2.3-native/summary.json",
+        "https://github.com/Jugadru/apex-asset-factory/blob/feature/v0.2.3-advanced-body/evidence/v0.2.3-review/summary.json",
+        "https://github.com/Jugadru/apex-asset-factory/blob/feature/v0.2.4-wheel-brake-detail/evidence/v0.2.4-native/summary.json",
+        "https://github.com/Jugadru/apex-asset-factory/actions/runs/46076802259",
+        "https://github.com/Jugadru/apex-asset-factory/blob/feature/v0.2.4.1-openwheel-detail/evidence/v0.2.4.1-native/summary.json",
+        "https://github.com/Jugadru/apex-asset-factory/blob/feature/v0.3.0-material-texture-factory/evidence/v0.3.0-native/summary.json",
+        "https://github.com/Jugadru/apex-asset-factory/blob/feature/v0.3.0.1-uv-repair/evidence/v0.3.0.1-native/summary.json",
+        "https://github.com/Jugadru/apex-asset-factory/blob/feature/v0.3.0.2-normal-detail/evidence/v0.3.0.2-native/summary.json"
       ],
       "resolved_commit": null
     },
@@ -119,8 +139,18 @@
       "status": "NOT_RUN",
       "target_version": "0.3.0",
       "criterion": "Texturas, baking, mapas PBR reais e LODs ainda ausentes; testar orçamentos e compatibilidade.",
-      "progress": "LOD and textured profiles not implemented",
-      "evidence": [],
+      "progress": "Procedural LOD0/1/2 native validation PASS for detailed openwheel, GT and endurance; triangle reduction 42.57–55.97% at LOD2, distance switch 11 cases each. Schema 2/3 policy unit tests only; texture/baking/PBR, arbitrary mesh simplification, production LOD packaging and visual approval pending. Schema 6 curved GT surface sampling LOD0/1/2 and separate Godot switch PASS; endurance only LOD0 native. Texture/baking/PBR remain pending. Review follow-up: schema 2/3 native LODs and schema 6 endurance LOD0/1/2 now PASS; new semantic identity and hash receipt gates validated on 15 builds. Texture/PBR and approved packaging remain pending. Schema 7 GT/endurance LOD sets passed semantic identity, reduced triangles and standalone Godot switching. PBR texture and approval still pending. Schema 8 three complete native LOD sets PASS. Texture/PBR and production packaging pending. v0.3.0 opt-in deterministic base color modulation and packed metallic/roughness embedded PNG maps; six native Blender/Godot variants PASS at 256/512px. Three 2012 LODs share 16 identical map hashes and switch checks PASS. UV repair, normal maps, baking, texture deduplication across files, packaging and approval pending. Repaired PBR six variants PASS; 2012 three LODs 16 equal map hashes and Godot switch PASS. Normal maps, atlas, baking, texture memory profiling and production packaging pending. v0.3.0.2 optional original periodic normal tiles and native tangent validation, 162 embedded maps over six variants, 24 equal map hashes across three 2012 LODs. High-poly baking, atlas, AO, memory profiling and production packaging pending.",
+      "evidence": [
+        "https://github.com/Jugadru/apex-asset-factory/actions/runs/46069667234",
+        "https://github.com/Jugadru/apex-asset-factory/blob/feature/v0.2.2-automatic-lod/evidence/v0.2.2-native/summary.json",
+        "https://github.com/Jugadru/apex-asset-factory/blob/feature/v0.2.3-advanced-body/evidence/v0.2.3-native/summary.json",
+        "https://github.com/Jugadru/apex-asset-factory/blob/feature/v0.2.3-advanced-body/evidence/v0.2.3-review/summary.json",
+        "https://github.com/Jugadru/apex-asset-factory/blob/feature/v0.2.4-wheel-brake-detail/evidence/v0.2.4-native/summary.json",
+        "https://github.com/Jugadru/apex-asset-factory/blob/feature/v0.2.4.1-openwheel-detail/evidence/v0.2.4.1-native/summary.json",
+        "https://github.com/Jugadru/apex-asset-factory/blob/feature/v0.3.0-material-texture-factory/evidence/v0.3.0-native/summary.json",
+        "https://github.com/Jugadru/apex-asset-factory/blob/feature/v0.3.0.1-uv-repair/evidence/v0.3.0.1-native/summary.json",
+        "https://github.com/Jugadru/apex-asset-factory/blob/feature/v0.3.0.2-normal-detail/evidence/v0.3.0.2-native/summary.json"
+      ],
       "resolved_commit": null
     },
     {
@@ -129,9 +159,10 @@
       "status": "NOT_RUN",
       "target_version": "0.8.0",
       "criterion": "GPU física, FPS, VRAM, inspeção visual humana e regressões visuais no jogo completo não avaliados; captura llvmpipe prova somente renderização fixture.",
-      "progress": "Four real software Godot captures PASS, identical PNG per seed; physical GPU, game visual review/FPS/VRAM NOT_RUN.",
+      "progress": "Four real software Godot captures PASS, identical PNG per seed; physical GPU, game visual review/FPS/VRAM NOT_RUN. Three standalone Godot LOD switch fixtures PASS, GT software captures PASS. No FPS/VRAM or real game evidence.",
       "evidence": [
-        "https://github.com/Jugadru/apex-asset-factory/blob/feature/v0.1.2-0.1.5-infrastructure/evidence/v0.1.5-native/summary.json"
+        "https://github.com/Jugadru/apex-asset-factory/blob/feature/v0.1.2-0.1.5-infrastructure/evidence/v0.1.5-native/summary.json",
+        "https://github.com/Jugadru/apex-asset-factory/blob/feature/v0.2.2-automatic-lod/evidence/v0.2.2-native/summary.json"
       ],
       "resolved_commit": null
     },
@@ -199,12 +230,16 @@
     {
       "id": "AF-B017",
       "priority": "P2",
-      "status": "NOT_RUN",
+      "status": "PASS",
       "target_version": "0.2.0",
       "criterion": "Somente monoposto original simplificado 2012-inspired, LOD0; seed altera acento da pintura, não geometria; escala anisotrópica pode deformar rodas. Validar peças intercambiáveis e variantes antes de chamar gerador completo.",
-      "progress": "Original simplified vehicle only",
-      "evidence": [],
-      "resolved_commit": null
+      "progress": "PASS in modular open-wheel scope: 48 analytic combinations, all three body profiles tested natively, legacy native rerun PASS, circular wheel/hub QA; other categories and commercial visual refinement remain AF-B018/B009.",
+      "evidence": [
+        "https://github.com/Jugadru/apex-asset-factory/actions/runs/46061670425",
+        "https://github.com/Jugadru/apex-asset-factory/blob/feature/v0.2.0-modular-vehicle/evidence/v0.2.0-native/summary.json",
+        "https://github.com/Jugadru/apex-asset-factory/blob/feature/v0.2.0-modular-vehicle/evidence/v0.2.0-native/summary.json"
+      ],
+      "resolved_commit": "b08bc1a523f5ba4f4c1d1c441ab118743d1ce7bf"
     },
     {
       "id": "AF-B018",
@@ -212,8 +247,14 @@
       "status": "NOT_RUN",
       "target_version": "0.4.0–0.7.0",
       "criterion": "GT/endurance/formação, circuitos, ambientes, personagens, animações, danos, áudio, ingestão externa: não implementados. Roadmap incremental; sem clonagem de voz ou cópia proprietária.",
-      "progress": "Further factories not implemented",
-      "evidence": [],
+      "progress": "GT and endurance original closed-wheel categories implemented and native builds pass; tracks, environments, characters, animations, damage and audio remain pending.",
+      "evidence": [
+        "https://github.com/Jugadru/apex-asset-factory/actions/runs/46064098481",
+        "https://github.com/Jugadru/apex-asset-factory/blob/feature/v0.2.1-era-vehicles/evidence/v0.2.1-native/summary.json",
+        "https://github.com/Jugadru/apex-asset-factory/blob/feature/v0.2.1.1-cockpit-suspension/evidence/v0.2.1.1-native/summary.json",
+        "https://github.com/Jugadru/apex-asset-factory/actions/runs/46067553615",
+        "https://github.com/Jugadru/apex-asset-factory/blob/feature/v0.2.1.2-closed-wheel/evidence/v0.2.1.2-native/summary.json"
+      ],
       "resolved_commit": null
     },
     {
@@ -234,9 +275,10 @@
       "status": "NOT_RUN",
       "target_version": "0.1.5",
       "criterion": "Distribuição de binários/assets grandes e política Git LFS/artefatos/releases ainda não validadas; decidir retenção, tamanho, licenças e acesso.",
-      "progress": "Local package candidate; LFS/retention policy pending",
+      "progress": "Local package candidate; LFS/retention policy pending Derived LOD reports blocked from registering as primary; signed asset-set distribution remains pending.",
       "evidence": [
-        "https://github.com/Jugadru/apex-asset-factory/actions/runs/46018529079"
+        "https://github.com/Jugadru/apex-asset-factory/actions/runs/46018529079",
+        "https://github.com/Jugadru/apex-asset-factory/actions/runs/46069667234"
       ],
       "resolved_commit": null
     },

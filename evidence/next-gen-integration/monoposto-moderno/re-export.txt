@@ -1,0 +1,12 @@
+0 PASS
+d1ba14f9876229af83874758507e3d5c4b821a3835ffe622a7f0e0a1e407947f  apex-monoposto-moderno-lod0-a.glb
+d1ba14f9876229af83874758507e3d5c4b821a3835ffe622a7f0e0a1e407947f  apex-monoposto-moderno-lod0-b.glb
+1 PASS
+f2921461fe379681f94029b510a13312868d8cc67be500bf54799a83bce53594  apex-monoposto-moderno-lod1-a.glb
+f2921461fe379681f94029b510a13312868d8cc67be500bf54799a83bce53594  apex-monoposto-moderno-lod1-b.glb
+2 PASS
+167ad18545e776afa7cf05bd7ca151d91fa0596d46941e72f4731d9fbaaf8de0  apex-monoposto-moderno-lod2-a.glb
+167ad18545e776afa7cf05bd7ca151d91fa0596d46941e72f4731d9fbaaf8de0  apex-monoposto-moderno-lod2-b.glb
+3 PASS
+01e0ec52697f6b50830a1db3b98be975ee67aa8f4e8ffbf5eea12929fa33d147  apex-monoposto-moderno-lod3-a.glb
+01e0ec52697f6b50830a1db3b98be975ee67aa8f4e8ffbf5eea12929fa33d147  apex-monoposto-moderno-lod3-b.glb

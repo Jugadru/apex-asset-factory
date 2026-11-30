@@ -1,0 +1,7 @@
+{
+  "p50": 9.0,
+  "p95": 11,
+  "sample_count": 4000,
+  "scope": "CPU submission for one live vehicle, excluding GPU frame completion",
+  "unit": "microseconds"
+}

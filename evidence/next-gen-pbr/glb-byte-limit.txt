@@ -1,0 +1,16 @@
+size_bytes=32506876 limit_mib=32 result=PASS
+peak_rss_kib=47572 elapsed_s=0.27
+size_bytes=34604028 limit_mib=32 result=FAIL error=invalid GLB file
+peak_rss_kib=15828 elapsed_s=0.09
+size_bytes=66061308 limit_mib=32 result=FAIL error=invalid GLB file
+peak_rss_kib=15828 elapsed_s=0.05
+size_bytes=68158460 limit_mib=32 result=FAIL error=invalid GLB file
+peak_rss_kib=15888 elapsed_s=0.08
+size_bytes=32506876 limit_mib=64 result=PASS
+peak_rss_kib=47620 elapsed_s=0.25
+size_bytes=34604028 limit_mib=64 result=PASS
+peak_rss_kib=49680 elapsed_s=0.32
+size_bytes=66061308 limit_mib=64 result=PASS
+peak_rss_kib=80448 elapsed_s=0.31
+size_bytes=68158460 limit_mib=64 result=FAIL error=invalid GLB file
+peak_rss_kib=15892 elapsed_s=0.06

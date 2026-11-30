@@ -1,0 +1,52 @@
+{
+  "level": 3,
+  "resolution": 2048,
+  "uv": "UV2",
+  "margin_px": 2,
+  "blender": "5.3.0 Release Candidate",
+  "target_triangles": 4340,
+  "evaluated_detail_triangles": 18928,
+  "normal_cage_extrusion_m": 0.0002,
+  "normal_max_ray_distance_m": 0.001,
+  "channels": [
+    "albedo",
+    "emissive",
+    "metallic",
+    "normal-projected",
+    "normal-self",
+    "roughness"
+  ],
+  "opaque_albedo_texels": 2997514,
+  "normal_core_texels": 2893616,
+  "projected_normals_replaced_in_core": 3925,
+  "invalid_normal_blue_remaining_in_core": 0,
+  "emissive_rgb_extrema": [
+    [
+      0,
+      0
+    ],
+    [
+      0,
+      0
+    ],
+    [
+      0,
+      0
+    ]
+  ],
+  "ao_source": "monoposto-2012-lod3-ao.png",
+  "orm_channels": [
+    "occlusion",
+    "roughness",
+    "metallic"
+  ],
+  "sha256": {
+    "albedo": "1018db63da9aa223dfa288591347953e9dd0bd94e15266aa382c530adeef3e86",
+    "normal": "5d55afa3ba20f0d2839ce3f61299e6850864f4b77f98c39f4e57df58656f9f6f",
+    "ao": "7ccf8c922471f4d0c7c53c9549b74c334b17171df11178558342a9518e2fcb56",
+    "roughness": "489fa2f4404543f127e6d0fc0e9e248375b8783883cc959f11638be25ede5007",
+    "metallic": "bc13339d8790d9230bcd5b950028898b1cab3af9eac8e24864f69d2ec4a8aeaf",
+    "emissive": "91cbe628c9fec7d496b776e95f5aa62e56da3511c2080c8c7e03ec029cfab5ef",
+    "orm": "2c939888d6804eb12c78ed359098d6cd29356154a394cfea6939cbe88a14e1f4"
+  }
+}

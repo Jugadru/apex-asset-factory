@@ -1,0 +1,131 @@
+{
+  "asset": "APEX Monoposto 2012 Next-Gen",
+  "variant": "APEX-2012-C02",
+  "homologation": "PASS",
+  "scope": "Exact C02 asset staging and local opt-in game validation",
+  "artistic_approval": {
+    "status": "PASS",
+    "date": "2026-11-29",
+    "authority": "Project owner, explicit approval in this conversation",
+    "manifest_sha256": "d1505e4ae1c4388473e95ce22fbb1fef8cf105fc3a9153df9a521596fff67265"
+  },
+  "factory_source_commit": "793cb4be751a5bea3582d837ec379f4a75a76232",
+  "approved_artifacts": [
+    {
+      "path": "apex-monoposto-2012-lod0.blend",
+      "bytes": 2635605,
+      "sha256": "b983a5fab4eeb716b68365b76a83a3c0eb696992160b1b761918d5d7fc2e68a0"
+    },
+    {
+      "path": "apex-monoposto-2012-lod1.blend",
+      "bytes": 2590260,
+      "sha256": "40824a5cacdc9f69ff47d4d36f3e83f8b9907ce09cbabc7bf332699f8ec36135"
+    },
+    {
+      "path": "apex-monoposto-2012-lod2.blend",
+      "bytes": 2467416,
+      "sha256": "5e40d461e9ab5315d30ffe39c3dd4387de042d60a182d4d3cd14fd76b550b918"
+    },
+    {
+      "path": "apex-monoposto-2012-lod3.blend",
+      "bytes": 2449420,
+      "sha256": "ee73a911c4b2a44c88509e5475006dcb35bc2ab41e6776ee5330d91a49b3c734"
+    },
+    {
+      "path": "godot/assets/apex-monoposto-2012-lod0.glb",
+      "bytes": 3086264,
+      "sha256": "a59bcf82026ef888d9afdea1cc8c0b8e9d680a46d2eee27026701926bc1fbbfc"
+    },
+    {
+      "path": "godot/assets/apex-monoposto-2012-lod1.glb",
+      "bytes": 2933924,
+      "sha256": "f278c35fac1300ded05499f1344f7055f05a54944826bf5e80e79bc7841731cf"
+    },
+    {
+      "path": "godot/assets/apex-monoposto-2012-lod2.glb",
+      "bytes": 2677444,
+      "sha256": "c24faf8d52ed439e2a73be83467bc0034f0323e94db9785da33ebd32e8dd2d61"
+    },
+    {
+      "path": "godot/assets/apex-monoposto-2012-lod3.glb",
+      "bytes": 2539848,
+      "sha256": "0f48f5b0df19c98cd76fd3b6ab2c73ccc4861a5ec3ecda26e0dab704e22d9df7"
+    },
+    {
+      "path": "textures/livery-ember.png",
+      "bytes": 27303,
+      "sha256": "ee309bd13f1f6a6417a99a53462ebf41b3e024162bd09766f4f03382cc78b68a"
+    },
+    {
+      "path": "textures/livery-ion.png",
+      "bytes": 27742,
+      "sha256": "d3d9abb28e61d35e69b1b7ccfd969cd43879482909c38c691ecb90c3e0e38a17"
+    },
+    {
+      "path": "textures/micro-normal.png",
+      "bytes": 403,
+      "sha256": "169f2776e23e60f2f692688b39fa9c737d45066bb40789ec0d243a1e9f63d16f"
+    },
+    {
+      "path": "textures/micro-roughness.png",
+      "bytes": 502,
+      "sha256": "e9bd2721f2be6f3b0e78ca94f377a917dac9fc3cfa2dab7ffa1fe2a22d034ef9"
+    },
+    {
+      "path": "textures/monoposto-2012-lod0-ao.png",
+      "bytes": 2240848,
+      "sha256": "0fdd559dbe678b4710c411e56ecfd47e2f26c317fc9971d959ce503d0abbcb03"
+    },
+    {
+      "path": "textures/monoposto-2012-lod1-ao.png",
+      "bytes": 2256918,
+      "sha256": "4e8fd3c467e1aafdffff13acb71cd696d4938b4760c45edc41640daf2c7ae98b"
+    },
+    {
+      "path": "textures/monoposto-2012-lod2-ao.png",
+      "bytes": 2197408,
+      "sha256": "91d96db3e034c141ff799028eef2fc9dfc0e7344f172098742bcadb56485e2df"
+    },
+    {
+      "path": "textures/monoposto-2012-lod3-ao.png",
+      "bytes": 2227033,
+      "sha256": "e2c6a8a5eb5c8d365666af96c14a68696e9016c54c5dfd679ad1bcd3ba5622dc"
+    }
+  ],
+  "game_validation": {
+    "status": "PASS",
+    "branch": "qa/monoposto-2012-c02-in-game",
+    "commit": "4d12b8d680dc054f9cf105da7ac44fc52b25cb99",
+    "receipt_sha256": "e724344a165b019d709bd2ce4a5ddb5b47631a3d5f2965325d70027613ac4c78",
+    "sporting_parity": [
+      {
+        "code": "GBR",
+        "name": "Silverstone",
+        "ticks": 90,
+        "hash": "3419d546888c1cc8c298fd0fd43030dd4887e7fe5929d1d7a049497eead13555"
+      },
+      {
+        "code": "ITA",
+        "name": "Monza",
+        "ticks": 90,
+        "hash": "45890626ca02c50e19ac5b0d545201bb79c637b223d2fe08ca1348170abad99d"
+      },
+      {
+        "code": "BEL",
+        "name": "Spa-Francorchamps",
+        "ticks": 90,
+        "hash": "58366737274c5a4d762ffdfb3264754edb14098454f9cc4b0471262d4539e508"
+      },
+      {
+        "code": "SIN",
+        "name": "Singapura",
+        "ticks": 90,
+        "hash": "d708ffb5acbe32516f932dcaeda1ad6cbbaab70a534d16ed7d5d1c641c93b73a"
+      }
+    ],
+    "extended_kers_drs_smoke": "INCONCLUSIVE_TIMEOUT",
+    "remote_candidate_ci": "NOT_RUN"
+  },
+  "promotion": "NOT_RUN",
+  "next_vehicle": "Monoposto moderno"
+}

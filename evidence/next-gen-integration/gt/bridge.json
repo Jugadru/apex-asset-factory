@@ -1,0 +1,31 @@
+{
+  "vehicle": "gt",
+  "source_manifest_sha256": "d4461f79520ec3c92832401ad26c7b0d5d62a12ab85846a7856174360cf475aa",
+  "portable": "BYTE_IDENTICAL",
+  "levels": [
+    {
+      "level": 0,
+      "path": "godot/assets/apex-gt-lod0.glb",
+      "sha256": "3b4ba61ead27e7ab512720e43e23676a12c4490c7b66366dcc2d10c9f701df68",
+      "triangles": 14496
+    },
+    {
+      "level": 1,
+      "path": "godot/assets/apex-gt-lod1.glb",
+      "sha256": "b52a89ad97d035237f00c03e487ef227ecee77225539ea28baead4bfe9ffb087",
+      "triangles": 10088
+    },
+    {
+      "level": 2,
+      "path": "godot/assets/apex-gt-lod2.glb",
+      "sha256": "8785268c5842ea0f957e7008520c13800535af5a057c4ffe0b1f98305042942f",
+      "triangles": 5936
+    },
+    {
+      "level": 3,
+      "path": "godot/assets/apex-gt-lod3.glb",
+      "sha256": "3b9568d11d2bd6c21cbc48dd1845df39d00c23b9cc4af211bfccdb0dc65ef806",
+      "triangles": 3320
+    }
+  ]
+}
