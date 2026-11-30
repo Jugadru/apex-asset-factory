@@ -66,3 +66,42 @@ Machine-readable [ledger](docs/blockers.json) is current. AF-B007 PASS for numer
 
 ### Reservation follow-up
 AF-B012 PASS in single-host registry scope: prebuild claims, conflict, explicit release after failure, consumption, immutability, local concurrency, rollback and backup/restore verified by 28-test CI https://github.com/Jugadru/apex-asset-factory/actions/runs/46019032367. Distributed queue and shared multi-host execution remain AF-B019; no permanent service. Five original IDs are PASS within their recorded scope. Ten native source blobs remain identical in this candidate.
+
+## v0.2.0 candidate
+AF-B009/B017 partial: modular layouts and export-wheel QA implemented, 34 unit tests PASS, native balanced pair PASS and earlier wide variant PASS; final wide batch timeout, remaining native low-drag and legacy rerun pending. No new blocker closed, no production release. See https://github.com/Jugadru/apex-asset-factory/blob/feature/v0.2.0-modular-vehicle/evidence/v0.2.0-native/summary.json.
+
+### v0.2.0 native follow-up
+Separate native runs completed for wide, low-drag and legacy, all stages PASS. Historical batch timeout retained but resolved. AF-B017 PASS for modular original open-wheel scope only; AF-B009 partial; visual review, GPU physical and game integration NOT_RUN.
+
+## v0.2.1 candidate
+AF-B018 partial: three era-inspired open-wheel silhouettes, native export/import/capture PASS for each. GT/endurance and other factories remain unimplemented. AF-B009 partial: shaped meshes and wheel QA pass but detailed visual/UV/physical GPU acceptance pending. No new ID closed. Evidence: https://github.com/Jugadru/apex-asset-factory/blob/feature/v0.2.1-era-vehicles/evidence/v0.2.1-native/summary.json.
+
+## v0.2.1.1 candidate
+AF-B009 partial: actual recessed cockpit, era halo, 20 visual suspension links; 144 analytic layouts and four native exports pass with GLB cavity and wheel QA. UV, visual acceptance, detailed mechanics and Godot articulation remain pending. No new ID closed. Evidence: https://github.com/Jugadru/apex-asset-factory/blob/feature/v0.2.1.1-cockpit-suspension/evidence/v0.2.1.1-native/summary.json.
+
+## v0.2.1.2 candidate
+AF-B009 and AF-B018 partial: two original closed-wheel categories, continuous shell and sampled wheel clearance. 45 tests PASS, 32 analytic dimensional combinations, two exact-source native builds PASS. Previous visual quality rejected by owner; current models remain stylized, no production approval. No new blocker closed. Evidence: https://github.com/Jugadru/apex-asset-factory/blob/feature/v0.2.1.2-closed-wheel/evidence/v0.2.1.2-native/summary.json.
+
+## v0.2.2 candidate
+AF-B010 partial: procedural LOD0/1/2, 51 tests PASS, nine native variants with unchanged dimensions/component counts and three Godot switch fixtures. GT and endurance outer timeouts recovered separately, openwheel full orchestrator PASS. Texture/UV/PBR, schema 2/3 native tests, packaging, visual and physical GPU/game acceptance pending. Six IDs scoped PASS unchanged. https://github.com/Jugadru/apex-asset-factory/blob/feature/v0.2.2-automatic-lod/evidence/v0.2.2-native/summary.json
+
+## v0.2.3 candidate
+AF-B009/B010 partial: curved closed-wheel surface profiles, sampled clearance, 96 analytic cases and four native variants. GT three LODs and separate 11-step switch PASS; endurance LOD0 PASS. Endurance LOD1/2, visual acceptance, physical GPU, textures and game integration pending. No new blocker closed. https://github.com/Jugadru/apex-asset-factory/blob/feature/v0.2.3-advanced-body/evidence/v0.2.3-native/summary.json
+
+## Review follow-up
+Native schema 2/3 and curved endurance lower LODs completed. Four numeric repeat comparisons PASS (one binary identical). 15 new builds, 55 switch steps and 12 exact targeted unit tests PASS. Current remote CI remains FAIL with inaccessible logs and no recorded steps; no complete current suite or CI success claim. See https://github.com/Jugadru/apex-asset-factory/blob/feature/v0.2.3-advanced-body/evidence/v0.2.3-review/summary.json. No new blocker closed; no promotion.
+
+## Native results
+96 analytic dimension/tire/LOD combinations; four exact targeted tests PASS. Six final native LOD variants and extra GT capture build PASS, 28 detailed wheel parts each, max local exported vertex error <1e-6 m. GT 15080/8168/4904 triangles, endurance 15116/8236/4940. GT full orchestration PASS; endurance timeout during switch, recovered separately with receipt/identity/budget gates and 11-step Godot switch PASS. Three actual software captures (GT, endurance and isolated GT wheel). 47 exact source/test/request blobs matched; full local checkout remains blocked by DNS. Formal repeatability, openwheel wheel detail, artist approval, physical GPU and game integration pending. Private evidence ZIP 237 files, CRC checked. https://github.com/Jugadru/apex-asset-factory/blob/feature/v0.2.4-wheel-brake-detail/evidence/v0.2.4-native/summary.json
+
+## Native evidence
+66 CI tests PASS (46076802259); 432 analytic combinations, 54 exact local Git blobs, nine native Blender/Godot variants and three complete orchestrators with 33 switch checks PASS. 1990: 11692/6764/4204 triangles; 2012: 11804/6844/4252; 2020: 12200/7176/4520. 28 wheel parts each, maximum exported local vertex error 1.45e-8 m (rounded upward). Six separate software captures PASS. Initial preview failed because the suffix selector included suspension nodes; fixed exact whitelist and retained history. Private ZIP 241 files, CRC checked, runtime caches removed. Formal repeatability, physical GPU, artistic approval and game integration remain NOT_RUN. No new blocker closed, no promotion. https://github.com/Jugadru/apex-asset-factory/blob/feature/v0.2.4.1-openwheel-detail/evidence/v0.2.4.1-native/summary.json
+
+## Native PBR evidence
+Six final variants, six Blender and six Godot native imports PASS; three software captures PASS; 11 LOD switch checks and 16 matching texture hashes across 2012 LODs. 16 exact source/dependency/test blobs, four targeted local tests PASS. GT LOD2 512px native test PASS (512px is a larger sampling of the same 256-cell procedural pattern, not added detail). GT initial grainy paint capture retained; final modulation reduced and retested. Original geometry buffer/accessors/meshes/nodes preserved exactly in all six outputs. UV degeneracy audit: 84 per 2012 LOD, 164/128 GT LOD0/2, 172 endurance LOD0. No UV repair, normal maps, baking, arbitrary textured GLB validator, texture residency budget, artistic acceptance or game integration. Private ZIP 133 files, CRC checked. No new blocker closed. https://github.com/Jugadru/apex-asset-factory/blob/feature/v0.3.0-material-texture-factory/evidence/v0.3.0-native/summary.json
+
+## Native evidence
+Six final variants (five at 256px, one at 512px), 716 collapsed UV triangles repaired to zero. 58,000 triangles, 174,000 indexed corners' positions and normals and all originally valid UV coordinates preserved exactly. Six Blender and six Godot import UV count checks PASS, three software captures and 11 switch steps PASS, 16 equal map hashes across 2012 LODs. 18 exact local Git blobs, four new and four existing targeted tests PASS. Two batch timeouts recovered separately; no false pass. Private ZIP 143 entries, CRC checked. UV overlap and production atlas remain untested; no new blocker closed, no promotion. https://github.com/Jugadru/apex-asset-factory/blob/feature/v0.3.0.1-uv-repair/evidence/v0.3.0.1-native/summary.json
+
+## Native evidence
+Six final native variants, 162 embedded maps, 58,000 triangles, 174,000 Blender corner tangents and 62,404 Godot vertex tangents checked. Three software captures; 11 switch steps and 24 equal map hashes across the 2012 LODs. 20 exact source blobs and 12 targeted local tests PASS (4 new, 8 regressions). Carbon relief reduced after initial capture; six final variants rerun. Timeout cases recovered separately, initial GT capture retained. Private ZIP 105 files CRC clean. No high-poly baking, atlas, AO, physical GPU, artistic acceptance or game integration. No new blocker closed. https://github.com/Jugadru/apex-asset-factory/blob/feature/v0.3.0.2-normal-detail/evidence/v0.3.0.2-native/summary.json
