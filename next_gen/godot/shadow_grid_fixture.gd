@@ -127,6 +127,10 @@ func run() -> void:
     if a!=shot() or baseline!=restored:
         fail("rollback changed baseline")
         return
-    var passed := different==0 and candidate.draw_calls>0 and candidate.draw_calls<baseline.draw_calls and baseline.primitives==candidate.primitives
+    var baseline_calls: int = int(baseline["draw_calls"])
+    var candidate_calls: int = int(candidate["draw_calls"])
+    var baseline_primitives: int = int(baseline["primitives"])
+    var candidate_primitives: int = int(candidate["primitives"])
+    var passed: bool = different == 0 and candidate_calls > 0 and candidate_calls < baseline_calls and baseline_primitives == candidate_primitives
     print("APEX_SHADOW_BATCH "+JSON.stringify({"status":"PASS" if passed else "FAIL","scope":"synthetic lit PBR grid, shadows verified visible","adapter":RenderingServer.get_video_adapter_name(),"before":baseline,"after":candidate,"restored":restored,"different_pixels":different,"shadow_negative_control":"PASS","promotion":"BLOCKED"}))
     quit(0 if passed else 1)

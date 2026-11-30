@@ -59,3 +59,11 @@ GLBs, materials, controller, catalog or version. Private vehicle package bytes
 are not available through the current GitHub connector; real inventory and
 physical GPU benchmark remain NOT_RUN. Do not interpret synthetic tests as
 vehicle performance or enable the experimental flag in the game.
+
+## Shadow fixture compile correction
+Run 46538027197: static box test PASS (40 -> 1 calls, 480 primitives, exact image),
+144 Python contracts PASS (46538027042). Shadow fixture failed to parse because
+GDScript cannot infer the type of passed from dictionary values. Explicitly
+convert counters to int and declare the gate bool; retain every visual,
+shadow-control, primitive-count, draw-call and rollback requirement. Shadow
+rendering remains NOT_RUN until the corrected fixture executes.
