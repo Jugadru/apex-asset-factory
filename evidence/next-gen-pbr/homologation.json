@@ -11,17 +11,20 @@
   "game_candidate_sha": "c7afe1f8a4b67ec3894b85c742ab0fd8fc14ab7d",
   "native_game_validation": "PASS",
   "fast_official": {
-    "status": "QUEUED",
+    "status": "PASS",
     "workflow": ".github/workflows/godot-setup.yml",
     "run": 46509879382,
     "url": "https://github.com/Jugadru/APEX-Simulation/actions/runs/46509879382",
-    "head_sha": "c7afe1f8a4b67ec3894b85c742ab0fd8fc14ab7d"
+    "head_sha": "c7afe1f8a4b67ec3894b85c742ab0fd8fc14ab7d",
+    "job_url": "https://github.com/Jugadru/APEX-Simulation/actions/runs/46509879382/job/142170021597",
+    "completed_at_utc": "2026-11-30T20:59:43Z"
   },
-  "version_homologation": "PENDING_FAST",
+  "version_homologation": "PASS",
   "fast_workflow_steps_local": {
     "status": "PASS",
     "head_sha": "c7afe1f8a4b67ec3894b85c742ab0fd8fc14ab7d",
     "tests_passed": 25,
     "log_sha256": "714e7e9e22778b4901846530e19a0c5f631d3ddb620740e7df81d32fffab4253"
-  }
+  },
+  "version": "0.3.0.3.1"
 }

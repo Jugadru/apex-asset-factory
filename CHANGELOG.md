@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.3.0.3.1 — Next-Gen homologada
+
+- GT RC3, Monoposto 2012 C02 e Monoposto moderno M01 com LODs explícitos, bake PBR e equivalência visual nos 12 LODs.
+- Aprovação artística do M01 vinculada ao manifesto e FAST oficial aprovado no SHA candidato do jogo. [Recibo de homologação](evidence/next-gen-pbr/homologation.json)
+
 ## 0.2.1.2 — GT & endurance candidate
 - Schema 5: separate continuous body and canopy geometry, wheel arches, profiled wing, GT roof panel and endurance dorsal fin. Earlier schemas retained.
 - 45 tests, 32 analytic combinations and two native builds PASS; 84 sampled shell clearances each. 3888/3956 triangles and 26/27 meshes. No collision certification, artistic acceptance, LOD or production approval.
