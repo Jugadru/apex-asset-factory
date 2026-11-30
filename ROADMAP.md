@@ -14,6 +14,7 @@ Fonte: [ASSET_FACTORY_010](docs/references/ASSET_FACTORY_010.md), [BLOCKERS](BLO
 | 0.2.1 | Eras, GT, endurance, formação, liveries |
 | 0.2.2 | LOD e budgets |
 | 0.3.0 | Materiais, UV, texturas, baking PBR |
+| 0.3.0.3B | Nova tentativa: preservar Next-Gen #22/#24, separar histórico #17/#18, repetir gates nativos antes de promoção |
 | 0.3.1 | Molhado, sujeira, desgaste visual |
 | 0.4.0 | Circuitos: spline, asfalto, largura, elevação, continuidade |
 | 0.4.1 | Pit lane, zebras, barreiras, câmeras, alinhamento esportivo somente leitura |
