@@ -14,3 +14,13 @@ and rollback on a 40-box grid. This is software rendering CI, not physical
 GPU or vehicle performance evidence. All authored GLBs, LODs, import profiles
 and existing game interfaces are unchanged. The next gate is an eligibility
 inventory and paired tests on the private exact-hash Next-Gen packages.
+
+## API correction
+CI 46533672941 failed before batching: BoxMesh does not expose
+get_blend_shape_count(), which belongs to ArrayMesh. Restrict this prototype
+to actual ArrayMesh resources (the class used by imported vehicle meshes).
+Generate a synthetic ArrayMesh from BoxMesh arrays before the test; both
+rendering modes use exactly that resource. Reject PrimitiveMesh, nonrigid
+scale and shadow-enabled instances as negative controls; also reject skin
+arrays and native automatic LODs. Do not relax exact image, primitive count,
+draw-call improvement or rollback gates. No native performance approval yet.

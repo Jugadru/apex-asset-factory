@@ -26,8 +26,10 @@ func run() -> void:
     var material := StandardMaterial3D.new()
     material.shading_mode=BaseMaterial3D.SHADING_MODE_UNSHADED
     material.albedo_color=Color(.3,.6,.8)
-    var mesh := BoxMesh.new()
-    mesh.material=material
+    var primitive := BoxMesh.new()
+    var mesh := ArrayMesh.new()
+    mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,primitive.get_mesh_arrays())
+    mesh.surface_set_material(0,material)
     var parts: Array[MeshInstance3D]=[]
     for i in range(40):
         var part := MeshInstance3D.new()
@@ -46,6 +48,21 @@ func run() -> void:
     camera.current=true
     var optimizer := Batch.new()
     # Negative controls must not change visibility or create a batch.
+    parts[0].mesh=primitive
+    if optimizer.begin(grid,parts) or optimizer.error!="only one-surface rigid ArrayMesh resources":
+        fail("unsupported PrimitiveMesh was not explicitly rejected")
+        return
+    parts[0].mesh=mesh
+    parts[0].scale=Vector3(2.0,1.0,1.0)
+    if optimizer.begin(grid,parts):
+        fail("nonrigid scale accepted")
+        return
+    parts[0].scale=Vector3.ONE
+    parts[0].cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+    if optimizer.begin(grid,parts):
+        fail("shadow-enabled instance accepted")
+        return
+    parts[0].cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
     var invalid: Array[MeshInstance3D]=[parts[0],parts[0]]
     if optimizer.begin(grid,invalid):
         fail("duplicate accepted")
