@@ -40,4 +40,10 @@ for pair in gt:APEX-GT-RC3 monoposto-2012:APEX-2012-C02 monoposto-moderno:APEX-M
         done
     done
 done
+if [[ -z ${5:-} ]]; then
+    "$repo/next_gen/reproducibility.sh" "$out" "$blender" "$godot"
+    "$repo/next_gen/recover_order.sh" "$out" "$godot"
+    "$repo/next_gen/portable_scene.sh" "$out" "$godot"
+    "$repo/next_gen/verify_bundled.sh" "$out" "$godot"
+fi
 python3 "$repo/next_gen/equivalence.py" "$out"

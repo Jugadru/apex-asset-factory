@@ -1,0 +1,364 @@
+{
+  "asset": "gt",
+  "assets": [
+    {
+      "level": 0,
+      "triangles": 14496,
+      "surfaces": 59,
+      "godot_packed_mesh_bytes": 492408,
+      "minimum_sampled_static_arch_clearance_mm": 26.91328525543213,
+      "minimum_uv2_altitude_px_blender": 1.3012968293580773,
+      "minimum_uv2_area_px2_blender": 11.98377911746502,
+      "minimum_uv2_altitude_px_godot": 1.30129641707295,
+      "minimum_uv2_area_px2_godot": 11.9837789535522,
+      "uv2_area_coverage_percent": 62.135326770993885,
+      "uv2_stretch_p95": 5.190552271060459,
+      "uv2_stretch_max": 39.97959050338532,
+      "uv2_texel_density_p5_p95": [
+        186.82804776539035,
+        498.14364209789454
+      ],
+      "glb_bytes": 2646456
+    },
+    {
+      "level": 1,
+      "triangles": 10088,
+      "surfaces": 58,
+      "godot_packed_mesh_bytes": 355152,
+      "minimum_sampled_static_arch_clearance_mm": 26.645958423614502,
+      "minimum_uv2_altitude_px_blender": 1.364823364316365,
+      "minimum_uv2_area_px2_blender": 12.48320397734642,
+      "minimum_uv2_altitude_px_godot": 1.36482398542331,
+      "minimum_uv2_area_px2_godot": 12.4832038879395,
+      "uv2_area_coverage_percent": 65.51218111763131,
+      "uv2_stretch_p95": 4.76528018345763,
+      "uv2_stretch_max": 44.5050571916813,
+      "uv2_texel_density_p5_p95": [
+        195.30008871035926,
+        488.0265176454929
+      ],
+      "glb_bytes": 2540432
+    },
+    {
+      "level": 2,
+      "triangles": 5936,
+      "surfaces": 52,
+      "godot_packed_mesh_bytes": 214572,
+      "minimum_sampled_static_arch_clearance_mm": 34.940361976623535,
+      "minimum_uv2_altitude_px_blender": 1.3965205770601994,
+      "minimum_uv2_area_px2_blender": 20.999979972839355,
+      "minimum_uv2_altitude_px_godot": 1.39652082523638,
+      "minimum_uv2_area_px2_godot": 20.9999809265137,
+      "uv2_area_coverage_percent": 67.77497746387012,
+      "uv2_stretch_p95": 5.43649880894576,
+      "uv2_stretch_max": 43.28092435899977,
+      "uv2_texel_density_p5_p95": [
+        200.08800990278456,
+        520.9806573833017
+      ],
+      "glb_bytes": 2360512
+    },
+    {
+      "level": 3,
+      "triangles": 3320,
+      "surfaces": 38,
+      "godot_packed_mesh_bytes": 124716,
+      "minimum_sampled_static_arch_clearance_mm": 35.099148750305176,
+      "minimum_uv2_altitude_px_blender": 1.4596356564897668,
+      "minimum_uv2_area_px2_blender": 20.999977111816406,
+      "minimum_uv2_altitude_px_godot": 1.45963563703465,
+      "minimum_uv2_area_px2_godot": 20.9999771118164,
+      "uv2_area_coverage_percent": 66.55546188583747,
+      "uv2_stretch_p95": 5.232360873942391,
+      "uv2_stretch_max": 39.030036061160246,
+      "uv2_texel_density_p5_p95": [
+        204.806831301478,
+        525.1394692336848
+      ],
+      "glb_bytes": 2160428
+    }
+  ],
+  "wheel_motion_poses": 192,
+  "adapter": "NVIDIA GeForce GTX 1650",
+  "benchmark": [
+    {
+      "vehicles": 1,
+      "mode": "explicit",
+      "lod_population": [
+        0,
+        0,
+        1,
+        0
+      ],
+      "frame_p50_ms": 0.717,
+      "frame_p95_ms": 1.297,
+      "per_trial_p50_ms": [
+        0.78,
+        0.66,
+        0.717
+      ],
+      "per_trial_p95_ms": [
+        1.297,
+        1.627,
+        1.132
+      ],
+      "draw_calls_typical": 106,
+      "primitives_typical": 11876,
+      "renderer_buffer_bytes_median": 8016292.0,
+      "renderer_texture_bytes_median": 108764343.0,
+      "peak_rss_kib_median": 249172
+    },
+    {
+      "vehicles": 1,
+      "mode": "lod0",
+      "lod_population": [
+        1,
+        0,
+        0,
+        0
+      ],
+      "frame_p50_ms": 0.6535,
+      "frame_p95_ms": 1.219,
+      "per_trial_p50_ms": [
+        0.6535,
+        0.8095,
+        0.6355
+      ],
+      "per_trial_p95_ms": [
+        1.323,
+        1.219,
+        0.86
+      ],
+      "draw_calls_typical": 120,
+      "primitives_typical": 28996,
+      "renderer_buffer_bytes_median": 8016292.0,
+      "renderer_texture_bytes_median": 108764343.0,
+      "peak_rss_kib_median": 249144
+    },
+    {
+      "vehicles": 10,
+      "mode": "explicit",
+      "lod_population": [
+        0,
+        8,
+        2,
+        0
+      ],
+      "frame_p50_ms": 1.685,
+      "frame_p95_ms": 2.704,
+      "per_trial_p50_ms": [
+        1.685,
+        1.7715,
+        1.6295
+      ],
+      "per_trial_p95_ms": [
+        2.704,
+        2.766,
+        2.121
+      ],
+      "draw_calls_typical": 1138,
+      "primitives_typical": 185156,
+      "renderer_buffer_bytes_median": 8016292.0,
+      "renderer_texture_bytes_median": 108764343.0,
+      "peak_rss_kib_median": 253148
+    },
+    {
+      "vehicles": 10,
+      "mode": "lod0",
+      "lod_population": [
+        10,
+        0,
+        0,
+        0
+      ],
+      "frame_p50_ms": 1.581,
+      "frame_p95_ms": 2.246,
+      "per_trial_p50_ms": [
+        1.581,
+        1.646,
+        1.451
+      ],
+      "per_trial_p95_ms": [
+        2.512,
+        2.246,
+        1.95
+      ],
+      "draw_calls_typical": 1182,
+      "primitives_typical": 289924,
+      "renderer_buffer_bytes_median": 8016292.0,
+      "renderer_texture_bytes_median": 108764343.0,
+      "peak_rss_kib_median": 255040
+    },
+    {
+      "vehicles": 20,
+      "mode": "explicit",
+      "lod_population": [
+        0,
+        13,
+        7,
+        0
+      ],
+      "frame_p50_ms": 2.497,
+      "frame_p95_ms": 3.374,
+      "per_trial_p50_ms": [
+        2.582,
+        2.497,
+        2.4705
+      ],
+      "per_trial_p95_ms": [
+        3.953,
+        3.374,
+        3.277
+      ],
+      "draw_calls_typical": 2238,
+      "primitives_typical": 345396,
+      "renderer_buffer_bytes_median": 8016292.0,
+      "renderer_texture_bytes_median": 108764343.0,
+      "peak_rss_kib_median": 265020
+    },
+    {
+      "vehicles": 20,
+      "mode": "lod0",
+      "lod_population": [
+        20,
+        0,
+        0,
+        0
+      ],
+      "frame_p50_ms": 2.589,
+      "frame_p95_ms": 3.196,
+      "per_trial_p50_ms": [
+        2.625,
+        2.4455,
+        2.589
+      ],
+      "per_trial_p95_ms": [
+        3.934,
+        3.196,
+        3.103
+      ],
+      "draw_calls_typical": 2362,
+      "primitives_typical": 579844,
+      "renderer_buffer_bytes_median": 8016292.0,
+      "renderer_texture_bytes_median": 108764343.0,
+      "peak_rss_kib_median": 265656
+    },
+    {
+      "vehicles": 30,
+      "mode": "explicit",
+      "lod_population": [
+        2,
+        16,
+        12,
+        0
+      ],
+      "frame_p50_ms": 3.6305,
+      "frame_p95_ms": 5.431,
+      "per_trial_p50_ms": [
+        3.6305,
+        3.5355,
+        3.68
+      ],
+      "per_trial_p95_ms": [
+        5.431,
+        4.272,
+        10.362
+      ],
+      "draw_calls_typical": 3342,
+      "primitives_typical": 523268,
+      "renderer_buffer_bytes_median": 8016292.0,
+      "renderer_texture_bytes_median": 108764343.0,
+      "peak_rss_kib_median": 281368
+    },
+    {
+      "vehicles": 30,
+      "mode": "lod0",
+      "lod_population": [
+        30,
+        0,
+        0,
+        0
+      ],
+      "frame_p50_ms": 3.4265,
+      "frame_p95_ms": 4.316,
+      "per_trial_p50_ms": [
+        3.4585,
+        3.4265,
+        3.3495
+      ],
+      "per_trial_p95_ms": [
+        4.402,
+        4.316,
+        4.101
+      ],
+      "draw_calls_typical": 3542,
+      "primitives_typical": 869764,
+      "renderer_buffer_bytes_median": 8016292.0,
+      "renderer_texture_bytes_median": 108764343.0,
+      "peak_rss_kib_median": 280576
+    },
+    {
+      "vehicles": 40,
+      "mode": "explicit",
+      "lod_population": [
+        5,
+        18,
+        16,
+        1
+      ],
+      "frame_p50_ms": 4.4905,
+      "frame_p95_ms": 5.397,
+      "per_trial_p50_ms": [
+        4.7165,
+        4.4865,
+        4.4905
+      ],
+      "per_trial_p95_ms": [
+        5.859,
+        5.397,
+        5.29
+      ],
+      "draw_calls_typical": 4420,
+      "primitives_typical": 704724,
+      "renderer_buffer_bytes_median": 8016292.0,
+      "renderer_texture_bytes_median": 108764343.0,
+      "peak_rss_kib_median": 291876
+    },
+    {
+      "vehicles": 40,
+      "mode": "lod0",
+      "lod_population": [
+        40,
+        0,
+        0,
+        0
+      ],
+      "frame_p50_ms": 4.525,
+      "frame_p95_ms": 6.118,
+      "per_trial_p50_ms": [
+        4.5445,
+        4.525,
+        4.4285
+      ],
+      "per_trial_p95_ms": [
+        6.118,
+        11.077,
+        5.22
+      ],
+      "draw_calls_typical": 4722,
+      "primitives_typical": 1159684,
+      "renderer_buffer_bytes_median": 8016292.0,
+      "renderer_texture_bytes_median": 108764343.0,
+      "peak_rss_kib_median": 290940
+    }
+  ],
+  "ao_on_off": {
+    "size": [
+      1280,
+      720
+    ],
+    "pixels_changed": 57905,
+    "pixels_changed_over_8_of_255": 23218,
+    "mean_max_channel_difference_0_to_255": 0.5799565972222223
+  }
+}

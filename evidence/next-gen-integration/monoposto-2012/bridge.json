@@ -1,0 +1,31 @@
+{
+  "vehicle": "monoposto-2012",
+  "source_manifest_sha256": "d1505e4ae1c4388473e95ce22fbb1fef8cf105fc3a9153df9a521596fff67265",
+  "portable": "BYTE_IDENTICAL",
+  "levels": [
+    {
+      "level": 0,
+      "path": "godot/assets/apex-monoposto-2012-lod0.glb",
+      "sha256": "a59bcf82026ef888d9afdea1cc8c0b8e9d680a46d2eee27026701926bc1fbbfc",
+      "triangles": 15724
+    },
+    {
+      "level": 1,
+      "path": "godot/assets/apex-monoposto-2012-lod1.glb",
+      "sha256": "f278c35fac1300ded05499f1344f7055f05a54944826bf5e80e79bc7841731cf",
+      "triangles": 11812
+    },
+    {
+      "level": 2,
+      "path": "godot/assets/apex-monoposto-2012-lod2.glb",
+      "sha256": "c24faf8d52ed439e2a73be83467bc0034f0323e94db9785da33ebd32e8dd2d61",
+      "triangles": 7320
+    },
+    {
+      "level": 3,
+      "path": "godot/assets/apex-monoposto-2012-lod3.glb",
+      "sha256": "0f48f5b0df19c98cd76fd3b6ab2c73ccc4861a5ec3ecda26e0dab704e22d9df7",
+      "triangles": 4340
+    }
+  ]
+}

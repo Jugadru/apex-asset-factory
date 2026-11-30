@@ -6,7 +6,7 @@ func _run() -> void:
 	var mode: String = args[1]
 	var output: String = args[2]
 	var car: Node3D
-	if mode == "portable":
+	if mode in ["portable", "persist-portable"]:
 		var document := GLTFDocument.new()
 		document.texture_map_mode = GLTFDocument.TEXTURE_MAP_MODE_DO_NOT_REMAP
 		var state := GLTFState.new()
@@ -26,6 +26,12 @@ func _run() -> void:
 		car = scene.instantiate() as Node3D
 	if car == null:
 		quit(2)
+		return
+	if mode == "persist-portable":
+		var packed := PackedScene.new()
+		var ok := packed.pack(car) == OK and ResourceSaver.save(packed, output, ResourceSaver.FLAG_BUNDLE_RESOURCES) == OK
+		car.free()
+		quit(0 if ok else 2)
 		return
 	lighting()
 	root.add_child(car)

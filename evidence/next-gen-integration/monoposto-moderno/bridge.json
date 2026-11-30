@@ -1,0 +1,31 @@
+{
+  "vehicle": "monoposto-moderno",
+  "source_manifest_sha256": "7e185053fc8a631cff65388c2bd2798aaab9000732f245a36c3309bd7e3797a3",
+  "portable": "BYTE_IDENTICAL",
+  "levels": [
+    {
+      "level": 0,
+      "path": "godot/assets/apex-monoposto-moderno-lod0.glb",
+      "sha256": "d1ba14f9876229af83874758507e3d5c4b821a3835ffe622a7f0e0a1e407947f",
+      "triangles": 15912
+    },
+    {
+      "level": 1,
+      "path": "godot/assets/apex-monoposto-moderno-lod1.glb",
+      "sha256": "f2921461fe379681f94029b510a13312868d8cc67be500bf54799a83bce53594",
+      "triangles": 12112
+    },
+    {
+      "level": 2,
+      "path": "godot/assets/apex-monoposto-moderno-lod2.glb",
+      "sha256": "167ad18545e776afa7cf05bd7ca151d91fa0596d46941e72f4731d9fbaaf8de0",
+      "triangles": 8364
+    },
+    {
+      "level": 3,
+      "path": "godot/assets/apex-monoposto-moderno-lod3.glb",
+      "sha256": "01e0ec52697f6b50830a1db3b98be975ee67aa8f4e8ffbf5eea12929fa33d147",
+      "triangles": 5320
+    }
+  ]
+}

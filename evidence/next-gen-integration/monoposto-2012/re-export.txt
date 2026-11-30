@@ -1,0 +1,12 @@
+0 PASS
+a59bcf82026ef888d9afdea1cc8c0b8e9d680a46d2eee27026701926bc1fbbfc  apex-monoposto-2012-lod0-a.glb
+a59bcf82026ef888d9afdea1cc8c0b8e9d680a46d2eee27026701926bc1fbbfc  apex-monoposto-2012-lod0-b.glb
+1 PASS
+f278c35fac1300ded05499f1344f7055f05a54944826bf5e80e79bc7841731cf  apex-monoposto-2012-lod1-a.glb
+f278c35fac1300ded05499f1344f7055f05a54944826bf5e80e79bc7841731cf  apex-monoposto-2012-lod1-b.glb
+2 PASS
+c24faf8d52ed439e2a73be83467bc0034f0323e94db9785da33ebd32e8dd2d61  apex-monoposto-2012-lod2-a.glb
+c24faf8d52ed439e2a73be83467bc0034f0323e94db9785da33ebd32e8dd2d61  apex-monoposto-2012-lod2-b.glb
+3 PASS
+0f48f5b0df19c98cd76fd3b6ab2c73ccc4861a5ec3ecda26e0dab704e22d9df7  apex-monoposto-2012-lod3-a.glb
+0f48f5b0df19c98cd76fd3b6ab2c73ccc4861a5ec3ecda26e0dab704e22d9df7  apex-monoposto-2012-lod3-b.glb

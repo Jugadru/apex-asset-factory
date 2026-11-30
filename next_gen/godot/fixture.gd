@@ -274,8 +274,10 @@ func _run() -> void:
 		return
 	asset = contracts[0]
 	legacy_contract = JSON.parse_string(FileAccess.get_file_as_string("res://legacy-%s-contract.json" % asset))
+	var bundled := options.size() == 2 and options[1] == "native-suite"
+	var pattern := "res://apex-%s-lod%d-portable.scn" if bundled else "res://assets/apex-%s-lod%d.glb"
 	for i in 4:
-		var scene := load("res://assets/apex-%s-lod%d.glb" % [asset,i]) as PackedScene
+		var scene := load(pattern % [asset,i]) as PackedScene
 		if scene == null:
 			push_error("Missing import LOD%d" % i)
 			quit(2)
@@ -290,7 +292,7 @@ func _run() -> void:
 	var car := add_car(Vector3.ZERO)
 	var geometry := native_mesh_test(car)
 	var transitions := pose_and_lod_test(car)
-	write_json(out.path_join("reports/godot-native.json"), {
+	write_json(out.path_join("reports/godot-bundled.json" if bundled else "reports/godot-native.json"), {
 		"godot": Engine.get_version_info(), "asset": asset, "geometry": geometry, "levels": transitions, "problems": problems,
 		"legacy_named_pivots_per_lod": legacy_contract.nodes.size(),
 		"status": "PASS" if problems.is_empty() else "FAIL",

@@ -9,7 +9,7 @@ for vehicle in gt monoposto-2012 monoposto-moderno; do
     cp "$repo/tools/asset_factory/native_index_order.gd" "$stage/godot/"
     for level in 0 1 2 3; do
         stem="apex-$vehicle-lod$level"
-        "$godot" --headless --path "$stage/godot" --script recover_order.gd -- \
+        "$godot" --path "$stage/godot" --script recover_order.gd -- \
             "$stage/godot/assets/$stem.glb" "res://assets/$stem.glb" \
             "$stage/isolated/$stem-ordered.scn" "$stage/reports/index-$level.json" > "$stage/logs/index-$level.log" 2>&1
         if [[ -f "$stage/isolated/$stem-ordered.scn" ]]; then

@@ -1,0 +1,108 @@
+{
+  "asset": "monoposto-moderno",
+  "geometry": [
+    {
+      "automatic_lods": 0,
+      "bounds_size_m": [
+        1.80000007152557,
+        1.10000002384186,
+        4.80000019073486
+      ],
+      "degenerate_uv0": 0,
+      "invalid_tangents": 0,
+      "min_uv2_altitude_px": 1.14433343362616,
+      "min_uv2_area_px2": 11.1243896484375,
+      "missing_ao": 0,
+      "packed_mesh_bytes": 516996,
+      "subpixel_uv2": 0,
+      "surfaces": 90,
+      "triangles": 15912,
+      "vertices": 11709
+    },
+    {
+      "automatic_lods": 0,
+      "bounds_size_m": [
+        1.80000007152557,
+        1.10000002384186,
+        4.80000019073486
+      ],
+      "degenerate_uv0": 0,
+      "invalid_tangents": 0,
+      "min_uv2_altitude_px": 1.1561011936112,
+      "min_uv2_area_px2": 11.1243896484375,
+      "missing_ao": 0,
+      "packed_mesh_bytes": 407472,
+      "subpixel_uv2": 0,
+      "surfaces": 90,
+      "triangles": 12112,
+      "vertices": 9300
+    },
+    {
+      "automatic_lods": 0,
+      "bounds_size_m": [
+        1.80000007152557,
+        1.10000002384186,
+        4.80000019073486
+      ],
+      "degenerate_uv0": 0,
+      "invalid_tangents": 0,
+      "min_uv2_altitude_px": 1.19415262207962,
+      "min_uv2_area_px2": 12.7278442382812,
+      "missing_ao": 0,
+      "packed_mesh_bytes": 287316,
+      "subpixel_uv2": 0,
+      "surfaces": 80,
+      "triangles": 8364,
+      "vertices": 6587
+    },
+    {
+      "automatic_lods": 0,
+      "bounds_size_m": [
+        1.80000007152557,
+        1.10000002384186,
+        4.80000019073486
+      ],
+      "degenerate_uv0": 0,
+      "invalid_tangents": 0,
+      "min_uv2_altitude_px": 1.24748095038356,
+      "min_uv2_area_px2": 13.78857421875,
+      "missing_ao": 0,
+      "packed_mesh_bytes": 184524,
+      "subpixel_uv2": 0,
+      "surfaces": 57,
+      "triangles": 5320,
+      "vertices": 4239
+    }
+  ],
+  "godot": {
+    "build": "official",
+    "hash": "ed1daf0bf001b61586d9930840f2f1394092c079",
+    "hex": 263938,
+    "major": 4,
+    "minor": 7,
+    "patch": 2,
+    "status": "stable",
+    "string": "4.7.2-stable (official)",
+    "timestamp": 0
+  },
+  "legacy_named_pivots_per_lod": 73,
+  "levels": [
+    0,
+    0,
+    1,
+    1,
+    2,
+    2,
+    3,
+    3,
+    2,
+    2,
+    1,
+    1,
+    0,
+    3,
+    0
+  ],
+  "problems": [],
+  "status": "PASS"
+}
