@@ -4,12 +4,13 @@ repo="$(cd "$(dirname "$0")/.." && pwd)"
 export PYTHONPATH="$repo/tools"
 export __GL_SYNC_TO_VBLANK=0
 packages="$(realpath "$1")"
-mkdir "$2"
+mkdir -p "$2"
 out="$(realpath "$2")"
 blender="$(realpath "$3")"
 godot="$(realpath "$4")"
 for pair in gt:APEX-GT-RC3 monoposto-2012:APEX-2012-C02 monoposto-moderno:APEX-MODERNO-M01; do
     vehicle="${pair%:*}"
+    if [[ -n ${5:-} && $vehicle != "$5" ]]; then continue; fi
     source="$packages/${pair#*:}"
     stage="$out/$vehicle"
     python3 "$repo/next_gen/integrate.py" "$packages" "$stage" "$vehicle"

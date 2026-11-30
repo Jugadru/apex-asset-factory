@@ -10,7 +10,7 @@ from integrate import VEHICLES
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("results", type=Path)
-    root = parser.parse_args().results
+    root = parser.parse_args().results.resolve()
     evidence = {}
     for vehicle in VEHICLES:
         folder = root / vehicle / "captures"
