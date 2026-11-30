@@ -67,6 +67,7 @@ def stage(source, destination, vehicle):
             raise OSError(f"Stage copy mismatch: {name}")
     fixture = Path(__file__).parent/"godot"
     for filename in ("project.godot","fixture.gd","gt_vehicle.gd","equivalence.gd",
+                     "preserve_authored_mesh.gd",
                      f"legacy-{vehicle}-contract.json"):
         shutil.copyfile(fixture/filename, destination/"godot"/filename)
     shutil.copyfile(Path(__file__).parents[1]/"tools/asset_factory/explicit_lod_controller.gd",

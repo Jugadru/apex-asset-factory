@@ -1,0 +1,68 @@
+{
+  "gt": {
+    "explicit": {
+      "p50_ms": 4.5985,
+      "p95_ms": 5.644,
+      "reported_video_bytes": 116079675.0,
+      "reported_texture_bytes": 108764343.0,
+      "reported_buffer_bytes": 7315332.0,
+      "draw_calls": 4420,
+      "primitives": 704724,
+      "peak_rss_kib": 277316
+    },
+    "lod0": {
+      "p50_ms": 4.341,
+      "p95_ms": 5.634,
+      "reported_video_bytes": 116079675.0,
+      "reported_texture_bytes": 108764343.0,
+      "reported_buffer_bytes": 7315332.0,
+      "draw_calls": 4722,
+      "primitives": 1159684,
+      "peak_rss_kib": 276392
+    }
+  },
+  "monoposto-2012": {
+    "explicit": {
+      "p50_ms": 6.202,
+      "p95_ms": 7.557,
+      "reported_video_bytes": 116232215.0,
+      "reported_texture_bytes": 108764343.0,
+      "reported_buffer_bytes": 7467872.0,
+      "draw_calls": 6028,
+      "primitives": 825396,
+      "peak_rss_kib": 296688
+    },
+    "lod0": {
+      "p50_ms": 6.101,
+      "p95_ms": 7.373,
+      "reported_video_bytes": 116232215.0,
+      "reported_texture_bytes": 108764343.0,
+      "reported_buffer_bytes": 7467872.0,
+      "draw_calls": 6482,
+      "primitives": 1257924,
+      "peak_rss_kib": 295820
+    }
+  },
+  "monoposto-moderno": {
+    "explicit": {
+      "p50_ms": 7.011,
+      "p95_ms": 8.125,
+      "reported_video_bytes": 116259263.0,
+      "reported_texture_bytes": 108764343.0,
+      "reported_buffer_bytes": 7494920.0,
+      "draw_calls": 6816,
+      "primitives": 873444,
+      "peak_rss_kib": 302284
+    },
+    "lod0": {
+      "p50_ms": 6.926,
+      "p95_ms": 8.073,
+      "reported_video_bytes": 116259263.0,
+      "reported_texture_bytes": 108764343.0,
+      "reported_buffer_bytes": 7494920.0,
+      "draw_calls": 7202,
+      "primitives": 1272964,
+      "peak_rss_kib": 301052
+    }
+  }
+}
