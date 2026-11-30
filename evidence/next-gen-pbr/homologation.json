@@ -1,0 +1,13 @@
+{
+  "asset": "APEX-MODERNO-M01",
+  "artistic_approval": {
+    "status": "PASS",
+    "date": "2026-11-30",
+    "authority": "Project owner, explicit approval in this conversation",
+    "manifest_sha256": "96f96960ea2b1494ce0e00e9df10e2facd8e04fc8c1b23a6fe031f1db5ca6a19"
+  },
+  "source_manifest_sha256": "7e185053fc8a631cff65388c2bd2798aaab9000732f245a36c3309bd7e3797a3",
+  "bake_package_sha256": "acd092993fc752e314fa8a06e9ea651d0065edeeda681e45d6b6092ae33f6ab3",
+  "game_candidate_sha": "c7afe1f8a4b67ec3894b85c742ab0fd8fc14ab7d",
+  "native_game_validation": "PASS"
+}
