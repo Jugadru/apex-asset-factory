@@ -23,3 +23,9 @@ A aprovação artística se aplica ao manifesto da revisão. A validação no jo
 | 3 | 3.448 |
 
 Blender e Godot passaram na verificação técnica dos quatro níveis. O Godot confirmou 47 pivôs por LOD e o envelope histórico. A auditoria de movimento no Blender encontrou zero interseções em 192 poses amostradas. A menor altitude UV2 importada foi 1,813 px em 2048. As versões anteriores foram descartadas após a inspeção revelar cruzamentos nos arcos e falhas de UV nas tampas. A revisão E04 preserva o topo dos arcos e usa seções terminais convexas.
+
+As duas reexportações de cada fonte reproduziram os bytes do GLB. O GLB direto, a importação pelo editor e as cenas .scn renderizaram com zero pixels diferentes nos quatro LODs. O bake PBR a 2048 inclui albedo, normal, AO, roughness, metallic, emissive e ORM. Os mapas PBR adicionais acompanham o pacote e o GLB de staging carrega AO e os materiais autorados.
+
+Na GTX 1650, 30 ensaios cobriram 1, 10, 20, 30 e 40 carros. Com 40 carros, os LODs explícitos reduziram as primitivas de 1.052.804 para 667.140, com p50 de 4,672 ms frente a 4,555 ms em LOD0 fixo. [Relatórios](../evidence/next-gen-endurance-e04)
+
+O pacote APEX-ENDURANCE-E04.zip inclui os quatro GLBs, fontes Blender, texturas, capturas dianteira e traseira, comparações por LOD e evidência do benchmark. O manifesto para aprovação artística tem SHA-256 `78c316197f110a14511175502c7195d88fd2dc8a702b42e4b3ce2b9716fd4350`. [Pacote e capturas](https://github.com/Jugadru/Advanced-3D-Modeling/releases/tag/apex-next-gen-experimental-20261129)
