@@ -14,8 +14,9 @@ func eligible(part: MeshInstance3D, mesh: Mesh, allow_shadows: bool = false) -> 
         return false
     if part.mesh != mesh or part.skin != null or part.material_override != null or part.material_overlay != null:
         return false
-    if part.get_surface_override_material(0) != null:
-        return false
+    for surface in range(mesh.get_surface_count()):
+        if part.get_surface_override_material(surface) != null:
+            return false
     if part.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF and not (allow_shadows and part.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_ON):
         return false
     if part.gi_mode != GeometryInstance3D.GI_MODE_DISABLED or part.transparency != 0.0:
@@ -30,25 +31,27 @@ func eligible(part: MeshInstance3D, mesh: Mesh, allow_shadows: bool = false) -> 
         return false
     return true
 
-func resource_rejection(mesh: ArrayMesh) -> String:
-    # get_blend_shape_count belongs to ArrayMesh, not PrimitiveMesh.
-    # Fail closed for any other mesh class; never call an unsupported method.
-    if mesh==null or mesh.get_surface_count()!=1 or mesh.get_blend_shape_count()!=0:
+func resource_rejection(mesh: ArrayMesh, allow_multi_surface: bool = false) -> String:
+    # Preserve the original single-surface gate unless explicitly enabled.
+    if mesh==null or mesh.get_blend_shape_count()!=0 or mesh.get_surface_count()==0:
         return "only one-surface rigid ArrayMesh resources"
-    if mesh.surface_get_primitive_type(0)!=Mesh.PRIMITIVE_TRIANGLES:
-        return "only triangle surfaces"
-    var arrays := mesh.surface_get_arrays(0)
-    if arrays[Mesh.ARRAY_BONES]!=null or arrays[Mesh.ARRAY_WEIGHTS]!=null:
-        return "skinned vertex data"
-    var raw := RenderingServer.mesh_get_surface(mesh.get_rid(),0)
-    if not raw.get("lods",[]).is_empty():
-        return "automatic LOD mesh"
-    var mat := mesh.surface_get_material(0) as StandardMaterial3D
-    if mat==null or mat.transparency!=BaseMaterial3D.TRANSPARENCY_DISABLED or mat.next_pass!=null:
-        return "only opaque standard material"
+    if mesh.get_surface_count()!=1 and not allow_multi_surface:
+        return "only one-surface rigid ArrayMesh resources"
+    for s in range(mesh.get_surface_count()):
+        if mesh.surface_get_primitive_type(s)!=Mesh.PRIMITIVE_TRIANGLES:
+            return "only triangle surfaces"
+        var arrays := mesh.surface_get_arrays(s)
+        if arrays[Mesh.ARRAY_BONES]!=null or arrays[Mesh.ARRAY_WEIGHTS]!=null:
+            return "skinned vertex data"
+        var raw := RenderingServer.mesh_get_surface(mesh.get_rid(),s)
+        if not raw.get("lods",[]).is_empty():
+            return "automatic LOD mesh"
+        var mat := mesh.surface_get_material(s) as StandardMaterial3D
+        if mat==null or mat.transparency!=BaseMaterial3D.TRANSPARENCY_DISABLED or mat.next_pass!=null:
+            return "only opaque standard material"
     return ""
 
-func begin(parent: Node3D, parts: Array[MeshInstance3D], allow_shadows: bool = false) -> bool:
+func begin(parent: Node3D, parts: Array[MeshInstance3D], allow_shadows: bool = false, allow_multi_surface: bool = false) -> bool:
     if is_instance_valid(batch) or not originals.is_empty():
         return reject("already active")
     if not is_instance_valid(parent) or not parent.is_inside_tree() or not parent.is_visible_in_tree() or parts.size()<2 or parts.size()>4096:
@@ -58,7 +61,7 @@ func begin(parent: Node3D, parts: Array[MeshInstance3D], allow_shadows: bool = f
     if not is_instance_valid(parts[0]):
         return reject("invalid first part")
     var mesh := parts[0].mesh as ArrayMesh
-    var reason := resource_rejection(mesh)
+    var reason := resource_rejection(mesh,allow_multi_surface)
     if not reason.is_empty():
         return reject(reason)
     var seen := {}

@@ -67,3 +67,23 @@ GDScript cannot infer the type of passed from dictionary values. Explicitly
 convert counters to int and declare the gate bool; retain every visual,
 shadow-control, primitive-count, draw-call and rollback requirement. Shadow
 rendering remains NOT_RUN until the corrected fixture executes.
+
+## Multi-surface batching
+CI 46539465013 native PASS: static 40 -> 1 calls (480 primitives),
+lit shadow fixture 81 -> 3 calls (962 primitives), zero differing pixels,
+shadow negative control and rollback PASS; 144 contracts PASS in
+46539464991. All results are llvmpipe, not physical GPU.
+
+Add an independent explicit opt-in allow_multi_surface, default false.
+Reuse the identical authored ArrayMesh for all instances; no surface merge,
+vertex re-encoding, material collapse or atlas change. Every surface must be
+opaque, triangle-based, unskinned, without automatic LODs or next passes.
+Reject material overrides on every surface. The new fixture uses 40 instances
+of a two-surface mesh with visibly distinct PBR materials and active shadows.
+Require default/shadow-only policy rejection, second-surface override and
+transparency rejection, mixed shadow rejection, stable A/A, positive
+shadow and second-material visibility controls, exact A/B, identical
+primitive counts, draw-call improvement and complete rollback.
+The original static and shadow fixtures remain unchanged and rerun.
+Inventory remains on the original conservative default until this passes.
+No real vehicle measurements, no version change or publication.
