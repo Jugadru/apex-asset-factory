@@ -1,6 +1,12 @@
-# APEX Asset Factory — v0.2.1 era vehicle candidate
+# APEX Asset Factory
 
 Independent graphics production infrastructure for APEX. Owner: Jugadru. Original procedural assets only until license and promotion gates pass. Source: [APEX-Simulation #184](https://github.com/Jugadru/APEX-Simulation/pull/184), exact SHA `f878b09aa5d66ef7d8302b2d94aa2a8d7db9c59b`. Foundation and Graphics Lab helpers are pinned copies for offline execution, not separate authorities.
+
+## Next-Gen v0.3.0.3.1 em homologação
+
+O candidato reúne o GT RC3, o Monoposto 2012 C02 e o Monoposto moderno M01 com quatro LODs explícitos por veículo. Os 12 LODs passaram na equivalência pixel a pixel do Godot. O bake PBR foi concluído e a aprovação artística do M01 está registrada pelo SHA-256 do manifesto. A homologação final aguarda o FAST oficial no commit candidato. As 25 regressões do workflow passaram localmente nesse mesmo commit.
+
+[Integração Next-Gen](docs/NEXT_GEN_INTEGRATION.md) · [Bake PBR e testes em jogo](docs/NEXT_GEN_PBR.md) · [Recibo de aprovação](evidence/next-gen-pbr/homologation.json) · [FAST oficial](https://github.com/Jugadru/APEX-Simulation/actions/runs/46509879382) · [PR #22](https://github.com/Jugadru/apex-asset-factory/pull/22)
 
 ## Run
 Python 3.10+, trusted Blender 5.3.x and Godot 4.7.2.x supplied locally. Use a new workspace outside checkout.
