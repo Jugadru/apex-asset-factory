@@ -12,6 +12,7 @@ from asset_factory.secure_run import run
 from asset_factory.validate_glb import require
 from asset_factory.serialized_tangents import append_tangents
 from asset_factory.residual_pixels import diagnose
+from asset_factory.persist_order import persist
 from asset_factory.paired_native_uv_audit import verify_import
 from asset_factory.native_atlas_qa import logs, CASES
 
@@ -107,9 +108,20 @@ def case(args,w,family,level,size,triangles,req):
                 result["reference"]["sha256"],result["atlas"]["sha256"],baseline,w/"atlas-capture/capture.png",
                 w/"residual",g)
             # Diagnostic runtime intervention does not replace the persisted GLB gate.
+        # Keep the GLB gate independently visible, and test a native saved
+        # explicit asset for every configuration, including earlier passes.
+        result["standalone_glb_visual_gate"]=result["status"]
+        if result["reference"]["ab"]["pixel_identity"]=="PASS" and result["reference"]["ab"]["png_sha256_equal"]:
+            result["persistent_order"]=persist(w/"reference-explicit",w/"atlas-explicit",
+                result["reference"]["sha256"],result["atlas"]["sha256"],baseline,w/"persistent",g,triangles)
+        # No automatic promotion: even a native-scene PASS is not standalone GLB PASS.
+
 
     except Exception as exc:
+        result["status"]="FAIL"
         result["error"]=str(exc)
+        for log in sorted((w/"persistent").glob("**/*.log")):
+            print("--- "+str(log)+" ---\\n"+log.read_text(errors="replace")[-5000:],flush=True)
         for path in w.iterdir():
             if path.is_dir():logs(path)
     return result
@@ -128,7 +140,7 @@ def main():
         print("APEX_SERIALIZED_TANGENTS "+json.dumps(r,sort_keys=True,allow_nan=False),flush=True)
     summary={"family":args.family,"physical_gpu":"NOT_RUN","baking":"NOT_RUN","explicit_lod3":"NOT_RUN","status":"PASS" if all(r["status"]=="PASS" for r in results) else "FAIL","levels":results,"promotion":"BLOCKED"}
     dump(w/"summary.json",summary)
-    print("APEX_SERIALIZED_MATRIX "+json.dumps({"family":args.family,"status":summary["status"],"cases":[{"level":r["level"],"size":r["texture_size"],"status":r["status"]} for r in results],"promotion":"BLOCKED"},sort_keys=True),flush=True)
+    print("APEX_SERIALIZED_MATRIX "+json.dumps({"family":args.family,"status":summary["status"],"cases":[{"level":r["level"],"size":r["texture_size"],"status":r["status"],"persistent_order":r.get("persistent_order",{}).get("status","NOT_RUN")} for r in results],"promotion":"BLOCKED"},sort_keys=True),flush=True)
     return int(summary["status"]!="PASS")
 
 

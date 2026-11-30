@@ -38,3 +38,18 @@ fresh independent A/A captures. Use RenderingServer index-region update with
 verified raw and decoded readback, all other buffers identical. Runtime ordered
 capture is diagnostic evidence only, not persisted GLB approval. No source change
 or release. If successful, investigate persistent importer ordering next.
+
+## Persistent native scene candidate
+CI 46323322336: 136 contracts pass. All three residual cases reach exact
+RGBA and PNG hash equality after index-order restoration (55/55/32 surfaces);
+zero native normal/tangent differences. Original standalone GLB gate stays FAIL.
+Test a separate Godot-native deliverable: restore order once in a staging
+process, save a bundled PackedScene (.scn), then load it in two fresh projects
+without any source GLB or reference asset. Verify exact hashes of vertex,
+attribute, skin and index buffers, surface formats/counts, material names,
+texture image hashes and selected material flags. Capture using the original
+camera/light setup, without runtime patch. Exact A/A and original-reference A/B
+remain required. Test all eight cases; do not promote or mark portable GLB
+equivalence as passed. If save/load does not preserve raw buffers or resource
+dependencies, fail closed. Physical GPU, full baking, grid benchmarks, LOD3
+and Foundation remain pending.
