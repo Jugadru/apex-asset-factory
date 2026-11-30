@@ -44,3 +44,18 @@ is inferred from theoretical group counts, and no assets are mutated.
 The synthetic fixture now checks inventory accounting and protected path
 exclusions. The private package run remains NOT_RUN until exact inputs are
 available to a trusted runtime.
+
+## Shadow-compatible experimental path
+CI 46534621109 passed the 144 contracts and static native fixture, including
+inventory exclusions. The default batch policy still rejects all shadow casters.
+Add a separate opt-in for identical normal shadow-casting settings (ON only;
+no mixed modes, double-sided or shadows-only). Preserve the flag on MultiMesh.
+The inventory default is intentionally unchanged pending native proof.
+New synthetic fixture uses lit opaque StandardMaterial3D boxes, ground and
+directional shadows. Shadow-off negative control must change pixels, and
+restoring it must reproduce the baseline. A/A, exact RGBA A/B, primitive count,
+draw-call reduction and rollback are mandatory. No change to the 12 authored
+GLBs, materials, controller, catalog or version. Private vehicle package bytes
+are not available through the current GitHub connector; real inventory and
+physical GPU benchmark remain NOT_RUN. Do not interpret synthetic tests as
+vehicle performance or enable the experimental flag in the game.

@@ -9,12 +9,14 @@ func reject(reason: String) -> bool:
     error = reason
     return false
 
-func eligible(part: MeshInstance3D, mesh: Mesh) -> bool:
+func eligible(part: MeshInstance3D, mesh: Mesh, allow_shadows: bool = false) -> bool:
     if not is_instance_valid(part) or not part.is_inside_tree() or not part.is_visible_in_tree():
         return false
     if part.mesh != mesh or part.skin != null or part.material_override != null or part.material_overlay != null:
         return false
-    if part.get_surface_override_material(0) != null or part.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF:
+    if part.get_surface_override_material(0) != null:
+        return false
+    if part.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF and not (allow_shadows and part.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_ON):
         return false
     if part.gi_mode != GeometryInstance3D.GI_MODE_DISABLED or part.transparency != 0.0:
         return false
@@ -46,7 +48,7 @@ func resource_rejection(mesh: ArrayMesh) -> String:
         return "only opaque standard material"
     return ""
 
-func begin(parent: Node3D, parts: Array[MeshInstance3D]) -> bool:
+func begin(parent: Node3D, parts: Array[MeshInstance3D], allow_shadows: bool = false) -> bool:
     if is_instance_valid(batch) or not originals.is_empty():
         return reject("already active")
     if not is_instance_valid(parent) or not parent.is_inside_tree() or not parent.is_visible_in_tree() or parts.size()<2 or parts.size()>4096:
@@ -61,7 +63,7 @@ func begin(parent: Node3D, parts: Array[MeshInstance3D]) -> bool:
         return reject(reason)
     var seen := {}
     for part in parts:
-        if not eligible(part,mesh) or part.layers!=parts[0].layers or seen.has(part.get_instance_id()):
+        if not eligible(part,mesh,allow_shadows) or part.layers!=parts[0].layers or part.cast_shadow!=parts[0].cast_shadow or seen.has(part.get_instance_id()):
             return reject("incompatible or duplicate part")
         seen[part.get_instance_id()]=true
     # All validation precedes any mutation of the original nodes.
@@ -79,7 +81,7 @@ func begin(parent: Node3D, parts: Array[MeshInstance3D]) -> bool:
     var instance := MultiMeshInstance3D.new()
     instance.multimesh=mm
     instance.layers=parts[0].layers
-    instance.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+    instance.cast_shadow=parts[0].cast_shadow
     instance.gi_mode=GeometryInstance3D.GI_MODE_DISABLED
     parent.add_child(instance)
     batch=instance
