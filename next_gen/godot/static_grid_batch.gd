@@ -28,6 +28,24 @@ func eligible(part: MeshInstance3D, mesh: Mesh) -> bool:
         return false
     return true
 
+func resource_rejection(mesh: ArrayMesh) -> String:
+    # get_blend_shape_count belongs to ArrayMesh, not PrimitiveMesh.
+    # Fail closed for any other mesh class; never call an unsupported method.
+    if mesh==null or mesh.get_surface_count()!=1 or mesh.get_blend_shape_count()!=0:
+        return "only one-surface rigid ArrayMesh resources"
+    if mesh.surface_get_primitive_type(0)!=Mesh.PRIMITIVE_TRIANGLES:
+        return "only triangle surfaces"
+    var arrays := mesh.surface_get_arrays(0)
+    if arrays[Mesh.ARRAY_BONES]!=null or arrays[Mesh.ARRAY_WEIGHTS]!=null:
+        return "skinned vertex data"
+    var raw := RenderingServer.mesh_get_surface(mesh.get_rid(),0)
+    if not raw.get("lods",[]).is_empty():
+        return "automatic LOD mesh"
+    var mat := mesh.surface_get_material(0) as StandardMaterial3D
+    if mat==null or mat.transparency!=BaseMaterial3D.TRANSPARENCY_DISABLED or mat.next_pass!=null:
+        return "only opaque standard material"
+    return ""
+
 func begin(parent: Node3D, parts: Array[MeshInstance3D]) -> bool:
     if is_instance_valid(batch) or not originals.is_empty():
         return reject("already active")
@@ -37,22 +55,10 @@ func begin(parent: Node3D, parts: Array[MeshInstance3D]) -> bool:
         return reject("batch root must be world identity")
     if not is_instance_valid(parts[0]):
         return reject("invalid first part")
-    # get_blend_shape_count belongs to ArrayMesh, not PrimitiveMesh.
-    # Fail closed for any other mesh class; never call an unsupported method.
     var mesh := parts[0].mesh as ArrayMesh
-    if mesh==null or mesh.get_surface_count()!=1 or mesh.get_blend_shape_count()!=0:
-        return reject("only one-surface rigid ArrayMesh resources")
-    if mesh.surface_get_primitive_type(0)!=Mesh.PRIMITIVE_TRIANGLES:
-        return reject("only triangle surfaces")
-    var arrays := mesh.surface_get_arrays(0)
-    if arrays[Mesh.ARRAY_BONES]!=null or arrays[Mesh.ARRAY_WEIGHTS]!=null:
-        return reject("skinned vertex data")
-    var raw := RenderingServer.mesh_get_surface(mesh.get_rid(),0)
-    if not raw.get("lods",[]).is_empty():
-        return reject("automatic LOD mesh")
-    var mat := mesh.surface_get_material(0) as StandardMaterial3D
-    if mat==null or mat.transparency!=BaseMaterial3D.TRANSPARENCY_DISABLED or mat.next_pass!=null:
-        return reject("only opaque standard material")
+    var reason := resource_rejection(mesh)
+    if not reason.is_empty():
+        return reject(reason)
     var seen := {}
     for part in parts:
         if not eligible(part,mesh) or part.layers!=parts[0].layers or seen.has(part.get_instance_id()):

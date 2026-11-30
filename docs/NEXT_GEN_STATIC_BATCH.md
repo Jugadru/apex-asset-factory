@@ -24,3 +24,23 @@ rendering modes use exactly that resource. Reject PrimitiveMesh, nonrigid
 scale and shadow-enabled instances as negative controls; also reject skin
 arrays and native automatic LODs. Do not relax exact image, primitive count,
 draw-call improvement or rollback gates. No native performance approval yet.
+
+## Native proof and vehicle inventory
+CI 46533966138 passed: 144 contracts, native Godot 4.7.2 on llvmpipe,
+40 -> 1 draw calls with 480 primitives unchanged, exact RGBA equality
+and rollback 40 draw calls. This is a synthetic box grid only.
+
+The next read-only inventory shares the same resource/instance predicates.
+It excludes mechanical and livery/DRS paths, counts resource-sharing groups,
+and does not disable shadows or GI to force eligibility. Technical candidates
+are not certified static. Run on extracted private manifest-locked packages:
+```sh
+PYTHONPATH=tools python3 next_gen/vehicle_batch_inventory.py /path/to/packages /new/external/workspace /path/to/Godot
+```
+The runner stages byte-identical GLBs through integrate.py, imports them with
+the homologated profile and inventories 40 copies of each of the 12 LODs,
+then rechecks their hashes. No GLBs need to be published. No draw-call benefit
+is inferred from theoretical group counts, and no assets are mutated.
+The synthetic fixture now checks inventory accounting and protected path
+exclusions. The private package run remains NOT_RUN until exact inputs are
+available to a trusted runtime.

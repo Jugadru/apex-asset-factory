@@ -1,5 +1,6 @@
 extends SceneTree
 const Batch = preload("res://static_grid_batch.gd")
+const Inventory = preload("res://batch_inventory.gd")
 
 func _initialize() -> void:
     call_deferred("run")
@@ -76,6 +77,18 @@ func run() -> void:
         if not part.visible:
             fail("negative control changed visibility")
             return
+    var inventory_vehicles: Array[Node3D]=[grid]
+    var inventory := Inventory.new().scan(inventory_vehicles,{})
+    if inventory["technical_candidates"]!=40 or inventory["shared_group_sizes"]!=[40] or inventory["theoretical_single_pass_submission_savings"]!=39:
+        fail("inventory accounting "+JSON.stringify(inventory))
+        return
+    parts[0].name="Wheel_L_F"
+    parts[1].name="DRS_Flap"
+    parts[2].name="BodyShell"
+    var protected := Inventory.new().scan(inventory_vehicles,{"drs_hinge":"DRS_Flap","paint_nodes":["BodyShell"]})
+    if protected["technical_candidates"]!=37 or protected["excluded"].get("mechanical",0)!=1 or protected["excluded"].get("drs",0)!=1 or protected["excluded"].get("livery_or_roof",0)!=1:
+        fail("inventory protection "+JSON.stringify(protected))
+        return
     var before := await measure()
     var a := root.get_texture().get_image()
     if not optimizer.begin(grid,parts):
