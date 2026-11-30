@@ -29,3 +29,7 @@ As duas reexportações de cada fonte reproduziram os bytes do GLB. O GLB direto
 Na GTX 1650, 30 ensaios cobriram 1, 10, 20, 30 e 40 carros. Com 40 carros, os LODs explícitos reduziram as primitivas de 1.052.804 para 667.140, com p50 de 4,672 ms frente a 4,555 ms em LOD0 fixo. [Relatórios](../evidence/next-gen-endurance-e04)
 
 O pacote APEX-ENDURANCE-E04.zip inclui os quatro GLBs, fontes Blender, texturas, capturas dianteira e traseira, comparações por LOD e evidência do benchmark. O manifesto para aprovação artística tem SHA-256 `78c316197f110a14511175502c7195d88fd2dc8a702b42e4b3ce2b9716fd4350`. [Pacote e capturas](https://github.com/Jugadru/Advanced-3D-Modeling/releases/tag/apex-next-gen-experimental-20261129)
+
+## Homologação do E04
+
+A aprovação artística foi registrada para o manifesto do E04. A validação no jogo ocorreu em `qa/endurance-e04-in-game` no SHA `26542ce8a36d0dfccddd70787ff335f0f597b568`. Silverstone, Monza, Spa e Singapura preservaram 24 carros, 90 ticks e os hashes esportivos e de replay da grade padrão. A prévia opt-in passou em Compatibility e Forward+ na GTX 1650. Os testes incluíram 47 pivôs por LOD, transições, esterço, giro, serviço de rodas e GdUnit. O FAST oficial passou no mesmo commit. A homologação cobre o asset e a prévia visual na simulação existente. [Recibo](../evidence/next-gen-endurance-e04/homologation.json) · [FAST oficial](https://github.com/Jugadru/APEX-Simulation/actions/runs/46531895797) · [Evidências privadas](https://github.com/Jugadru/Advanced-3D-Modeling/releases/tag/apex-next-gen-experimental-20261129)

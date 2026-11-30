@@ -1,0 +1,170 @@
+{
+  "status": "PASS",
+  "candidate": "APEX-ENDURANCE-E04",
+  "approved_manifest_sha256": "78c316197f110a14511175502c7195d88fd2dc8a702b42e4b3ce2b9716fd4350",
+  "game_sha": "26542ce8a36d0dfccddd70787ff335f0f597b568",
+  "scenarios": {
+    "GBR": {
+      "status": "PASS",
+      "ticks": 90,
+      "cars": 24,
+      "sporting_hash": "3419d546888c1cc8c298fd0fd43030dd4887e7fe5929d1d7a049497eead13555",
+      "visual_contract": {
+        "asset_contract": {
+          "historical_pivots_per_lod": 47,
+          "triangles": [
+            13160,
+            9440,
+            5900,
+            3448
+          ]
+        },
+        "levels": [
+          0,
+          0,
+          1,
+          1,
+          2,
+          2,
+          3,
+          3,
+          2,
+          1,
+          0,
+          3,
+          0
+        ],
+        "meshes_by_lod": [
+          53,
+          53,
+          47,
+          37
+        ]
+      }
+    },
+    "ITA": {
+      "status": "PASS",
+      "ticks": 90,
+      "cars": 24,
+      "sporting_hash": "45890626ca02c50e19ac5b0d545201bb79c637b223d2fe08ca1348170abad99d",
+      "visual_contract": {
+        "asset_contract": {
+          "historical_pivots_per_lod": 47,
+          "triangles": [
+            13160,
+            9440,
+            5900,
+            3448
+          ]
+        },
+        "levels": [
+          0,
+          0,
+          1,
+          1,
+          2,
+          2,
+          3,
+          3,
+          2,
+          1,
+          0,
+          3,
+          0
+        ],
+        "meshes_by_lod": [
+          53,
+          53,
+          47,
+          37
+        ]
+      }
+    },
+    "BEL": {
+      "status": "PASS",
+      "ticks": 90,
+      "cars": 24,
+      "sporting_hash": "58366737274c5a4d762ffdfb3264754edb14098454f9cc4b0471262d4539e508",
+      "visual_contract": {
+        "asset_contract": {
+          "historical_pivots_per_lod": 47,
+          "triangles": [
+            13160,
+            9440,
+            5900,
+            3448
+          ]
+        },
+        "levels": [
+          0,
+          0,
+          1,
+          1,
+          2,
+          2,
+          3,
+          3,
+          2,
+          1,
+          0,
+          3,
+          0
+        ],
+        "meshes_by_lod": [
+          53,
+          53,
+          47,
+          37
+        ]
+      }
+    },
+    "SIN": {
+      "status": "PASS",
+      "ticks": 90,
+      "cars": 24,
+      "sporting_hash": "d708ffb5acbe32516f932dcaeda1ad6cbbaab70a534d16ed7d5d1c641c93b73a",
+      "visual_contract": {
+        "asset_contract": {
+          "historical_pivots_per_lod": 47,
+          "triangles": [
+            13160,
+            9440,
+            5900,
+            3448
+          ]
+        },
+        "levels": [
+          0,
+          0,
+          1,
+          1,
+          2,
+          2,
+          3,
+          3,
+          2,
+          1,
+          0,
+          3,
+          0
+        ],
+        "meshes_by_lod": [
+          53,
+          53,
+          47,
+          37
+        ]
+      }
+    }
+  },
+  "renderers": {
+    "gl_compatibility": {
+      "adapter": "NVIDIA GeForce GTX 1650",
+      "render_capture_sha256": "5e8cde7bf9e7a723c1d7e392febb92f1d0420a509507ee2a73c5a7e992dcfff0"
+    },
+    "forward_plus": {
+      "adapter": "NVIDIA GeForce GTX 1650",
+      "render_capture_sha256": "0bd12a012e07cdce97af2bf40a7b6fb8c289395dc51cfd891d88fd4782846d4b"
+    }
+  }
+}

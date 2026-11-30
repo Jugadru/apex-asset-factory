@@ -8,6 +8,21 @@
   },
   "factory_source_commit": "d74606dfc35944a82a2671d2688166eaaf825b14",
   "native_staging": "PASS",
-  "game_validation": "PENDING",
-  "homologation": "PENDING"
+  "game_validation": {
+    "status": "PASS",
+    "branch": "qa/endurance-e04-in-game",
+    "commit": "26542ce8a36d0dfccddd70787ff335f0f597b568",
+    "receipt_sha256": "c6d8e226846415fff4516d3ebcfc69877e8de1f126726ebfc75228fce45577d1",
+    "evidence_zip_sha256": "0c151136511a99b39703be6fd449d454bd849cd62b73c167c339287830453ea2"
+  },
+  "homologation": "PASS",
+  "fast_official": {
+    "status": "PASS",
+    "run": 46531895797,
+    "url": "https://github.com/Jugadru/APEX-Simulation/actions/runs/46531895797",
+    "head_sha": "26542ce8a36d0dfccddd70787ff335f0f597b568",
+    "completed_at_utc": "2026-11-30T22:57:49Z"
+  },
+  "scope": "Approved E04 asset and opt-in game presentation",
+  "production_promotion": "NOT_RUN"
 }
