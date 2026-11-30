@@ -14,7 +14,9 @@ def digest(path):
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
-def capture_full_detail(staging, workspace, godot, expected_sha):
+def capture_full_detail(staging, workspace, godot, expected_sha, *, full_detail=True):
+    if type(full_detail) is not bool:
+        raise ValueError("invalid capture mode")
     src = Path(staging).absolute()
     w = Path(workspace).absolute()
     if src.resolve() != src or not src.is_dir():
@@ -42,11 +44,11 @@ def capture_full_detail(staging, workspace, godot, expected_sha):
     profile = verify_precise_import(w)
     cmd = (["xvfb-run", "-a"] if shutil.which("xvfb-run") else []) + [
         g, "--path", str(w), "--rendering-method", "gl_compatibility", "--audio-driver", "Dummy",
-        "--script", "res://atlas_capture.gd", "--", "--capture"]
+        "--script", "res://atlas_capture.gd" if full_detail else "res://staging.gd", "--", "--capture"]
     log = run(cmd, w, w / "capture.log", 60)
     if "ERROR:" in log or "APEX_IMPORT " not in log:
         raise ValueError("full-detail capture error")
     receipt = inspect_png(w / "capture.png", 960, 540)
     if any(digest(p) != expected_sha for p in (src / "asset.glb", w / "asset.glb")):
         raise ValueError("capture asset changed")
-    return dict(receipt, source_sha256=expected_sha, mesh_lod_threshold=0.0, visual_review="NOT_RUN", **profile)
+    return dict(receipt, source_sha256=expected_sha, mesh_lod_threshold=0.0 if full_detail else "DEFAULT", visual_review="NOT_RUN", **profile)

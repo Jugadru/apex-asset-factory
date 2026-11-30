@@ -13,6 +13,7 @@ from asset_factory.native_atlas_qa import CASES, LOD_COUNTS, audit_lod_uv, logs
 from asset_factory.atlas_capture import capture_full_detail
 from asset_factory.pixel_compare import compare_pngs
 from asset_factory.validate_glb import require
+from asset_factory.seam_diagnostic import diagnose
 
 
 def exact_image(a,b):
@@ -94,6 +95,9 @@ def run_case(args,root,lod,size,triangles):
         c=result["candidates"]["adaptive"]
         if "metrics" in a and "metrics" in c:
             result["adaptive_minus_independent"]={k:c["metrics"][k]-a["metrics"][k] for k in a["metrics"]}
+        adaptive=result["candidates"]["adaptive"].get("stage",{})
+        if adaptive.get("status")=="PASS" and (root/"adaptive-full").is_dir():
+            result["causal_diagnostic"]=diagnose(root,args.godot,size,r,adaptive)
         if all(c["status"]=="PASS" for c in result["candidates"].values()):
             result["status"]="PASS"
     except Exception as exc:
