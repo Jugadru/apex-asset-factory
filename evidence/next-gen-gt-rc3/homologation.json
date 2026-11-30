@@ -1,0 +1,126 @@
+{
+  "asset": "APEX GT Next-Gen",
+  "variant": "APEX-GT-RC3",
+  "homologation": "PASS",
+  "scope": "Asset staging and opt-in game validation of the exact RC3 payload",
+  "artistic_approval": {
+    "status": "PASS",
+    "date": "2026-11-29",
+    "authority": "Project owner, explicit instruction in this conversation",
+    "manifest_sha256": "d4461f79520ec3c92832401ad26c7b0d5d62a12ab85846a7856174360cf475aa"
+  },
+  "factory_source_commit": "6b9fcbf97ffeab83a94b81ce73555a673ea03d79",
+  "approved_artifacts": [
+    {
+      "path": "apex-gt-lod0.blend",
+      "size_bytes": 2236911,
+      "sha256": "73123ca90af9f19c4809a3dff051295e48cf95620c8f54836b2ad3686c98d2e9"
+    },
+    {
+      "path": "apex-gt-lod1.blend",
+      "size_bytes": 2256165,
+      "sha256": "b6714ba4610f8fecfc7040414311af19eb1b688bf311bd50cf2fc4917c22bb8c"
+    },
+    {
+      "path": "apex-gt-lod2.blend",
+      "size_bytes": 2216940,
+      "sha256": "cba092633f001ca42b28b10bab89198656da289397229511ba02c2100ff0003d"
+    },
+    {
+      "path": "apex-gt-lod3.blend",
+      "size_bytes": 2103383,
+      "sha256": "9bba678570518d170879bdceea7b92a5b78aa96cdda54915c9cdb6cf8eea4a2c"
+    },
+    {
+      "path": "godot/assets/apex-gt-lod0.glb",
+      "size_bytes": 2646456,
+      "sha256": "3b4ba61ead27e7ab512720e43e23676a12c4490c7b66366dcc2d10c9f701df68"
+    },
+    {
+      "path": "godot/assets/apex-gt-lod1.glb",
+      "size_bytes": 2540432,
+      "sha256": "b52a89ad97d035237f00c03e487ef227ecee77225539ea28baead4bfe9ffb087"
+    },
+    {
+      "path": "godot/assets/apex-gt-lod2.glb",
+      "size_bytes": 2360512,
+      "sha256": "8785268c5842ea0f957e7008520c13800535af5a057c4ffe0b1f98305042942f"
+    },
+    {
+      "path": "godot/assets/apex-gt-lod3.glb",
+      "size_bytes": 2160428,
+      "sha256": "3b9568d11d2bd6c21cbc48dd1845df39d00c23b9cc4af211bfccdb0dc65ef806"
+    },
+    {
+      "path": "textures/gt-lod0-ao.png",
+      "size_bytes": 1834264,
+      "sha256": "81e2df78c74ba475b5328b08c7a1e9c7d7fbedb53a5d9b52dc0b908299564ec5"
+    },
+    {
+      "path": "textures/gt-lod1-ao.png",
+      "size_bytes": 1915423,
+      "sha256": "30e9627cd08a95cae4389e674c451f88ef404e90586ccd7557f11659ee345ece"
+    },
+    {
+      "path": "textures/gt-lod2-ao.png",
+      "size_bytes": 1934082,
+      "sha256": "20d02c3cad3ce8194c95e2b1d000bc3a6f8aee1fe5324ef428aee1e31b5178b2"
+    },
+    {
+      "path": "textures/gt-lod3-ao.png",
+      "size_bytes": 1872816,
+      "sha256": "6deee5531339feaa215eb70427c1e5e49686d52ccd8195065a26b65ba56a75f8"
+    },
+    {
+      "path": "textures/livery-ember.png",
+      "size_bytes": 64446,
+      "sha256": "81e210a55c4a987166af4fdb0ed2c4f045447d372f7d8628e07b7cc0151188ce"
+    },
+    {
+      "path": "textures/livery-ion.png",
+      "size_bytes": 62435,
+      "sha256": "26356e42b1ddc515b0a133f36b70ae1b5637d40a44c9926c77603720915c1e59"
+    },
+    {
+      "path": "textures/micro-normal.png",
+      "size_bytes": 403,
+      "sha256": "169f2776e23e60f2f692688b39fa9c737d45066bb40789ec0d243a1e9f63d16f"
+    },
+    {
+      "path": "textures/micro-roughness.png",
+      "size_bytes": 502,
+      "sha256": "e9bd2721f2be6f3b0e78ca94f377a917dac9fc3cfa2dab7ffa1fe2a22d034ef9"
+    }
+  ],
+  "game_validation": {
+    "status": "PASS",
+    "branch": "qa/gt-rc3-in-game",
+    "commit": "33f940b4bded8fb2fc4a6360cab3283aabacbc08",
+    "report_sha256": "49709dd0ce9fa5c4859e348905ac1003a3c6be83ebcb9c5e1b98594a8416ba8f",
+    "headless_ab": [
+      {
+        "circuit": "GBR",
+        "ticks": 90,
+        "sporting_hash": "3419d546888c1cc8c298fd0fd43030dd4887e7fe5929d1d7a049497eead13555"
+      },
+      {
+        "circuit": "ITA",
+        "ticks": 90,
+        "sporting_hash": "45890626ca02c50e19ac5b0d545201bb79c637b223d2fe08ca1348170abad99d"
+      },
+      {
+        "circuit": "BEL",
+        "ticks": 90,
+        "sporting_hash": "58366737274c5a4d762ffdfb3264754edb14098454f9cc4b0471262d4539e508"
+      },
+      {
+        "circuit": "SIN",
+        "ticks": 90,
+        "sporting_hash": "d708ffb5acbe32516f932dcaeda1ad6cbbaab70a534d16ed7d5d1c641c93b73a"
+      }
+    ],
+    "remote_candidate_ci": "NOT_RUN"
+  },
+  "promotion": "NOT_RUN",
+  "next_vehicle": "Monoposto 2012"
+}
