@@ -1,0 +1,225 @@
+{
+  "game_sha": "c7afe1f8a4b67ec3894b85c742ab0fd8fc14ab7d",
+  "godot": "4.7.2.stable.official.ed1daf0bf",
+  "source_manifest_sha256": "7e185053fc8a631cff65388c2bd2798aaab9000732f245a36c3309bd7e3797a3",
+  "base_playback": {
+    "GBR": {
+      "cars": 24,
+      "ticks": 90,
+      "sporting_hash": "3419d546888c1cc8c298fd0fd43030dd4887e7fe5929d1d7a049497eead13555",
+      "lod_proof": {
+        "asset_contract": {
+          "historical_pivots_per_lod": 73,
+          "triangles": [
+            15912,
+            12112,
+            8364,
+            5320
+          ]
+        },
+        "drs_and_upright": {
+          "alternate_cars": 12,
+          "open_angles_rad": [
+            -0.319960504770279,
+            -0.319960504770279,
+            -0.319960504770279,
+            -0.319960504770279
+          ],
+          "pit_angle_rad": -3.94862654502504e-05
+        },
+        "levels": [
+          0,
+          0,
+          1,
+          1,
+          2,
+          2,
+          3,
+          3,
+          2,
+          1,
+          0,
+          3,
+          0
+        ],
+        "meshes_by_lod": [
+          84,
+          84,
+          75,
+          52
+        ]
+      }
+    },
+    "ITA": {
+      "cars": 24,
+      "ticks": 90,
+      "sporting_hash": "45890626ca02c50e19ac5b0d545201bb79c637b223d2fe08ca1348170abad99d",
+      "lod_proof": {
+        "asset_contract": {
+          "historical_pivots_per_lod": 73,
+          "triangles": [
+            15912,
+            12112,
+            8364,
+            5320
+          ]
+        },
+        "drs_and_upright": {
+          "alternate_cars": 12,
+          "open_angles_rad": [
+            -0.319960504770279,
+            -0.319960504770279,
+            -0.319960504770279,
+            -0.319960504770279
+          ],
+          "pit_angle_rad": -3.94862654502504e-05
+        },
+        "levels": [
+          0,
+          0,
+          1,
+          1,
+          2,
+          2,
+          3,
+          3,
+          2,
+          1,
+          0,
+          3,
+          0
+        ],
+        "meshes_by_lod": [
+          84,
+          84,
+          75,
+          52
+        ]
+      }
+    },
+    "BEL": {
+      "cars": 24,
+      "ticks": 90,
+      "sporting_hash": "58366737274c5a4d762ffdfb3264754edb14098454f9cc4b0471262d4539e508",
+      "lod_proof": {
+        "asset_contract": {
+          "historical_pivots_per_lod": 73,
+          "triangles": [
+            15912,
+            12112,
+            8364,
+            5320
+          ]
+        },
+        "drs_and_upright": {
+          "alternate_cars": 12,
+          "open_angles_rad": [
+            -0.319960504770279,
+            -0.319960504770279,
+            -0.319960504770279,
+            -0.319960504770279
+          ],
+          "pit_angle_rad": -3.94862654502504e-05
+        },
+        "levels": [
+          0,
+          0,
+          1,
+          1,
+          2,
+          2,
+          3,
+          3,
+          2,
+          1,
+          0,
+          3,
+          0
+        ],
+        "meshes_by_lod": [
+          84,
+          84,
+          75,
+          52
+        ]
+      }
+    },
+    "SIN": {
+      "cars": 24,
+      "ticks": 90,
+      "sporting_hash": "d708ffb5acbe32516f932dcaeda1ad6cbbaab70a534d16ed7d5d1c641c93b73a",
+      "lod_proof": {
+        "asset_contract": {
+          "historical_pivots_per_lod": 73,
+          "triangles": [
+            15912,
+            12112,
+            8364,
+            5320
+          ]
+        },
+        "drs_and_upright": {
+          "alternate_cars": 12,
+          "open_angles_rad": [
+            -0.319960504770279,
+            -0.319960504770279,
+            -0.319960504770279,
+            -0.319960504770279
+          ],
+          "pit_angle_rad": -3.94862654502504e-05
+        },
+        "levels": [
+          0,
+          0,
+          1,
+          1,
+          2,
+          2,
+          3,
+          3,
+          2,
+          1,
+          0,
+          3,
+          0
+        ],
+        "meshes_by_lod": [
+          84,
+          84,
+          75,
+          52
+        ]
+      }
+    }
+  },
+  "renderers": {
+    "gl_compatibility": {
+      "adapter": "NVIDIA GeForce GTX 1650",
+      "baked_views": {
+        "front": {
+          "base_sha256": "86c349fb51d849fe65c79efe94bc1d9590713f696863eaf5cfd32b478dc33b11",
+          "baked_sha256": "86d8dd5e79d91664316c78e42a2714a0c0461129757a4c83ddbfbc3b2c484e43"
+        },
+        "rear": {
+          "base_sha256": "93081ed9331c2c4cbe4e609111d8fdd6673867e324527e8f3e2db0524f98e603",
+          "baked_sha256": "1beea64fa59050e8d8a86cb8f6e7567e236b46f83c4b1f7e5b3fd71f71517e2a"
+        }
+      }
+    },
+    "forward_plus": {
+      "adapter": "NVIDIA GeForce GTX 1650",
+      "baked_views": {
+        "front": {
+          "base_sha256": "40e9d1adcb146f29e5668d43fdb5e7786e6a908e563167f2cd972519c425681f",
+          "baked_sha256": "773f6464c8642c53a1f24ceb3719d36c5945b4a77c88edc2f3852d5e08bbebc4"
+        },
+        "rear": {
+          "base_sha256": "043e9f49e65b819aac52ee937b2193e2fb2abcac0347d0e229e94f870c7a155f",
+          "baked_sha256": "04f093ee7a35a45644a2fd8c070944a31009306e7fe6eb11bf1d72ac76f9fb8f"
+        }
+      }
+    }
+  },
+  "approval": "PENDING",
+  "bake_package_sha256": "acd092993fc752e314fa8a06e9ea651d0065edeeda681e45d6b6092ae33f6ab3"
+}

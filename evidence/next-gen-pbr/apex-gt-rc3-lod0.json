@@ -1,0 +1,52 @@
+{
+  "level": 0,
+  "resolution": 2048,
+  "uv": "UV2",
+  "margin_px": 2,
+  "blender": "5.3.0 Release Candidate",
+  "target_triangles": 14496,
+  "evaluated_detail_triangles": 62176,
+  "normal_cage_extrusion_m": 0.0002,
+  "normal_max_ray_distance_m": 0.001,
+  "channels": [
+    "albedo",
+    "emissive",
+    "metallic",
+    "normal-projected",
+    "normal-self",
+    "roughness"
+  ],
+  "opaque_albedo_texels": 2806204,
+  "normal_core_texels": 2634256,
+  "projected_normals_replaced_in_core": 3246,
+  "invalid_normal_blue_remaining_in_core": 0,
+  "emissive_rgb_extrema": [
+    [
+      0,
+      197
+    ],
+    [
+      0,
+      192
+    ],
+    [
+      0,
+      211
+    ]
+  ],
+  "ao_source": "gt-lod0-ao.png",
+  "orm_channels": [
+    "occlusion",
+    "roughness",
+    "metallic"
+  ],
+  "sha256": {
+    "albedo": "9313edbfa5bbb020f62d5cb051d6764fb4acb689109b0944da6196c3e9a97f98",
+    "normal": "0f5720e8567ba4620909735e0447f2ba2da7f35235a96820063d7e3ff8a13257",
+    "ao": "3b1a508b9a18a842cb1031676e1bd3e79c9dc15c014c61000ee81447a77f5645",
+    "roughness": "754358e9be89e2e5778780cf4bf30a5fbe37adffa91ff6c4e2f85097434dddd7",
+    "metallic": "d6809a461b1cfccf2cfa3fa32146e1007556beb37514d99f872bc346d1c21a03",
+    "emissive": "2440a140157d9e4f56508f8ba82ba81b821a6d208067328d62de3d6a62b24628",
+    "orm": "1c63354ac92ded984497c764bf36235333f69649dcca7387377b438ccd23a9cd"
+  }
+}

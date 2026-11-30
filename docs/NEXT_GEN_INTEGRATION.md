@@ -2,7 +2,7 @@
 
 ## Fontes
 
-GT RC3, Monoposto 2012 C02 e Monoposto moderno M01. Cada pacote reúne 4 fontes Blender, 4 GLBs com PBR e LOD próprio, pinturas, mapas AO, captura e manifesto por artefato. Os pacotes ficam na [pré-release privada do Advanced-3D-Modeling](https://github.com/Jugadru/Advanced-3D-Modeling/releases/tag/apex-next-gen-experimental-20261129). O arquivo integration-lock.json fixa o SHA-256 dos manifestos. GT e C02 têm recibos de homologação local em evidence/. A aprovação artística e a integração no jogo do M01 continuam pendentes.
+GT RC3, Monoposto 2012 C02 e Monoposto moderno M01. Cada pacote reúne 4 fontes Blender, 4 GLBs com PBR e LOD próprio, pinturas, mapas AO, captura e manifesto por artefato. Os pacotes ficam na [pré-release privada do Advanced-3D-Modeling](https://github.com/Jugadru/Advanced-3D-Modeling/releases/tag/apex-next-gen-experimental-20261129). O arquivo integration-lock.json fixa o SHA-256 dos manifestos. GT e C02 têm recibos de homologação local em evidence/. A aprovação artística do M01 continua pendente. A validação em jogo usa a branch isolada qa/monoposto-moderno-m01-in-game.
 
 ## Arquitetura e histórico
 
@@ -28,7 +28,7 @@ O runner usa Blender 5.3 e Godot 4.7.2. A comparação captura A/A, GLB de orige
 | Monoposto 2012 C02 | 15.724 | 11.812 | 7.320 | 4.340 |
 | Monoposto moderno M01 | 15.912 | 12.112 | 8.364 | 5.320 |
 
-Os 12 GLBs passaram na validação nativa do Blender e do Godot, com zero triângulos subpixel no UV2 em 2048, zero sobreposições indevidas no atlas e zero tangentes inválidas. O Godot confirmou os pivôs e a ausência de LODs automáticos no caminho experimental. O Blender verificou 192 poses da mecânica por veículo. As duas reexportações independentes de cada fonte Blender coincidiram em SHA-256 entre si e com os GLBs do manifesto. Os relatórios incluem análise de cobertura e distorção do atlas. O pacote inclui AO assado, normal de microdetalhe e roughness procedurais. O bake PBR completo a partir de alta resolução segue pendente.
+Os 12 GLBs passaram na validação nativa do Blender e do Godot, com zero triângulos subpixel no UV2 em 2048, zero sobreposições indevidas no atlas e zero tangentes inválidas. O Godot confirmou os pivôs e a ausência de LODs automáticos no caminho experimental. O Blender verificou 192 poses da mecânica por veículo. As duas reexportações independentes de cada fonte Blender coincidiram em SHA-256 entre si e com os GLBs do manifesto. Os relatórios incluem análise de cobertura e distorção do atlas. O pacote inclui AO assado, normal de microdetalhe e roughness procedurais. A revisão posterior completou os atlases PBR. [Evidências do bake](https://github.com/Jugadru/apex-asset-factory/blob/integration/next-gen-vehicle-replacement/docs/NEXT_GEN_PBR.md)
 
 | Caminho no Godot 4.7.2 antes da correção | Igualdade PNG e de pixels |
 |---|---:|
@@ -57,7 +57,7 @@ Os FPS equivalentes são calculados por 1000 dividido pelo tempo p50 em milisseg
 
 Os caminhos dos GLBs e seus SHA-256 por LOD estão nos três relatórios bridge.json em [evidence/next-gen-integration](https://github.com/Jugadru/apex-asset-factory/tree/integration/next-gen-vehicle-replacement/evidence/next-gen-integration). As fontes .blend ficam na raiz de cada pacote, de lod0 a lod3, e seus hashes constam nos manifestos incluídos. O ZIP de evidências inclui capturas A/A e A/B, métricas brutas e as 12 cenas .scn geradas pelo GLTFDocument. Seu SHA-256 é `dda8e5c84a56f3c8746201186470420d3394c7af77a9f7184e62949759f339b3`. [Pacotes privados e evidências](https://github.com/Jugadru/Advanced-3D-Modeling/releases/tag/apex-next-gen-experimental-20261129).
 
-A PR #22 permanece em rascunho. A v0.3.0.3.1 segue sem homologação. O bake PBR completo e a homologação artística e em jogo do M01 continuam pendentes. A Foundation e os veículos históricos foram preservados. [PR #22](https://github.com/Jugadru/apex-asset-factory/pull/22) · [CI de contratos](https://github.com/Jugadru/apex-asset-factory/actions/runs/46395381483/job/141767955749).
+A PR #22 permanece em rascunho. A v0.3.0.3.1 segue sem homologação. A aprovação artística do M01 e a confirmação do FAST oficial no SHA candidato continuam pendentes. A Foundation e os veículos históricos foram preservados. [PR #22](https://github.com/Jugadru/apex-asset-factory/pull/22) · [CI de contratos](https://github.com/Jugadru/apex-asset-factory/actions/runs/46395381483/job/141767955749).
 
 ## Revisão do importador
 
