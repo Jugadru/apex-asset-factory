@@ -1,0 +1,36 @@
+name: Asset Factory - static grid batching experiment
+on:
+  pull_request:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  native:
+    if: github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref == 'experiment/next-gen-performance-audit'
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    env:
+      LIBGL_ALWAYS_SOFTWARE: '1'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+          ref: ${{ github.event.pull_request.head.sha }}
+      - name: Pinned Godot 4.7.2
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP"
+          curl --fail --location --proto '=https' --tlsv1.2 --retry 2 --max-time 300 'https://github.com/godotengine/godot/releases/download/4.7.2-stable/Godot_v4.7.2-stable_linux.x86_64.zip' -o godot.zip
+          echo 'cadd3204e728a35d3f13adb7fd0d7902636b79f6b95c40c265eb73b6c35329e4  godot.zip' | sha256sum -c -
+          unzip -q godot.zip -d godot
+          "$RUNNER_TEMP/godot/Godot_v4.7.2-stable_linux.x86_64" --version
+      - name: Synthetic exact pixel and draw-call test
+        run: |
+          set -euo pipefail
+          w="$RUNNER_TEMP/static-grid-batch"
+          mkdir "$w"
+          cp next_gen/godot/static_grid_batch.gd next_gen/godot/static_grid_fixture.gd "$w/"
+          printf '[application]\nconfig/name="APEX Static Grid Batch"\n[display]\nwindow/size/viewport_width=960\nwindow/size/viewport_height=540\nwindow/vsync/vsync_mode=0\n[rendering]\nrenderer/rendering_method="gl_compatibility"\n' > "$w/project.godot"
+          xvfb-run -a "$RUNNER_TEMP/godot/Godot_v4.7.2-stable_linux.x86_64" --path "$w" --audio-driver Dummy --script res://static_grid_fixture.gd 2>&1 | tee "$w/result.log"
+          grep -E '^APEX_STATIC_BATCH .*"status":"PASS"' "$w/result.log"
+          if grep -E 'SCRIPT ERROR|ERROR:|Parse Error' "$w/result.log"; then exit 1; fi
