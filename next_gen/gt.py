@@ -167,17 +167,18 @@ def aero(level):
     return parts
 
 
-def wheels(sides, level):
+def wheels(sides, level, *, wheel_layout=WHEELS, radius=RADIUS):
     parts = []
-    for key, (x,y,z,hw) in WHEELS.items():
+    for key, (x,y,z,hw) in wheel_layout.items():
         center = x,y,z
         sign = math.copysign(1,x)
         tire = Part("Wheel_"+key, center, axle=True)
+        tire_scale = radius / RADIUS
         specs = [(-hw,.245),(-hw,.272),(-hw*.99,.297),(-hw*.86,.318),(-hw*.63,RADIUS),
                  (hw*.63,RADIUS),(hw*.86,.318),(hw*.99,.297),(hw,.272),(hw,.245)]
         if level >= 2:
             specs = [specs[i] for i in (0,2,4,5,7,9)]
-        tire.cylinder(center,specs,sides,"Rubber",loop=True)
+        tire.cylinder(center,[(x, r*tire_scale) for x,r in specs],sides,"Rubber",loop=True)
         parts.append(tire)
 
         rim = Part("Rim_"+key,center,axle=True)

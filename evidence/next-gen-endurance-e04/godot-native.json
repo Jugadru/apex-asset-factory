@@ -1,0 +1,108 @@
+{
+  "asset": "endurance",
+  "geometry": [
+    {
+      "automatic_lods": 0,
+      "bounds_size_m": [
+        2.0,
+        1.07999992370605,
+        5.0
+      ],
+      "degenerate_uv0": 0,
+      "invalid_tangents": 0,
+      "min_uv2_altitude_px": 1.81253047151732,
+      "min_uv2_area_px2": 11.4626655578613,
+      "missing_ao": 0,
+      "packed_mesh_bytes": 356040,
+      "subpixel_uv2": 0,
+      "surfaces": 60,
+      "triangles": 13160,
+      "vertices": 10262
+    },
+    {
+      "automatic_lods": 0,
+      "bounds_size_m": [
+        2.0,
+        1.07999992370605,
+        5.0
+      ],
+      "degenerate_uv0": 0,
+      "invalid_tangents": 0,
+      "min_uv2_altitude_px": 1.84378047926883,
+      "min_uv2_area_px2": 11.4626903533936,
+      "missing_ao": 0,
+      "packed_mesh_bytes": 238376,
+      "subpixel_uv2": 0,
+      "surfaces": 60,
+      "triangles": 9440,
+      "vertices": 7734
+    },
+    {
+      "automatic_lods": 0,
+      "bounds_size_m": [
+        2.0,
+        1.07999992370605,
+        5.0
+      ],
+      "degenerate_uv0": 0,
+      "invalid_tangents": 0,
+      "min_uv2_altitude_px": 1.86500407562699,
+      "min_uv2_area_px2": 13.78857421875,
+      "missing_ao": 0,
+      "packed_mesh_bytes": 167268,
+      "subpixel_uv2": 0,
+      "surfaces": 54,
+      "triangles": 5900,
+      "vertices": 4927
+    },
+    {
+      "automatic_lods": 0,
+      "bounds_size_m": [
+        2.0,
+        1.07999992370605,
+        5.0
+      ],
+      "degenerate_uv0": 0,
+      "invalid_tangents": 0,
+      "min_uv2_altitude_px": 1.96876534301232,
+      "min_uv2_area_px2": 13.78857421875,
+      "missing_ao": 0,
+      "packed_mesh_bytes": 97480,
+      "subpixel_uv2": 0,
+      "surfaces": 42,
+      "triangles": 3448,
+      "vertices": 3022
+    }
+  ],
+  "godot": {
+    "build": "official",
+    "hash": "ed1daf0bf001b61586d9930840f2f1394092c079",
+    "hex": 263938,
+    "major": 4,
+    "minor": 7,
+    "patch": 2,
+    "status": "stable",
+    "string": "4.7.2-stable (official)",
+    "timestamp": 0
+  },
+  "legacy_named_pivots_per_lod": 47,
+  "levels": [
+    0,
+    0,
+    1,
+    1,
+    2,
+    2,
+    3,
+    3,
+    2,
+    2,
+    1,
+    1,
+    0,
+    3,
+    0
+  ],
+  "problems": [],
+  "status": "PASS"
+}

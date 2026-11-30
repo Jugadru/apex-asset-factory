@@ -122,7 +122,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("level", type=int, choices=range(4))
     parser.add_argument("output", type=Path)
-    parser.add_argument("--asset", default="m01", choices=("gt-rc3", "c02", "m01"))
+    parser.add_argument("--asset", default="m01", choices=("gt-rc3", "c02", "m01", "endurance"))
     args = parser.parse_args(sys.argv[sys.argv.index("--") + 1:])
     args.output.mkdir(parents=True, exist_ok=True)
     bake(args.asset, args.level, args.output.resolve())

@@ -23,7 +23,7 @@ def mesh_bvh(mesh, matrix):
 
 def check(path, asset):
     bpy.ops.wm.open_mainfile(filepath=str(path))
-    if asset != "gt":
+    if asset not in {"gt", "endurance"}:
         names = ("Chassis", "Sidepod_L", "Sidepod_R", "Floor", "FrontWing", "Front_flap_L",
                  "Front_flap_R", "Front_endplate_L", "Front_endplate_R")
         if asset == "monoposto-moderno":

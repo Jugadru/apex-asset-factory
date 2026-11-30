@@ -237,6 +237,10 @@ def build(out, level, render, bake, asset=DEFAULT_ASSET):
         from monoposto_2012 import PALETTE, design as design_monoposto
         materials = make_materials(out, PALETTE)
         parts = design_monoposto(level)
+    elif asset == "endurance":
+        from endurance import PALETTE, design as design_endurance
+        materials = make_materials(out, PALETTE)
+        parts = design_endurance(level)
     else:
         materials = make_materials(out)
         parts = design(level)
