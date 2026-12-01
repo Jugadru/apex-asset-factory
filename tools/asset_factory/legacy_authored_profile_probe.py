@@ -49,8 +49,9 @@ def import_text(text):
     return header+"[params]"+text.split("[params]",1)[1]
 
 
-def exact(a,b):
-    return a["pixel_identity"]=="PASS" and a["png_sha256_equal"] is True
+def exact(receipt):
+    return (receipt.get("pixel_identity")=="PASS" and receipt.get("png_sha256_equal") is True
+            and receipt.get("changed_pixels")==0)
 
 
 def diagnose(args,w,source,historical,authored,profile,authored_png,capture):
@@ -109,7 +110,7 @@ def diagnose(args,w,source,historical,authored,profile,authored_png,capture):
     result["controls_match"]=(
         h_control["status"]=="MEASURED" and exact(h_control["historical"])
         and a_control["status"]=="MEASURED" and exact(a_control["authored"]))
-    if not result["controls_match"]:
+    if not result["controls_match"] or any(r["status"]!="MEASURED" for r in result["routes"].values()):
         result["status"]="INCONCLUSIVE"
     (out/"report.json").write_text(json.dumps(result,indent=2,allow_nan=False)+"\n")
     return result
