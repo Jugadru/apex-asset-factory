@@ -1,5 +1,4 @@
 """Controlled diagnostics; do not change the existing legacy promotion gate."""
-import hashlib
 import json
 from pathlib import Path
 import shutil
@@ -38,33 +37,47 @@ def aggregate(rows):
             "surface_count":len(rows), "top_offenders":offenders[:8]}
 
 
-def audit(args, directory, mode):
+def native_error(returncode, stdout, stderr, markers):
+    # Preserve actual first errors rather than letting shutdown warnings hide them.
+    lines = (stdout + "\n" + stderr).splitlines()
+    errors = [line for line in lines if "ERROR:" in line or "Assertion failed" in line]
+    diagnostic = "\n".join(errors[:12])
+    return (f"native probe failed: exit={returncode}, receipts={markers}; "
+            + (diagnostic or "\n".join(lines[:20]))[:4000])
+
+
+def audit(args, directory, mode, angle=None):
     shutil.copyfile(HERE/"lod_causal_probe.gd", directory/"lod_causal_probe.gd")
     p = subprocess.run([args.godot,"--headless","--path",str(directory),
-                        "--script","res://lod_causal_probe.gd","--",mode],
+                        "--script","res://lod_causal_probe.gd","--",mode] +
+                       ([] if angle is None else [str(angle)]),
                        capture_output=True,text=True,timeout=120)
     (directory/"causal-probe.log").write_text(p.stdout+"\n"+p.stderr)
     rows = [line[len("APEX_LOD_CAUSAL "):] for line in p.stdout.splitlines()
             if line.startswith("APEX_LOD_CAUSAL ")]
     if p.returncode or "ERROR:" in p.stdout+p.stderr or len(rows)!=1:
-        raise ValueError("native probe failed: "+(p.stdout+p.stderr)[-3000:])
+        raise ValueError(native_error(p.returncode, p.stdout, p.stderr, len(rows)))
     report = json.loads(rows[0])
     if report["mode"] != mode:
         raise ValueError("native mode mismatch")
-    return aggregate(report["surfaces"])
+    result = aggregate(report["surfaces"])
+    if angle is not None:
+        result["normal_merge_angle"] = angle
+    return result
 
 
-def fresh_project(args, directory, glb, project, precise=False):
+def fresh_project(args, directory, glb, project, precise=False, editor_import=True):
     directory.mkdir()
     shutil.copyfile(glb,directory/"asset.glb")
     if digest(glb)!=digest(directory/"asset.glb"):
         raise ValueError("probe changed input")
     text = project.read_text()
     (directory/"project.godot").write_text(precise_project(text) if precise else text)
-    log = run([args.godot,"--headless","--editor","--import","--path",str(directory)],
-              directory,directory/"import.log",120)
-    if "ERROR:" in log:
-        raise ValueError("diagnostic import failed")
+    if editor_import:
+        log = run([args.godot,"--headless","--editor","--import","--path",str(directory)],
+                  directory,directory/"import.log",120)
+        if "ERROR:" in log:
+            raise ValueError("diagnostic import failed")
     return directory
 
 
@@ -119,7 +132,9 @@ def diagnose(args, root, lod):
         "repaired_untextured":lambda:audit(args,fresh_project(args,w/"repaired",candidate/"pbr/repaired.glb",pbr/"project.godot"),"packed"),
         "pbr_default":lambda:audit(args,pbr,"packed"),
         "pbr_uncompressed":lambda:audit(args,fresh_project(args,w/"precise",asset,pbr/"project.godot",True),"packed"),
-        "pbr_prepack":lambda:audit(args,fresh_project(args,w/"prepack",asset,pbr/"project.godot",True),"prepack"),
+        "pbr_prepack":lambda:audit(args,fresh_project(args,w/"prepack",asset,pbr/"project.godot",True,False),"prepack",20),
+        "pbr_prepack_angle5":lambda:audit(args,fresh_project(args,w/"prepack-angle5",asset,pbr/"project.godot",True,False),"prepack",5),
+        "pbr_prepack_angle45":lambda:audit(args,fresh_project(args,w/"prepack-angle45",asset,pbr/"project.godot",True,False),"prepack",45),
     }
     for label, action in routes.items():
         try:

@@ -2,7 +2,7 @@ import sys
 from pathlib import Path
 import unittest
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
-from asset_factory.legacy_causal_probe import aggregate,FIELDS
+from asset_factory.legacy_causal_probe import aggregate,FIELDS,native_error
 
 class LegacyCausalTest(unittest.TestCase):
     def test_aggregate_counts_all_levels_and_preserves_examples(self):
@@ -20,3 +20,9 @@ class LegacyCausalTest(unittest.TestCase):
     def test_empty_receipt_rejected(self):
         with self.assertRaises(ValueError):
             aggregate([])
+
+    def test_first_native_error_not_hidden_by_shutdown_warnings(self):
+        msg = native_error(1, "", "ERROR: invalid UV data\n" + "WARNING: shutdown\n"*500, 0)
+        self.assertIn("ERROR: invalid UV data", msg)
+        self.assertIn("exit=1", msg)
+        self.assertIn("receipts=0", msg)

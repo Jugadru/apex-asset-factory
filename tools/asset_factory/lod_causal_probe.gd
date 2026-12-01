@@ -67,22 +67,37 @@ func run() -> void:
         if doc.append_from_file(ProjectSettings.globalize_path("res://asset.glb"), state, 8 | 64) != OK:
             quit(2)
             return
-        scene = doc.generate_scene(state)
-        if scene == null:
-            quit(3)
-            return
+        # Read parsed resources before generating any scene or RenderingServer mesh.
+        # The GLTFState retains node-to-mesh references (including instances).
+        var meshes := state.get_meshes()
+        var nodes := state.get_nodes()
         var seen := {}
-        for item in scene.find_children("*", "ImporterMeshInstance3D", true, false):
-            var node := item as ImporterMeshInstance3D
-            var mesh := node.mesh
-            if not seen.has(mesh):
-                mesh.generate_lods(20.0, 0.0, [])
-                seen[mesh] = true
-            for s in range(mesh.get_surface_count()):
+        var angle := 20.0
+        if OS.get_cmdline_user_args().size() == 2:
+            angle = OS.get_cmdline_user_args()[1].to_float()
+        if angle not in [5.0, 20.0, 45.0]:
+            quit(7)
+            return
+        for n in range(nodes.size()):
+            var index: int = nodes[n].get_mesh()
+            if index < 0:
+                continue
+            if index >= meshes.size():
+                quit(3)
+                return
+            var mesh: ImporterMesh = meshes[index].get_mesh()
+            if mesh == null:
+                quit(3)
+                return
+            if not seen.has(index):
+                mesh.generate_lods(angle, 0.0, [])
+                seen[index] = true
+            for surface in range(mesh.get_surface_count()):
                 var lods := []
-                for l in range(mesh.get_surface_lod_count(s)):
-                    lods.append(mesh.get_surface_lod_indices(s,l))
-                rows.append(surface_row(str(scene.get_path_to(node)),s,mesh.get_surface_arrays(s),lods))
+                for l in range(mesh.get_surface_lod_count(surface)):
+                    lods.append(mesh.get_surface_lod_indices(surface,l))
+                var label := "%s [node %d, mesh %d]" % [nodes[n].resource_name,n,index]
+                rows.append(surface_row(label,surface,mesh.get_surface_arrays(surface),lods))
     elif mode == "packed":
         var packed := load("res://asset.glb") as PackedScene
         if packed == null:
@@ -111,6 +126,7 @@ func run() -> void:
     if rows.is_empty():
         quit(6)
         return
-    scene.free()
+    if scene != null:
+        scene.free()
     print("APEX_LOD_CAUSAL ",JSON.stringify({"mode":mode,"surfaces":rows}))
     quit(0)
