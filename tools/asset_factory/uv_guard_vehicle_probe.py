@@ -8,6 +8,7 @@ from collections import Counter
 
 from asset_factory.build import HERE, digest
 from asset_factory.uv_guard import simplify
+from asset_factory.uv_guard_flip import repair as flip_repair
 from asset_factory.legacy_causal_probe import native_error
 
 def run_probe(args, directory, mode, data):
@@ -49,6 +50,51 @@ def evaluate(rows, *, allow_locked_destination=False):
         plans[row["key"]]=entries
     return plans,outcomes,dict(reasons)
 
+def hybrid(rows, directed_plans):
+    """Keep clean stock or flip its diagonal; otherwise reuse verified Directed.
+    Native zero-area checks are necessary, not sufficient for production.
+    """
+    plans={}
+    outcomes=[]
+    for row in rows:
+        key=row["key"]
+        entries=[]
+        fallback={e["level"]:e["indices"] for e in directed_plans[key]}
+        for target in row["targets"]:
+            level=target["level"]
+            goal=target["target"]
+            stock=target["stock_indices"]
+            if len(stock)!=goal*3:
+                raise ValueError("stock target count drift")
+            try:
+                result=flip_repair(row["positions"],row["uv"],stock,uv2=row["uv2"] or None)
+            except ValueError as exc:
+                result={"status":"BLOCKED","reason":str(exc)}
+            record={"surface":key,"level":level,"target":goal,"stock_bad":target["stock_bad"],
+                    "flip_probe":{k:v for k,v in result.items() if k!="indices"}}
+            if result["status"]=="PASS":
+                # A native bad count can differ from scalar Python arithmetic;
+                # require actual flips if the stock native probe reported a fault.
+                if target["stock_bad"]==0 or result["flips"]>0:
+                    indices=result["indices"]
+                    method="stock" if result["flips"]==0 else "diagonal_flip"
+                else:
+                    indices=fallback.get(level)
+                    method="directed" if indices is not None else "blocked"
+            else:
+                indices=fallback.get(level)
+                method="directed" if indices is not None else "blocked"
+            record["method"]=method
+            record["status"]="PASS" if indices is not None else "BLOCKED"
+            if indices is not None:
+                if len(indices)!=goal*3:
+                    raise ValueError("hybrid count drift")
+                entries.append({"level":level,"indices":indices})
+            outcomes.append(record)
+        plans[key]=entries
+    return plans,outcomes
+
+
 def diagnose_guard(args, root):
     directory=root/"guard"
     directory.mkdir()
@@ -83,6 +129,33 @@ def diagnose_guard(args, root):
         (directory/("outcomes-"+name+".json")).write_text(json.dumps(outcomes,indent=2,allow_nan=False)+"\n")
         if name=="strict":
             strict_outcomes=outcomes
+        else:
+            directed_plans=plans
+    # Independent native verification. Do not let a hybrid failure erase the
+    # measured strict/Directed receipts, or count unverified proposals as PASS.
+    try:
+        start=time.monotonic()
+        plans,hybrid_outcomes=hybrid(rows,directed_plans)
+        if len(hybrid_outcomes)!=extracted["stock_unique_levels"]:
+            raise ValueError("hybrid target coverage")
+        proposal=directory/"proposal-hybrid.json"
+        proposal.write_text(json.dumps(plans,allow_nan=False))
+        accepted=sum(x["status"]=="PASS" for x in hybrid_outcomes)
+        observed=run_probe(args,directory,"verify",proposal)
+        if observed["verified"]!=accepted or observed["stock_unique_levels"]!=len(hybrid_outcomes):
+            raise ValueError("incomplete hybrid native verification")
+        modes["hybrid"]={"status":"MEASURED","attempted":len(hybrid_outcomes),
+            "native_verified":accepted,"blocked":len(hybrid_outcomes)-accepted,
+            "methods":dict(Counter(x["method"] for x in hybrid_outcomes)),
+            "repaired_bad":sum(x["stock_bad"]>0 and x["status"]=="PASS" for x in hybrid_outcomes),
+            "stock_bad":sum(x["stock_bad"]>0 for x in hybrid_outcomes),
+            "flip_blockers":dict(Counter(x["flip_probe"]["reason"] for x in hybrid_outcomes
+                                        if x["flip_probe"]["status"]!="PASS")),
+            "seconds_python_and_verify":time.monotonic()-start,
+            "scope":"individual same-count targets, not full chain"}
+        (directory/"outcomes-hybrid.json").write_text(json.dumps(hybrid_outcomes,indent=2,allow_nan=False)+"\n")
+    except Exception as exc:
+        modes["hybrid"]={"status":"INCONCLUSIVE","error":str(exc)}
     # Preserve the original report schema and baseline. Alternative remains separate.
     outcomes=strict_outcomes
     accepted=modes["strict"]["native_verified"]

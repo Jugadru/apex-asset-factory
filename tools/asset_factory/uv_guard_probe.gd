@@ -94,7 +94,7 @@ func run() -> void:
             var targets := []
             for l in range(mesh.get_surface_lod_count(s)):
                 var ids := mesh.get_surface_lod_indices(s,l)
-                targets.append({"level":l,"target":int(ids.size()/3.0),"distance":mesh.get_surface_lod_size(s,l),"stock_bad":bad(ids,arrays)})
+                targets.append({"level":l,"target":int(ids.size()/3.0),"distance":mesh.get_surface_lod_size(s,l),"stock_bad":bad(ids,arrays),"stock_indices":Array(ids)})
             levels += targets.size()
             if targets.is_empty():
                 continue

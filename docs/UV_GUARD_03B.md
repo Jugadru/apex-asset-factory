@@ -33,3 +33,29 @@ fixture distinguishes the directed mode; duplicate-position interior
 row remains protected. This is still diagnostic, not a complete LOD
 chain or proof of global UV overlap, surface fidelity or 520 targets.
 New native result NOT_RUN. No gate/version/asset change.
+
+## Directed results and hybrid diagonal-flip experiment
+CI 46720153572 at 70edf61ea7d9ec681e2c29716333912e7d918097: native strict FAIL for all six
+cases; 168 contracts PASS (46720153600). Directed verified 29/464 vs
+17/464 strict, repaired 22 stock-invalid targets vs 12. Still insufficient.
+GT LOD2 stock bad count is 151 under this probe (UV or geometric), not
+149 UV-only. No 520-target recovery claim.
+
+Research: meshoptimizer's attribute-aware simplification and seam locks
+(https://github.com/zeux/meshoptimizer/blob/master/README.md and
+https://github.com/zeux/meshoptimizer/blob/master/src/meshoptimizer.h)
+describe a relevant alternative; no external code/dependency imported.
+Our next independent prototype retains valid stock indices only after
+structural validation; for invalid UV triangles it attempts a local
+diagonal flip, keeping the exact stock triangle count and referenced rows.
+Reject boundary edges, duplicate diagonals, inconsistent winding,
+nonmanifold topology, geometric degeneracy, normal deviation, UV0/UV2
+area/sign defects, and patch signed area changes. Never delete a triangle
+to repair UV. Compare stock boundary and Euler characteristic after each
+flip; no claim of matching original authored topology or global overlap.
+Fallback is the previously verified Directed plan. Native verify each
+proposed level with the existing exact readback checks, retain both
+baseline alternatives and separate hybrid failure/inconclusive status.
+Record method counts and specific flip blockers. No promotion; no change
+to strict legacy gate, assets, version, Next-Gen or game. No native
+hybrid results at commit.
