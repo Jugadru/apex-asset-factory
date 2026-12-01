@@ -6,7 +6,7 @@ func _initialize() -> void:
 
 func run() -> void:
     var args := OS.get_cmdline_user_args()
-    if args.size()!=2 or not args[0] in ["gt","monoposto-2012","monoposto-moderno"]:
+    if args.size()!=2 or not args[0] in ["gt","monoposto-2012","monoposto-moderno","endurance"]:
         quit(2)
         return
     var family := args[0]

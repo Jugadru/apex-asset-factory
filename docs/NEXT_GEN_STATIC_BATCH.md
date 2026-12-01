@@ -191,3 +191,29 @@ legacy contract omits paint_nodes, reject non-leaves, inspect every surface
 override. Extended synthetic fixture asserts counts and exclusions; native
 runner parse-only check and Python syntax check added. Actual 12-package
 inventory still NOT_RUN, private bytes unavailable. No game promotion.
+
+## Four-family inventory handoff
+CI 46549082296 passed expanded synthetic inventory and runner parse check;
+144 contracts passed (46549082331). Bulk again slower (169 vs 147 us).
+Main d130b0c608685f2709eb63313b540abca097a4f4 includes homologated E04
+(PR24), while PR25 staging candidate 3effb518a954e9f30ea9a66c98f982586027fc8b
+passed 151 contracts in 46547968096. Neither receipt proves new batching
+on real assets.
+
+Keep branches separate. The optional --staging-checkout points at a clean
+detached checkout of that exact PR25 revision, used only for staging into
+a fresh external workspace. Without it, the legacy three-family path is
+retained. Independently freeze all four approved manifest and 16 GLB hashes
+in batch-fleet-lock.json, preflight them before allocating the workspace,
+and validate the resulting bridge receipts against the same lock. No model,
+version or importer modification. No binary package download or upload.
+
+```sh
+# Run from trusted PR23 checkout; private archives already extracted locally.
+git worktree add --detach /tmp/apex-stage-03b 3effb518a954e9f30ea9a66c98f982586027fc8b
+PYTHONPATH=tools python3 next_gen/vehicle_batch_inventory.py /path/to/packages /new/external/workspace /path/to/Godot --staging-checkout /tmp/apex-stage-03b
+```
+
+A successful inventory is read-only technical eligibility, not certified
+static membership or a performance benchmark. Real fleet inventory remains
+NOT_RUN until the private bytes and graphical Godot runtime are available.
