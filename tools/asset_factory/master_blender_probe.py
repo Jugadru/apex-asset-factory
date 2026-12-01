@@ -54,6 +54,16 @@ def snapshot(mesh):
     result["bounds"]=[[min(v[k] for v in positions),max(v[k] for v in positions)] for k in range(3)]
     return result
 
+def object_contract(ob):
+    # Capture actual world transform and world-space envelope, not only local bounds.
+    world=[tuple(ob.matrix_world @ v.co) for v in ob.data.vertices]
+    if not world:
+        raise ValueError("empty master object")
+    return {"matrix_world":[list(row) for row in ob.matrix_world],
+            "world_bounds":[[min(v[k] for v in world),max(v[k] for v in world)] for k in range(3)],
+            "material_slots":[slot.material.name if slot.material else None for slot in ob.material_slots]}
+
+
 def main():
     p=argparse.ArgumentParser()
     for k in ("generator","request","output"):
@@ -67,7 +77,7 @@ def main():
     rows=[]
     for ob in objects:
         base=snapshot(ob.data)
-        row={"name":ob.name,"master":base,"decimate_half":None}
+        row={"name":ob.name,"master":base,"object_contract":object_contract(ob),"decimate_half":None}
         # Diagnostic on a disposable copy only. No change to master, no GLB export.
         if a.lod==0:
             copy=ob.copy();copy.data=ob.data.copy();bpy.context.collection.objects.link(copy)

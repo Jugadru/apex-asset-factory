@@ -85,5 +85,11 @@ def investigate(args,root,lod):
             "serialized_repaired":repaired_stats,"native_target_feasibility":matrix,"blender_half_diagnostic":decimate,
             "source_hashes":before,"source_preserved":True,"visual":"NOT_RUN","uv2_atlas":"NOT_RUN",
             "meshoptimizer_native":"NOT_RUN","full_chain":"NOT_RUN","next_gen":"NOT_RUN"}
+    if lod==0:
+        try:
+            from asset_factory.legacy_procedural_chain import investigate_chain
+            result["procedural_chain"]=investigate_chain(args,work,req,generator,report)
+        except Exception as exc:
+            result["procedural_chain"]={"status":"INCONCLUSIVE","error":str(exc),"promotion":"BLOCKED"}
     (work/"report.json").write_text(json.dumps(result,indent=2,allow_nan=False)+"\n")
     return result
