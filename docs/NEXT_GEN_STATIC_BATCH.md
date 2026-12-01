@@ -217,3 +217,27 @@ PYTHONPATH=tools python3 next_gen/vehicle_batch_inventory.py /path/to/packages /
 A successful inventory is read-only technical eligibility, not certified
 static membership or a performance benchmark. Real fleet inventory remains
 NOT_RUN until the private bytes and graphical Godot runtime are available.
+
+## Real vehicle performance lab (execution pending)
+CI 46551282425 and 46551282695 passed native fixtures and 147 contracts.
+Add a separate diagnostic runner for the four-family staged workspace.
+It compares 1/10/20/30/40 cars, 3 repetitions per count and mode (120
+process runs). Both modes load identical authored scenes, use the same
+camera, wheel/steering/suspension/DRS poses, two roof colors and explicit
+LOD checkpoints. Protected components remain individual, no GI or material
+policy is relaxed. Candidate selection is diagnostic only, not owner
+certification. Strict A/A and exact raw image SHA, checkpoint and moving
+primitive counts, rollback and source hashes are required. Measure 150
+moving frames after 60 warmup, frame wall p50/p95, draw calls, CPU sync
+and renderer-reported memory. No direct GPU utilization measurement;
+software renderer results cannot establish physical GPU throughput.
+No mixed-family track or game result. Zero eligible groups or worse
+timings are recorded rather than treated as improvement.
+
+```sh
+PYTHONPATH=tools python3 next_gen/vehicle_performance_lab.py /path/to/staged-inventory /new/benchmark-output /path/to/Godot
+```
+
+The native CI only checks script syntax/dependencies; Python tests check
+report rejection. The private real-vehicle run remains NOT_RUN. No merge
+or version change.

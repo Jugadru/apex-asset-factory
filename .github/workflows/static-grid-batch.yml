@@ -83,3 +83,11 @@ jobs:
           python3 -m py_compile next_gen/vehicle_batch_inventory.py
           xvfb-run -a "$RUNNER_TEMP/godot/Godot_v4.7.2-stable_linux.x86_64" --path "$w" --audio-driver Dummy --check-only --script res://vehicle_batch_inventory.gd 2>&1 | tee "$w/inventory-check.log"
           if grep -E 'SCRIPT ERROR|ERROR:|Parse Error' "$w/inventory-check.log"; then exit 1; fi
+      - name: Real vehicle lab syntax and dependency check (no private assets)
+        run: |
+          set -euo pipefail
+          w="$RUNNER_TEMP/static-grid-batch"
+          cp next_gen/godot/fixture.gd next_gen/godot/gt_vehicle.gd next_gen/godot/vehicle_performance_fixture.gd "$w/"
+          python3 -m py_compile next_gen/vehicle_performance_lab.py
+          xvfb-run -a "$RUNNER_TEMP/godot/Godot_v4.7.2-stable_linux.x86_64" --path "$w" --audio-driver Dummy --check-only --script res://vehicle_performance_fixture.gd 2>&1 | tee "$w/vehicle-lab-check.log"
+          if grep -E 'SCRIPT ERROR|ERROR:|Parse Error' "$w/vehicle-lab-check.log"; then exit 1; fi
