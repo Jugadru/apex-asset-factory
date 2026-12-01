@@ -110,3 +110,24 @@ candidate, exact pixel A/B, unchanged primitive counts, reduced draw calls,
 per-instance transforms and bounds, and invalid-scale fallback. No real
 vehicle assets or game files changed. This is not continuous animation
 or a physical GPU benchmark. Promotion remains blocked.
+
+## Dynamic LOD group transaction (experimental)
+CI 46541407837 PASS: all six dynamic poses 161 -> 5 calls, 1922
+primitives unchanged, exact RGBA and invalid-scale rollback; 144 contracts
+PASS (46541408004). All software-rendered synthetic results.
+
+The new adapter groups caller-certified active leaves by exact mesh identity,
+layers and shadow mode. It restores originals before the caller switches
+LOD, then binds the new active leaves in the same frame. No merging,
+re-encoding, LOD edits or automatic visibility changes beyond source
+leaves. Singleton/incompatible groups stay individual; duplicate inputs
+fail before mutation. Sync failure releases every group. This first
+transaction rebuilds groups on each rebind; no CPU-cost claim.
+
+Fixture uses the existing explicit controller (thresholds 18/30/45,
+hysteresis 2), 40 synthetic moving cars, four distinct tessellated two-surface
+meshes, five mixed states including hysteresis hold, downgrade and return
+to LOD0. Require exact A/A and A/B, equal primitive counts per state,
+fewer draw calls, correct active visibility, complete rollback and
+singleton/duplicate controls. Distances are synthetic inputs, not camera
+distance measurements. No vehicle package, gameplay or version change.
