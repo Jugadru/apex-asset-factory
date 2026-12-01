@@ -26,3 +26,24 @@ editor/bundle and bundle A/A pixel checks; no tolerance increase.
 ImageTexture GPU sampling or serialization may differ; no claim of
 equivalence until measured. No changes to approved GLBs or original
 profiles, no raw GLTF equivalence claim. Local runtime still ClientError.
+
+## Validated compatibility bundle baseline
+Exact commit 104068c4b1d22dbc11f52fa532ef0856a098690f, CI 46739715624: all three native
+jobs PASS, nine scenes, 45 exact pixel/PNG comparisons, 33 transitions.
+Zero external dependencies; each level embeds 24 distinct textures
+for 2012 and 30 for GT/endurance. Native triangle/UV0/PBR checks and
+editor/bundle native count receipts identical. Record exact source and
+bundle SHA256 and original per-level receipts in
+evidence/legacy-compat-bundle/104068c.json. This is a scoped native
+software-rendering result, not production release or 520 autoLOD
+recovery. Direct GLTFDocument, UV2, serialized tangents, baking,
+physical GPU, Next-Gen 16 levels and human approval remain separate.
+
+Next gate: graphical before/after resource fingerprint in two
+independent processes, comparing exact surface vertex/attribute/skin/
+index buffers, format/counts, primitive, per-node transforms, material
+names and every bound Texture2D image payload/format/size/mips. Require
+identical full fingerprint and SHA256. Existing nine-scene tests
+unchanged. This checks resource contents beyond the original camera;
+does not prove all material scalar properties or all-view rendering.
+New test NOT_RUN at commit; no changes to export or approved assets.

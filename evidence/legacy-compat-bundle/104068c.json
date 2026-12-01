@@ -1,0 +1,3185 @@
+{
+  "candidate_sha": "104068c4b1d22dbc11f52fa532ef0856a098690f",
+  "run_id": 46739715624,
+  "renderer": "Compatibility / software CI",
+  "promotion": "BLOCKED",
+  "families": {
+    "2012": {
+      "job_id": 142973190066,
+      "levels": [
+        {
+          "level": 0,
+          "source_sha256": "a2aebf4265de9411ddd98cd4a27927eba8da90496a6c2ce3a90d1dcd92470a6b",
+          "bundle_sha256": "cbf6f582b2ec5c0d7382aeb07f5285f734f163d6b16d9be52aaf43fae7e739e7",
+          "native": {
+            "base_uv0_degenerate": 0,
+            "lod_index_bytes": 0,
+            "lod_levels": 0,
+            "lod_triangles": 0,
+            "lod_uv0_degenerate": 0,
+            "mesh_buffer_bytes": 447144,
+            "triangles": 11804,
+            "vertices": 13440
+          },
+          "bundle_native": {
+            "base_uv0_degenerate": 0,
+            "lod_index_bytes": 0,
+            "lod_levels": 0,
+            "lod_triangles": 0,
+            "lod_uv0_degenerate": 0,
+            "mesh_buffer_bytes": 447144,
+            "triangles": 11804,
+            "vertices": 13440
+          },
+          "visual": {
+            "bundle_aa": {
+              "changed_pixels": 0,
+              "height": 540,
+              "max_channel_delta": 0,
+              "pixel_count": 518400,
+              "pixel_identity": "PASS",
+              "png_sha256_equal": true,
+              "rgba_sha256_a": "84df8e37c91e25a9f164d12a80c16ba36a203165d327bfd377b3175dd8962ce2",
+              "rgba_sha256_b": "84df8e37c91e25a9f164d12a80c16ba36a203165d327bfd377b3175dd8962ce2",
+              "width": 960
+            },
+            "editor_aa": {
+              "changed_pixels": 0,
+              "height": 540,
+              "max_channel_delta": 0,
+              "pixel_count": 518400,
+              "pixel_identity": "PASS",
+              "png_sha256_equal": true,
+              "rgba_sha256_a": "84df8e37c91e25a9f164d12a80c16ba36a203165d327bfd377b3175dd8962ce2",
+              "rgba_sha256_b": "84df8e37c91e25a9f164d12a80c16ba36a203165d327bfd377b3175dd8962ce2",
+              "width": 960
+            },
+            "editor_bundle_ab": {
+              "changed_pixels": 0,
+              "height": 540,
+              "max_channel_delta": 0,
+              "pixel_count": 518400,
+              "pixel_identity": "PASS",
+              "png_sha256_equal": true,
+              "rgba_sha256_a": "84df8e37c91e25a9f164d12a80c16ba36a203165d327bfd377b3175dd8962ce2",
+              "rgba_sha256_b": "84df8e37c91e25a9f164d12a80c16ba36a203165d327bfd377b3175dd8962ce2",
+              "width": 960
+            },
+            "historical_ab": {
+              "changed_pixels": 0,
+              "height": 540,
+              "max_channel_delta": 0,
+              "pixel_count": 518400,
+              "pixel_identity": "PASS",
+              "png_sha256_equal": true,
+              "rgba_sha256_a": "84df8e37c91e25a9f164d12a80c16ba36a203165d327bfd377b3175dd8962ce2",
+              "rgba_sha256_b": "84df8e37c91e25a9f164d12a80c16ba36a203165d327bfd377b3175dd8962ce2",
+              "width": 960
+            },
+            "historical_bundle_ab": {
+              "changed_pixels": 0,
+              "height": 540,
+              "max_channel_delta": 0,
+              "pixel_count": 518400,
+              "pixel_identity": "PASS",
+              "png_sha256_equal": true,
+              "rgba_sha256_a": "84df8e37c91e25a9f164d12a80c16ba36a203165d327bfd377b3175dd8962ce2",
+              "rgba_sha256_b": "84df8e37c91e25a9f164d12a80c16ba36a203165d327bfd377b3175dd8962ce2",
+              "width": 960
+            }
+          },
+          "embedded_textures": {
+            "dependencies": [],
+            "materials": 8,
+            "promotion": "BLOCKED",
+            "textures": [
+              {
+                "bytes": 262143,
+                "format": 4,
+                "height": 256,
+                "mipmaps": true,
+                "sha256": "215f1c6c321066fb997972856fe40ed3dbb2a59316bc3e5c11fa22df292f0c6c",
+                "source": "res://asset_paint_baseColor.png",
+                "width": 256
+              },
+              {
+                "bytes": 262143,
+                "format": 4,
+                "height": 256,
+                "mipmaps": true,
+                "sha256": "e8634bd8bb1982a5fa4aab730d594a9560c9dfe2be6fa1eb59b59ae576d456e6",
+                "source": "res://asset_paint_metallicRoughness.png",
+                "width": 256
+              },
+              {
+                "bytes": 262143,
+                "format": 4,
+                "height": 256,
+                "mipmaps": true,
+                "sha256": "6c5349f5f8379e4f59d4bc416891571c37f41e863434fe537973e25d1218f262",
+                "source": "res://asset_paint_normal.png",
+                "width": 256
+              },
+              {
+                "bytes": 262143,
+                "format": 4,
+                "height": 256,
+                "mipmaps": true,
+                "sha256": "63bf3e180a3f5469ecd9bd49a4b789877b4b1f3196b196ac15f6939b7d24c545",
+                "source": "res://asset_rotor_baseColor.png",
+                "width": 256
+              },
+              {
+                "bytes": 262143,
+                "format": 4,
+                "height": 256,
+                "mipmaps": true,
+                "sha256": "450c9ca84c990096f9844140de4cbaec89557c232c30f7f746ac4b30eddf4043",
+                "source": "res://asset_rotor_metallicRoughness.png",
+                "width": 256
+              },
+              {
+                "bytes": 262143,
+                "format": 4,
+                "height": 256,
+                "mipmaps": true,
+                "sha256": "75f0eb471ff5ecdd28c94450a835832540bf37c4ba68269b5473f373f8db43e0",
+                "source": "res://asset_rotor_normal.png",
+                "width": 256
+              },
+              {
+                "bytes": 262143,
+                "format": 4,
+                "height": 256,
+                "mipmaps": true,
+                "sha256": "08d0f62688d02f3680f0605a4ce95c147e24441431f32d4dab3c4e31608ee0f9",
+                "source": "res://asset_caliper_baseColor.png",
+                "width": 256
+              },
+              {
+                "bytes": 262143,
+                "format": 4,
+                "height": 256,
+                "mipmaps": true,
+                "sha256": "49be54e38710aae91b604e5b7ac396d4690d5fbc51b3b9354ad3fb1b7e2c9ca9",
+                "source": "res://asset_caliper_metallicRoughness.png",
+                "width": 256
+              },
+              {
+                "bytes": 262143,
+                "format": 4,
+                "height": 256,
+                "mipmaps": true,
+                "sha256": "67d4bbf93e7d4b1f1da31e6411fb222ebb0c26abc608de91699df3b920e86a10",
+                "source": "res://asset_caliper_normal.png",
+                "width": 256
+              },
+              {
+                "bytes": 262143,
+                "format": 4,
+                "height": 256,
+                "mipmaps": true,
+                "sha256": "0a8893ec288f82c63d2bbd4a02a72e4dec34b0e84de6197ee42cdab776151a6a",
+                "source": "res://asset_metal_baseColor.png",
+                "width": 256
+              },
+              {
+                "bytes": 262143,
+                "format": 4,
+                "height": 256,
+                "mipmaps": true,
+                "sha256": "31a9ac58208eb404997ceaace82068b7978593f6be1d7dc0bb58e026d056b3d2",
+                "source": "res://asset_metal_metallicRoughness.png",
+                "width": 256
+              },
+              {
+                "bytes": 262143,
+                "format": 4,
+                "height": 256,
+                "mipmaps": true,
+                "sha256": "84613280e07e1c56cfed7b1338d5d5f002ef8b351616866f1df92f2f71a6dc20",
+                "source": "res://asset_metal_normal.png",
+                "width": 256
+              },
+              {
+                "bytes": 262143,
+                "format": 4,
+                "height": 256,
+                "mipmaps": true,
+                "sha256": "459eae5e03b3cefe293fe6c15b4c01566a7cad8659182cd6b33a80601e70f6a0",
+                "source": "res://asset_carbon_baseColor.png",
+                "width": 256
+              },
+              {
+                "bytes": 262143,
+                "format": 4,
+                "height": 256,
+                "mipmaps": true,
+                "sha256": "cce6cf4dd1b27a3f2b0efcc580aa108546684f278c1c17d1168b13fe7e426c20",
+                "source": "res://asset_carbon_metallicRoughness.png",
+                "width": 256
+              },
+              {
+                "bytes": 262143,
+                "format": 4,
+                "height": 256,
+                "mipmaps": true,
+                "sha256": "cf8d55db2738e44245e64c54741f5338d32a739a1299ddbc1fc8c318065f9d2b",
+                "source": "res://asset_carbon_normal.png",
+                "width": 256
+              },
+              {
+                "bytes": 262143,
+                "format": 4,
+                "height": 256,
+                "mipmaps": true,
+                "sha256": "5813da72b67596971f0f6e1f29a408bac871c9a1b679729206f1e9311b8a0a5e",
+                "source": "res://asset_accent_baseColor.png",
+                "width": 256
+              },
+              {
+                "bytes": 262143,
+                "format": 4,
+                "height": 256,
+                "mipmaps": true,
+                "sha256": "20042a4e4a24772559788c5f1f1f2364eb6fb29339508416cda6a26970f02f4f",
+                "source": "res://asset_accent_metallicRoughness.png",
+                "width": 256
+              },
+              {
+                "bytes": 262143,
+                "format": 4,
+                "height": 256,
+                "mipmaps": true,
+                "sha256": "67d4bbf93e7d4b1f1da31e6411fb222ebb0c26abc608de91699df3b920e86a10",
+                "source": "res://asset_accent_normal.png",
+                "width": 256
+              },
+              {
+                "bytes": 262143,
+                "format": 4,
+                "height": 256,
+                "mipmaps": true,
+                "sha256": "5763b64e3a932c05684342e9b9e592d656e7f576c6244f9b2b16c8ed44335767",
+                "source": "res://asset_alloy_baseColor.png",
+                "width": 256
+              },
+              {
+                "bytes": 262143,
+                "format": 4,
+                "height": 256,
+                "mipmaps": true,
+                "sha256": "7254f65b01f3aed8c8972df4d31066fdee83d58a734cdc67a2cb3b2f2ddbdd48",
+                "source": "res://asset_alloy_metallicRoughness.png",
+                "width": 256
+              },
+              {
+                "bytes": 262143,
+                "format": 4,
+                "height": 256,
+                "mipmaps": true,
+                "sha256": "dae8eff929b235df34a5f32d252abd965d6d242b44559449c27ee68bde22184f",
+                "source": "res://asset_alloy_normal.png",
+                "width": 256
+              },
+              {
+                "bytes": 262143,
+                "format": 4,
+                "height": 256,
+                "mipmaps": true,
+                "sha256": "a52f9028a262114d173e2eb976f2ad4ab0a51e7f1856d9224863e42cdda84e22",
+                "source": "res://asset_rubber_baseColor.png",
+                "width": 256
+              },
+              {
+                "bytes": 262143,
+                "format": 4,
+                "height": 256,
+                "mipmaps": true,
+                "sha256": "cc2a006130308bec24074024c47258834b9c697244e72c933307f91d50753d26",
+                "source": "res://asset_rubber_metallicRoughness.png",
+                "width": 256
+              },
+              {
+                "bytes": 262143,
+                "format": 4,
+                "height": 256,
+                "mipmaps": true,
+                "sha256": "e223fa47e26481bc55fdce5d8aa153f11f6bb7f8edb5abd2fe1c83fc6f3d0873",
+                "source": "res://asset_rubber_normal.png",
+                "width": 256
+              }
+            ]
+          }
+        },
+        {
+          "level": 1,
+          "source_sha256": "c39481c04aec7e0ecdae242be60247674fc84fa42f6af34fb29eb942c9259f41",
+          "bundle_sha256": "a3fe01fc83a70e071e8d16e2a124824296633802d58f3c170ddee5898ba3d57f",
+          "native": {
+            "base_uv0_degenerate": 0,
+            "lod_index_bytes": 0,
+            "lod_levels": 0,
+            "lod_triangles": 0,
+            "lod_uv0_degenerate": 0,
+            "mesh_buffer_bytes": 278952,
+            "triangles": 6844,
+            "vertices": 8496
+          },
+          "bundle_native": {
+            "base_uv0_degenerate": 0,
+            "lod_index_bytes": 0,
+            "lod_levels": 0,
+            "lod_triangles": 0,
+            "lod_uv0_degenerate": 0,
+            "mesh_buffer_bytes": 278952,
+            "triangles": 6844,
+            "vertices": 8496
+          },
+          "visual": {
+            "bundle_aa": {
+              "changed_pixels": 0,
+              "height": 540,
+              "max_channel_delta": 0,
+              "pixel_count": 518400,
+              "pixel_identity": "PASS",
+              "png_sha256_equal": true,
+              "rgba_sha256_a": "e10f3b09fba2280ef1f1413230fafd9b78d6c6c46633ddd2f22538c2ed9cb6a1",
+              "rgba_sha256_b": "e10f3b09fba2280ef1f1413230fafd9b78d6c6c46633ddd2f22538c2ed9cb6a1",
+              "width": 960
+            },
+            "editor_aa": {
+              "changed_pixels": 0,
+              "height": 540,
+              "max_channel_delta": 0,
+              "pixel_count": 518400,
+              "pixel_identity": "PASS",
+              "png_sha256_equal": true,
+              "rgba_sha256_a": "e10f3b09fba2280ef1f1413230fafd9b78d6c6c46633ddd2f22538c2ed9cb6a1",
+              "rgba_sha256_b": "e10f3b09fba2280ef1f1413230fafd9b78d6c6c46633ddd2f22538c2ed9cb6a1",
+              "width": 960
+            },
+            "editor_bundle_ab": {
+              "changed_pixels": 0,
+              "height": 540,
+              "max_channel_delta": 0,
+              "pixel_count": 518400,
+              "pixel_identity": "PASS",
+              "png_sha256_equal": true,
+              "rgba_sha256_a": "e10f3b09fba2280ef1f1413230fafd9b78d6c6c46633ddd2f22538c2ed9cb6a1",
+              "rgba_sha256_b": "e10f3b09fba2280ef1f1413230fafd9b78d6c6c46633ddd2f22538c2ed9cb6a1",
+              "width": 960
+            },
+            "historical_ab": {
+              "changed_pixels": 0,
+              "height": 540,
+              "max_channel_delta": 0,
+              "pixel_count": 518400,
+              "pixel_identity": "PASS",
+              "png_sha256_equal": true,
+              "rgba_sha256_a": "e10f3b09fba2280ef1f1413230fafd9b78d6c6c46633ddd2f22538c2ed9cb6a1",
+              "rgba_sha256_b": "e10f3b09fba2280ef1f1413230fafd9b78d6c6c46633ddd2f22538c2ed9cb6a1",
+              "width": 960
+            },
+            "historical_bundle_ab": {
+              "changed_pixels": 0,
+              "height": 540,
+              "max_channel_delta": 0,
+              "pixel_count": 518400,
+              "pixel_identity": "PASS",
+              "png_sha256_equal": true,
+              "rgba_sha256_a": "e10f3b09fba2280ef1f1413230fafd9b78d6c6c46633ddd2f22538c2ed9cb6a1",
+              "rgba_sha256_b": "e10f3b09fba2280ef1f1413230fafd9b78d6c6c46633ddd2f22538c2ed9cb6a1",
+              "width": 960
+            }
+          },
+          "embedded_textures": {
+            "dependencies": [],
+            "materials": 8,
+            "promotion": "BLOCKED",
+            "textures": [
+              {
+                "bytes": 262143,
+                "format": 4,
+                "height": 256,
+                "mipmaps": true,
+                "sha256": "215f1c6c321066fb997972856fe40ed3dbb2a59316bc3e5c11fa22df292f0c6c",
+                "source": "res://asset_paint_baseColor.png",
+                "width": 256
+              },
+              {
+                "bytes": 262143,
+                "format": 4,
+                "height": 256,
+                "mipmaps": true,
+                "sha256": "e8634bd8bb1982a5fa4aab730d594a9560c9dfe2be6fa1eb59b59ae576d456e6",
+                "source": "res://asset_paint_metallicRoughness.png",
+                "width": 256
+              },
+              {
+                "bytes": 262143,
+                "format": 4,
+                "height": 256,
+                "mipmaps": true,
+                "sha256": "6c5349f5f8379e4f59d4bc416891571c37f41e863434fe537973e25d1218f262",
+                "source": "res://asset_paint_normal.png",
+                "width": 256
+              },
+              {
+                "bytes": 262143,
+                "format": 4,
+                "height": 256,
+                "mipmaps": true,
+                "sha256": "63bf3e180a3f5469ecd9bd49a4b789877b4b1f3196b196ac15f6939b7d24c545",
+                "source": "res://asset_rotor_baseColor.png",
+                "width": 256
+              },
+              {
+                "bytes": 262143,
+                "format": 4,
+                "height": 256,
+                "mipmaps": true,
+                "sha256": "450c9ca84c990096f9844140de4cbaec89557c232c30f7f746ac4b30eddf4043",
+                "source": "res://asset_rotor_metallicRoughness.png",
+                "width": 256
+              },
+              {
+                "bytes": 262143,
+                "format": 4,
+                "height": 256,
+                "mipmaps": true,
+                "sha256": "75f0eb471ff5ecdd28c94450a835832540bf37c4ba68269b5473f373f8db43e0",
+                "source": "res://asset_rotor_normal.png",
+                "width": 256
+              },
+              {
+                "bytes": 262143,
+                "format": 4,
+                "height": 256,
+                "mipmaps": true,
+                "sha256": "08d0f62688d02f3680f0605a4ce95c147e24441431f32d4dab3c4e31608ee0f9",
+                "source": "res://asset_caliper_baseColor.png",
+                "width": 256
+              },
+              {
+                "bytes": 262143,
+                "format": 4,
+                "height": 256,
+                "mipmaps": true,
+                "sha256": "49be54e38710aae91b604e5b7ac396d4690d5fbc51b3b9354ad3fb1b7e2c9ca9",
+                "source": "res://asset_caliper_metallicRoughness.png",
+                "width": 256
+              },
+              {
+                "bytes": 262143,
+                "format": 4,
+                "height": 256,
+                "mipmaps": true,
+                "sha256": "67d4bbf93e7d4b1f1da31e6411fb222ebb0c26abc608de91699df3b920e86a10",
+                "source": "res://asset_caliper_normal.png",
+                "width": 256
+              },
+              {
+                "bytes": 262143,
+                "format": 4,
+                "height": 256,
+                "mipmaps": true,
+                "sha256": "0a8893ec288f82c63d2bbd4a02a72e4dec34b0e84de6197ee42cdab776151a6a",
+                "source": "res://asset_metal_baseColor.png",
+                "width": 256
+              },
+              {
+                "bytes": 262143,
+                "format": 4,
+                "height": 256,
+                "mipmaps": true,
+                "sha256": "31a9ac58208eb404997ceaace82068b7978593f6be1d7dc0bb58e026d056b3d2",
+                "source": "res://asset_metal_metallicRoughness.png",
+                "width": 256
+              },
+              {
+                "bytes": 262143,
+                "format": 4,
+                "height": 256,
+                "mipmaps": true,
+                "sha256": "84613280e07e1c56cfed7b1338d5d5f002ef8b351616866f1df92f2f71a6dc20",
+                "source": "res://asset_metal_normal.png",
+                "width": 256
+              },
+              {
+                "bytes": 262143,
+                "format": 4,
+                "height": 256,
+                "mipmaps": true,
+                "sha256": "459eae5e03b3cefe293fe6c15b4c01566a7cad8659182cd6b33a80601e70f6a0",
+                "source": "res://asset_carbon_baseColor.png",
+                "width": 256
+              },
+              {
+                "bytes": 262143,
+                "format": 4,
+                "height": 256,
+                "mipmaps": true,
+                "sha256": "cce6cf4dd1b27a3f2b0efcc580aa108546684f278c1c17d1168b13fe7e426c20",
+                "source": "res://asset_carbon_metallicRoughness.png",
+                "width": 256
+              },
+              {
+                "bytes": 262143,
+                "format": 4,
+                "height": 256,
+                "mipmaps": true,
+                "sha256": "cf8d55db2738e44245e64c54741f5338d32a739a1299ddbc1fc8c318065f9d2b",
+                "source": "res://asset_carbon_normal.png",
+                "width": 256
+              },
+              {
+                "bytes": 262143,
+                "format": 4,
+                "height": 256,
+                "mipmaps": true,
+                "sha256": "5813da72b67596971f0f6e1f29a408bac871c9a1b679729206f1e9311b8a0a5e",
+                "source": "res://asset_accent_baseColor.png",
+                "width": 256
+              },
+              {
+                "bytes": 262143,
+                "format": 4,
+                "height": 256,
+                "mipmaps": true,
+                "sha256": "20042a4e4a24772559788c5f1f1f2364eb6fb29339508416cda6a26970f02f4f",
+                "source": "res://asset_accent_metallicRoughness.png",
+                "width": 256
+              },
+              {
+                "bytes": 262143,
+                "format": 4,
+                "height": 256,
+                "mipmaps": true,
+                "sha256": "67d4bbf93e7d4b1f1da31e6411fb222ebb0c26abc608de91699df3b920e86a10",
+                "source": "res://asset_accent_normal.png",
+                "width": 256
+              },
+              {
+                "bytes": 262143,
+                "format": 4,
+                "height": 256,
+                "mipmaps": true,
+                "sha256": "5763b64e3a932c05684342e9b9e592d656e7f576c6244f9b2b16c8ed44335767",
+                "source": "res://asset_alloy_baseColor.png",
+                "width": 256
+              },
+              {
+                "bytes": 262143,
+                "format": 4,
+                "height": 256,
+                "mipmaps": true,
+                "sha256": "7254f65b01f3aed8c8972df4d31066fdee83d58a734cdc67a2cb3b2f2ddbdd48",
+                "source": "res://asset_alloy_metallicRoughness.png",
+                "width": 256
+              },
+              {
+                "bytes": 262143,
+                "format": 4,
+                "height": 256,
+                "mipmaps": true,
+                "sha256": "dae8eff929b235df34a5f32d252abd965d6d242b44559449c27ee68bde22184f",
+                "source": "res://asset_alloy_normal.png",
+                "width": 256
+              },
+              {
+                "bytes": 262143,
+                "format": 4,
+                "height": 256,
+                "mipmaps": true,
+                "sha256": "a52f9028a262114d173e2eb976f2ad4ab0a51e7f1856d9224863e42cdda84e22",
+                "source": "res://asset_rubber_baseColor.png",
+                "width": 256
+              },
+              {
+                "bytes": 262143,
+                "format": 4,
+                "height": 256,
+                "mipmaps": true,
+                "sha256": "cc2a006130308bec24074024c47258834b9c697244e72c933307f91d50753d26",
+                "source": "res://asset_rubber_metallicRoughness.png",
+                "width": 256
+              },
+              {
+                "bytes": 262143,
+                "format": 4,
+                "height": 256,
+                "mipmaps": true,
+                "sha256": "e223fa47e26481bc55fdce5d8aa153f11f6bb7f8edb5abd2fe1c83fc6f3d0873",
+                "source": "res://asset_rubber_normal.png",
+                "width": 256
+              }
+            ]
+          }
+        },
+        {
+          "level": 2,
+          "source_sha256": "985b0ab32de2908bde195be110b33271e78ae406c7e624afcdf6c530f31d3146",
+          "bundle_sha256": "7543e1528d2ef40ea6a67746fa2a47fd1612141d6cab452d07bdbb919ea9aba8",
+          "native": {
+            "base_uv0_degenerate": 0,
+            "lod_index_bytes": 0,
+            "lod_levels": 0,
+            "lod_triangles": 0,
+            "lod_uv0_degenerate": 0,
+            "mesh_buffer_bytes": 186792,
+            "triangles": 4252,
+            "vertices": 5760
+          },
+          "bundle_native": {
+            "base_uv0_degenerate": 0,
+            "lod_index_bytes": 0,
+            "lod_levels": 0,
+            "lod_triangles": 0,
+            "lod_uv0_degenerate": 0,
+            "mesh_buffer_bytes": 186792,
+            "triangles": 4252,
+            "vertices": 5760
+          },
+          "visual": {
+            "bundle_aa": {
+              "changed_pixels": 0,
+              "height": 540,
+              "max_channel_delta": 0,
+              "pixel_count": 518400,
+              "pixel_identity": "PASS",
+              "png_sha256_equal": true,
+              "rgba_sha256_a": "d726e149a4fb525f15c523f84a0e35e022c4b55146a43386f975a5485e132ce5",
+              "rgba_sha256_b": "d726e149a4fb525f15c523f84a0e35e022c4b55146a43386f975a5485e132ce5",
+              "width": 960
+            },
+            "editor_aa": {
+              "changed_pixels": 0,
+              "height": 540,
+              "max_channel_delta": 0,
+              "pixel_count": 518400,
+              "pixel_identity": "PASS",
+              "png_sha256_equal": true,
+              "rgba_sha256_a": "d726e149a4fb525f15c523f84a0e35e022c4b55146a43386f975a5485e132ce5",
+              "rgba_sha256_b": "d726e149a4fb525f15c523f84a0e35e022c4b55146a43386f975a5485e132ce5",
+              "width": 960
+            },
+            "editor_bundle_ab": {
+              "changed_pixels": 0,
+              "height": 540,
+              "max_channel_delta": 0,
+              "pixel_count": 518400,
+              "pixel_identity": "PASS",
+              "png_sha256_equal": true,
+              "rgba_sha256_a": "d726e149a4fb525f15c523f84a0e35e022c4b55146a43386f975a5485e132ce5",
+              "rgba_sha256_b": "d726e149a4fb525f15c523f84a0e35e022c4b55146a43386f975a5485e132ce5",
+              "width": 960
+            },
+            "historical_ab": {
+              "changed_pixels": 0,
+              "height": 540,
+              "max_channel_delta": 0,
+              "pixel_count": 518400,
+              "pixel_identity": "PASS",
+              "png_sha256_equal": true,
+              "rgba_sha256_a": "d726e149a4fb525f15c523f84a0e35e022c4b55146a43386f975a5485e132ce5",
+              "rgba_sha256_b": "d726e149a4fb525f15c523f84a0e35e022c4b55146a43386f975a5485e132ce5",
+              "width": 960
+            },
+            "historical_bundle_ab": {
+              "changed_pixels": 0,
+              "height": 540,
+              "max_channel_delta": 0,
+              "pixel_count": 518400,
+              "pixel_identity": "PASS",
+              "png_sha256_equal": true,
+              "rgba_sha256_a": "d726e149a4fb525f15c523f84a0e35e022c4b55146a43386f975a5485e132ce5",
+              "rgba_sha256_b": "d726e149a4fb525f15c523f84a0e35e022c4b55146a43386f975a5485e132ce5",
+              "width": 960
+            }
+          },
+          "embedded_textures": {
+            "dependencies": [],
+            "materials": 8,
+            "promotion": "BLOCKED",
+            "textures": [
+              {
+                "bytes": 262143,
+                "format": 4,
+                "height": 256,
+                "mipmaps": true,
+                "sha256": "215f1c6c321066fb997972856fe40ed3dbb2a59316bc3e5c11fa22df292f0c6c",
+                "source": "res://asset_paint_baseColor.png",
+                "width": 256
+              },
+              {
+                "bytes": 262143,
+                "format": 4,
+                "height": 256,
+                "mipmaps": true,
+                "sha256": "e8634bd8bb1982a5fa4aab730d594a9560c9dfe2be6fa1eb59b59ae576d456e6",
+                "source": "res://asset_paint_metallicRoughness.png",
+                "width": 256
+              },
+              {
+                "bytes": 262143,
+                "format": 4,
+                "height": 256,
+                "mipmaps": true,
+                "sha256": "6c5349f5f8379e4f59d4bc416891571c37f41e863434fe537973e25d1218f262",
+                "source": "res://asset_paint_normal.png",
+                "width": 256
+              },
+              {
+                "bytes": 262143,
+                "format": 4,
+                "height": 256,
+                "mipmaps": true,
+                "sha256": "63bf3e180a3f5469ecd9bd49a4b789877b4b1f3196b196ac15f6939b7d24c545",
+                "source": "res://asset_rotor_baseColor.png",
+                "width": 256
+              },
+              {
+                "bytes": 262143,
+                "format": 4,
+                "height": 256,
+                "mipmaps": true,
+                "sha256": "450c9ca84c990096f9844140de4cbaec89557c232c30f7f746ac4b30eddf4043",
+                "source": "res://asset_rotor_metallicRoughness.png",
+                "width": 256
+              },
+              {
+                "bytes": 262143,
+                "format": 4,
+                "height": 256,
+                "mipmaps": true,
+                "sha256": "75f0eb471ff5ecdd28c94450a835832540bf37c4ba68269b5473f373f8db43e0",
+                "source": "res://asset_rotor_normal.png",
+                "width": 256
+              },
+              {
+                "bytes": 262143,
+                "format": 4,
+                "height": 256,
+                "mipmaps": true,
+                "sha256": "08d0f62688d02f3680f0605a4ce95c147e24441431f32d4dab3c4e31608ee0f9",
+                "source": "res://asset_caliper_baseColor.png",
+                "width": 256
+              },
+              {
+                "bytes": 262143,
+                "format": 4,
+                "height": 256,
+                "mipmaps": true,
+                "sha256": "49be54e38710aae91b604e5b7ac396d4690d5fbc51b3b9354ad3fb1b7e2c9ca9",
+                "source": "res://asset_caliper_metallicRoughness.png",
+                "width": 256
+              },
+              {
+                "bytes": 262143,
+                "format": 4,
+                "height": 256,
+                "mipmaps": true,
+                "sha256": "67d4bbf93e7d4b1f1da31e6411fb222ebb0c26abc608de91699df3b920e86a10",
+                "source": "res://asset_caliper_normal.png",
+                "width": 256
+              },
+              {
+                "bytes": 262143,
+                "format": 4,
+                "height": 256,
+                "mipmaps": true,
+                "sha256": "0a8893ec288f82c63d2bbd4a02a72e4dec34b0e84de6197ee42cdab776151a6a",
+                "source": "res://asset_metal_baseColor.png",
+                "width": 256
+              },
+              {
+                "bytes": 262143,
+                "format": 4,
+                "height": 256,
+                "mipmaps": true,
+                "sha256": "31a9ac58208eb404997ceaace82068b7978593f6be1d7dc0bb58e026d056b3d2",
+                "source": "res://asset_metal_metallicRoughness.png",
+                "width": 256
+              },
+              {
+                "bytes": 262143,
+                "format": 4,
+                "height": 256,
+                "mipmaps": true,
+                "sha256": "84613280e07e1c56cfed7b1338d5d5f002ef8b351616866f1df92f2f71a6dc20",
+                "source": "res://asset_metal_normal.png",
+                "width": 256
+              },
+              {
+                "bytes": 262143,
+                "format": 4,
+                "height": 256,
+                "mipmaps": true,
+                "sha256": "459eae5e03b3cefe293fe6c15b4c01566a7cad8659182cd6b33a80601e70f6a0",
+                "source": "res://asset_carbon_baseColor.png",
+                "width": 256
+              },
+              {
+                "bytes": 262143,
+                "format": 4,
+                "height": 256,
+                "mipmaps": true,
+                "sha256": "cce6cf4dd1b27a3f2b0efcc580aa108546684f278c1c17d1168b13fe7e426c20",
+                "source": "res://asset_carbon_metallicRoughness.png",
+                "width": 256
+              },
+              {
+                "bytes": 262143,
+                "format": 4,
+                "height": 256,
+                "mipmaps": true,
+                "sha256": "cf8d55db2738e44245e64c54741f5338d32a739a1299ddbc1fc8c318065f9d2b",
+                "source": "res://asset_carbon_normal.png",
+                "width": 256
+              },
+              {
+                "bytes": 262143,
+                "format": 4,
+                "height": 256,
+                "mipmaps": true,
+                "sha256": "5813da72b67596971f0f6e1f29a408bac871c9a1b679729206f1e9311b8a0a5e",
+                "source": "res://asset_accent_baseColor.png",
+                "width": 256
+              },
+              {
+                "bytes": 262143,
+                "format": 4,
+                "height": 256,
+                "mipmaps": true,
+                "sha256": "20042a4e4a24772559788c5f1f1f2364eb6fb29339508416cda6a26970f02f4f",
+                "source": "res://asset_accent_metallicRoughness.png",
+                "width": 256
+              },
+              {
+                "bytes": 262143,
+                "format": 4,
+                "height": 256,
+                "mipmaps": true,
+                "sha256": "67d4bbf93e7d4b1f1da31e6411fb222ebb0c26abc608de91699df3b920e86a10",
+                "source": "res://asset_accent_normal.png",
+                "width": 256
+              },
+              {
+                "bytes": 262143,
+                "format": 4,
+                "height": 256,
+                "mipmaps": true,
+                "sha256": "5763b64e3a932c05684342e9b9e592d656e7f576c6244f9b2b16c8ed44335767",
+                "source": "res://asset_alloy_baseColor.png",
+                "width": 256
+              },
+              {
+                "bytes": 262143,
+                "format": 4,
+                "height": 256,
+                "mipmaps": true,
+                "sha256": "7254f65b01f3aed8c8972df4d31066fdee83d58a734cdc67a2cb3b2f2ddbdd48",
+                "source": "res://asset_alloy_metallicRoughness.png",
+                "width": 256
+              },
+              {
+                "bytes": 262143,
+                "format": 4,
+                "height": 256,
+                "mipmaps": true,
+                "sha256": "dae8eff929b235df34a5f32d252abd965d6d242b44559449c27ee68bde22184f",
+                "source": "res://asset_alloy_normal.png",
+                "width": 256
+              },
+              {
+                "bytes": 262143,
+                "format": 4,
+                "height": 256,
+                "mipmaps": true,
+                "sha256": "a52f9028a262114d173e2eb976f2ad4ab0a51e7f1856d9224863e42cdda84e22",
+                "source": "res://asset_rubber_baseColor.png",
+                "width": 256
+              },
+              {
+                "bytes": 262143,
+                "format": 4,
+                "height": 256,
+                "mipmaps": true,
+                "sha256": "cc2a006130308bec24074024c47258834b9c697244e72c933307f91d50753d26",
+                "source": "res://asset_rubber_metallicRoughness.png",
+                "width": 256
+              },
+              {
+                "bytes": 262143,
+                "format": 4,
+                "height": 256,
+                "mipmaps": true,
+                "sha256": "e223fa47e26481bc55fdce5d8aa153f11f6bb7f8edb5abd2fe1c83fc6f3d0873",
+                "source": "res://asset_rubber_normal.png",
+                "width": 256
+              }
+            ]
+          }
+        }
+      ],
+      "switch": {
+        "distances_m": [
+          0,
+          26,
+          29,
+          72,
+          74,
+          68,
+          66,
+          23,
+          21,
+          100,
+          0
+        ],
+        "levels": [
+          0,
+          0,
+          1,
+          1,
+          2,
+          2,
+          1,
+          1,
+          0,
+          2,
+          0
+        ],
+        "status": "PASS",
+        "visible_roots": 1
+      },
+      "status": "PASS"
+    },
+    "gt": {
+      "job_id": 142973190406,
+      "levels": [
+        {
+          "level": 0,
+          "source_sha256": "08eaeba470c1c8b3da5671462ec1850c5557865e224cc85ccc4eb0acd53627fc",
+          "bundle_sha256": "16b219b6637ddb21ee260f110afaf5d88f501370466407d222d4a3be8e4c6544",
+          "native": {
+            "base_uv0_degenerate": 0,
+            "lod_index_bytes": 0,
+            "lod_levels": 0,
+            "lod_triangles": 0,
+            "lod_uv0_degenerate": 0,
+            "mesh_buffer_bytes": 507400,
+            "triangles": 15080,
+            "vertices": 14890
+          },
+          "bundle_native": {
+            "base_uv0_degenerate": 0,
+            "lod_index_bytes": 0,
+            "lod_levels": 0,
+            "lod_triangles": 0,
+            "lod_uv0_degenerate": 0,
+            "mesh_buffer_bytes": 507400,
+            "triangles": 15080,
+            "vertices": 14890
+          },
+          "visual": {
+            "bundle_aa": {
+              "changed_pixels": 0,
+              "height": 540,
+              "max_channel_delta": 0,
+              "pixel_count": 518400,
+              "pixel_identity": "PASS",
+              "png_sha256_equal": true,
+              "rgba_sha256_a": "a620107fef6be7043fe81563c68fff395da7f158e7d663d1ca920b4fdc9de4bc",
+              "rgba_sha256_b": "a620107fef6be7043fe81563c68fff395da7f158e7d663d1ca920b4fdc9de4bc",
+              "width": 960
+            },
+            "editor_aa": {
+              "changed_pixels": 0,
+              "height": 540,
+              "max_channel_delta": 0,
+              "pixel_count": 518400,
+              "pixel_identity": "PASS",
+              "png_sha256_equal": true,
+              "rgba_sha256_a": "a620107fef6be7043fe81563c68fff395da7f158e7d663d1ca920b4fdc9de4bc",
+              "rgba_sha256_b": "a620107fef6be7043fe81563c68fff395da7f158e7d663d1ca920b4fdc9de4bc",
+              "width": 960
+            },
+            "editor_bundle_ab": {
+              "changed_pixels": 0,
+              "height": 540,
+              "max_channel_delta": 0,
+              "pixel_count": 518400,
+              "pixel_identity": "PASS",
+              "png_sha256_equal": true,
+              "rgba_sha256_a": "a620107fef6be7043fe81563c68fff395da7f158e7d663d1ca920b4fdc9de4bc",
+              "rgba_sha256_b": "a620107fef6be7043fe81563c68fff395da7f158e7d663d1ca920b4fdc9de4bc",
+              "width": 960
+            },
+            "historical_ab": {
+              "changed_pixels": 0,
+              "height": 540,
+              "max_channel_delta": 0,
+              "pixel_count": 518400,
+              "pixel_identity": "PASS",
+              "png_sha256_equal": true,
+              "rgba_sha256_a": "a620107fef6be7043fe81563c68fff395da7f158e7d663d1ca920b4fdc9de4bc",
+              "rgba_sha256_b": "a620107fef6be7043fe81563c68fff395da7f158e7d663d1ca920b4fdc9de4bc",
+              "width": 960
+            },
+            "historical_bundle_ab": {
+              "changed_pixels": 0,
+              "height": 540,
+              "max_channel_delta": 0,
+              "pixel_count": 518400,
+              "pixel_identity": "PASS",
+              "png_sha256_equal": true,
+              "rgba_sha256_a": "a620107fef6be7043fe81563c68fff395da7f158e7d663d1ca920b4fdc9de4bc",
+              "rgba_sha256_b": "a620107fef6be7043fe81563c68fff395da7f158e7d663d1ca920b4fdc9de4bc",
+              "width": 960
+            }
+          },
+          "embedded_textures": {
+            "dependencies": [],
+            "materials": 10,
+            "promotion": "BLOCKED",
+            "textures": [
+              {
+                "bytes": 1048575,
+                "format": 4,
+                "height": 512,
+                "mipmaps": true,
+                "sha256": "0a5215e8f3c08cbeb7de50bcd67e4f9261e9436c9b679eae3d3c01f850d64817",
+                "source": "res://asset_paint_baseColor.png",
+                "width": 512
+              },
+              {
+                "bytes": 1048575,
+                "format": 4,
+                "height": 512,
+                "mipmaps": true,
+                "sha256": "2893e0ab39958c0752cac57d59134576e961690747a2c5387ba0570f9c45d36d",
+                "source": "res://asset_paint_metallicRoughness.png",
+                "width": 512
+              },
+              {
+                "bytes": 1048575,
+                "format": 4,
+                "height": 512,
+                "mipmaps": true,
+                "sha256": "e0ea6006424dabf133ecfc9094b32f5c16a83a67bae8c116bba8787068bee35b",
+                "source": "res://asset_paint_normal.png",
+                "width": 512
+              },
+              {
+                "bytes": 1048575,
+                "format": 4,
+                "height": 512,
+                "mipmaps": true,
+                "sha256": "9f998dc630bba7aa23b6e75159670295f66e539adc19c21d45944406914da9eb",
+                "source": "res://asset_rotor_baseColor.png",
+                "width": 512
+              },
+              {
+                "bytes": 1048575,
+                "format": 4,
+                "height": 512,
+                "mipmaps": true,
+                "sha256": "3dd589b7aac59ff50ad2f04f1b258817b5d978431b121ce0d4c34821b96d3147",
+                "source": "res://asset_rotor_metallicRoughness.png",
+                "width": 512
+              },
+              {
+                "bytes": 1048575,
+                "format": 4,
+                "height": 512,
+                "mipmaps": true,
+                "sha256": "96ca7acf0e3a2564b063b8ea12a426d593d682298539af0ebf4fcb9d1caf5302",
+                "source": "res://asset_rotor_normal.png",
+                "width": 512
+              },
+              {
+                "bytes": 1048575,
+                "format": 4,
+                "height": 512,
+                "mipmaps": true,
+                "sha256": "deba2f01b76bdd35b8cc81b168fafe7fcb6544bde4a155ab2e6cd4b73d2d5dda",
+                "source": "res://asset_caliper_baseColor.png",
+                "width": 512
+              },
+              {
+                "bytes": 1048575,
+                "format": 4,
+                "height": 512,
+                "mipmaps": true,
+                "sha256": "2f8d05aca89e3b883561ee27e70160d5d6361469c50e71276c8c8d5f82f06c5f",
+                "source": "res://asset_caliper_metallicRoughness.png",
+                "width": 512
+              },
+              {
+                "bytes": 1048575,
+                "format": 4,
+                "height": 512,
+                "mipmaps": true,
+                "sha256": "1cc46349c4550f0ab85e889215a12bf6365d3c38f1f49f592656ce1d7126600a",
+                "source": "res://asset_caliper_normal.png",
+                "width": 512
+              },
+              {
+                "bytes": 1048575,
+                "format": 4,
+                "height": 512,
+                "mipmaps": true,
+                "sha256": "7d7f5c4b56523e373ad9a5b2195b57d265166507ae354becbfb6e137e422973e",
+                "source": "res://asset_glass_baseColor.png",
+                "width": 512
+              },
+              {
+                "bytes": 1048575,
+                "format": 4,
+                "height": 512,
+                "mipmaps": true,
+                "sha256": "94f4be35323e2b99665c547f300e8bf674ef9d0abd432bd589c366b8c752e0ae",
+                "source": "res://asset_glass_metallicRoughness.png",
+                "width": 512
+              },
+              {
+                "bytes": 1048575,
+                "format": 4,
+                "height": 512,
+                "mipmaps": true,
+                "sha256": "87a129603092ce61ca9e94157d5444e559ce1364209bdcf4adcce08606cb9b5d",
+                "source": "res://asset_glass_normal.png",
+                "width": 512
+              },
+              {
+                "bytes": 1048575,
+                "format": 4,
+                "height": 512,
+                "mipmaps": true,
+                "sha256": "980b44649991cd49f146fe9f21da61322861d45c40a7aeecb5fd21a562da9047",
+                "source": "res://asset_metal_baseColor.png",
+                "width": 512
+              },
+              {
+                "bytes": 1048575,
+                "format": 4,
+                "height": 512,
+                "mipmaps": true,
+                "sha256": "1bf4f1611c5c5b9c0244fbc8cdadfbafc2777e38da987d3c13b734fa327e9975",
+                "source": "res://asset_metal_metallicRoughness.png",
+                "width": 512
+              },
+              {
+                "bytes": 1048575,
+                "format": 4,
+                "height": 512,
+                "mipmaps": true,
+                "sha256": "8847beb019e41f0134bb0feb5b843e87c9302828e6fea5d3d55bea689d714e1b",
+                "source": "res://asset_metal_normal.png",
+                "width": 512
+              },
+              {
+                "bytes": 1048575,
+                "format": 4,
+                "height": 512,
+                "mipmaps": true,
+                "sha256": "fafd9c171419f628172b36d266f2bcdc77f1a4bd09a793dde5399ca6a572f533",
+                "source": "res://asset_carbon_baseColor.png",
+                "width": 512
+              },
+              {
+                "bytes": 1048575,
+                "format": 4,
+                "height": 512,
+                "mipmaps": true,
+                "sha256": "2f89b3f6a79bbc57b8ac9102b9457e312841742ca82cc94720ea0c0d7eb7cdeb",
+                "source": "res://asset_carbon_metallicRoughness.png",
+                "width": 512
+              },
+              {
+                "bytes": 1048575,
+                "format": 4,
+                "height": 512,
+                "mipmaps": true,
+                "sha256": "6b7460556916da793dc9e40ff0a4f2bb016e5f05c71e18ca4c6ddf11f785c001",
+                "source": "res://asset_carbon_normal.png",
+                "width": 512
+              },
+              {
+                "bytes": 1048575,
+                "format": 4,
+                "height": 512,
+                "mipmaps": true,
+                "sha256": "fcdaf3ba8df57d62cd16d580d9de1ef87348e3a60902ad76eb69fe23fa790699",
+                "source": "res://asset_light_baseColor.png",
+                "width": 512
+              },
+              {
+                "bytes": 1048575,
+                "format": 4,
+                "height": 512,
+                "mipmaps": true,
+                "sha256": "7078f50c625bf0de1abc75438abc87d34fea8880bef61e09ff133329ec6fc319",
+                "source": "res://asset_light_metallicRoughness.png",
+                "width": 512
+              },
+              {
+                "bytes": 1048575,
+                "format": 4,
+                "height": 512,
+                "mipmaps": true,
+                "sha256": "87a129603092ce61ca9e94157d5444e559ce1364209bdcf4adcce08606cb9b5d",
+                "source": "res://asset_light_normal.png",
+                "width": 512
+              },
+              {
+                "bytes": 1048575,
+                "format": 4,
+                "height": 512,
+                "mipmaps": true,
+                "sha256": "c3276f625cfd8b937f1197f6857dca5549d81b97f83e3358e9c08b61aeb84109",
+                "source": "res://asset_alloy_baseColor.png",
+                "width": 512
+              },
+              {
+                "bytes": 1048575,
+                "format": 4,
+                "height": 512,
+                "mipmaps": true,
+                "sha256": "62310a669e83d91bb184f6b23b50866ee32370af5da5932b9c1c6a5a0fcf0730",
+                "source": "res://asset_alloy_metallicRoughness.png",
+                "width": 512
+              },
+              {
+                "bytes": 1048575,
+                "format": 4,
+                "height": 512,
+                "mipmaps": true,
+                "sha256": "8152599f579d203d3f49ae069f73c4eb097a6d1d6ea11a6a67f04c8e141c76b8",
+                "source": "res://asset_alloy_normal.png",
+                "width": 512
+              },
+              {
+                "bytes": 1048575,
+                "format": 4,
+                "height": 512,
+                "mipmaps": true,
+                "sha256": "f86f819e7ab3a8028c41d76693f5ea9183675e051a9e7c5a60dea3e5a1ee5bea",
+                "source": "res://asset_tail_baseColor.png",
+                "width": 512
+              },
+              {
+                "bytes": 1048575,
+                "format": 4,
+                "height": 512,
+                "mipmaps": true,
+                "sha256": "9a846bdfef6fd352872dcaeac1277bc2a3cb045cf244ed07eeed9e7c20e784bd",
+                "source": "res://asset_tail_metallicRoughness.png",
+                "width": 512
+              },
+              {
+                "bytes": 1048575,
+                "format": 4,
+                "height": 512,
+                "mipmaps": true,
+                "sha256": "87a129603092ce61ca9e94157d5444e559ce1364209bdcf4adcce08606cb9b5d",
+                "source": "res://asset_tail_normal.png",
+                "width": 512
+              },
+              {
+                "bytes": 1048575,
+                "format": 4,
+                "height": 512,
+                "mipmaps": true,
+                "sha256": "b97fb0e3b1920a9418b7d1911826d9ee598582c67807605f49def607c7ff7a41",
+                "source": "res://asset_rubber_baseColor.png",
+                "width": 512
+              },
+              {
+                "bytes": 1048575,
+                "format": 4,
+                "height": 512,
+                "mipmaps": true,
+                "sha256": "4344d9f35e5cd48ee072746decca0087dc33bca5c0d10fc4444a46d77de9f447",
+                "source": "res://asset_rubber_metallicRoughness.png",
+                "width": 512
+              },
+              {
+                "bytes": 1048575,
+                "format": 4,
+                "height": 512,
+                "mipmaps": true,
+                "sha256": "237f40b133819c0130072ccdf349da7df591162eefd696247a0019558f74067f",
+                "source": "res://asset_rubber_normal.png",
+                "width": 512
+              }
+            ]
+          }
+        },
+        {
+          "level": 1,
+          "source_sha256": "d108a361b3c71f343ca3d2812dd33096faa929ed2c085cc547d788aa15adc548",
+          "bundle_sha256": "76da33d6a74ba077ebc9e2c2996442b5f88691f7df3333238f89739b7632db00",
+          "native": {
+            "base_uv0_degenerate": 0,
+            "lod_index_bytes": 0,
+            "lod_levels": 0,
+            "lod_triangles": 0,
+            "lod_uv0_degenerate": 0,
+            "mesh_buffer_bytes": 280344,
+            "triangles": 8168,
+            "vertices": 8262
+          },
+          "bundle_native": {
+            "base_uv0_degenerate": 0,
+            "lod_index_bytes": 0,
+            "lod_levels": 0,
+            "lod_triangles": 0,
+            "lod_uv0_degenerate": 0,
+            "mesh_buffer_bytes": 280344,
+            "triangles": 8168,
+            "vertices": 8262
+          },
+          "visual": {
+            "bundle_aa": {
+              "changed_pixels": 0,
+              "height": 540,
+              "max_channel_delta": 0,
+              "pixel_count": 518400,
+              "pixel_identity": "PASS",
+              "png_sha256_equal": true,
+              "rgba_sha256_a": "c83463e3341accc3108a82da049fd33ddf642f00b31952b4489b0808fbc778f7",
+              "rgba_sha256_b": "c83463e3341accc3108a82da049fd33ddf642f00b31952b4489b0808fbc778f7",
+              "width": 960
+            },
+            "editor_aa": {
+              "changed_pixels": 0,
+              "height": 540,
+              "max_channel_delta": 0,
+              "pixel_count": 518400,
+              "pixel_identity": "PASS",
+              "png_sha256_equal": true,
+              "rgba_sha256_a": "c83463e3341accc3108a82da049fd33ddf642f00b31952b4489b0808fbc778f7",
+              "rgba_sha256_b": "c83463e3341accc3108a82da049fd33ddf642f00b31952b4489b0808fbc778f7",
+              "width": 960
+            },
+            "editor_bundle_ab": {
+              "changed_pixels": 0,
+              "height": 540,
+              "max_channel_delta": 0,
+              "pixel_count": 518400,
+              "pixel_identity": "PASS",
+              "png_sha256_equal": true,
+              "rgba_sha256_a": "c83463e3341accc3108a82da049fd33ddf642f00b31952b4489b0808fbc778f7",
+              "rgba_sha256_b": "c83463e3341accc3108a82da049fd33ddf642f00b31952b4489b0808fbc778f7",
+              "width": 960
+            },
+            "historical_ab": {
+              "changed_pixels": 0,
+              "height": 540,
+              "max_channel_delta": 0,
+              "pixel_count": 518400,
+              "pixel_identity": "PASS",
+              "png_sha256_equal": true,
+              "rgba_sha256_a": "c83463e3341accc3108a82da049fd33ddf642f00b31952b4489b0808fbc778f7",
+              "rgba_sha256_b": "c83463e3341accc3108a82da049fd33ddf642f00b31952b4489b0808fbc778f7",
+              "width": 960
+            },
+            "historical_bundle_ab": {
+              "changed_pixels": 0,
+              "height": 540,
+              "max_channel_delta": 0,
+              "pixel_count": 518400,
+              "pixel_identity": "PASS",
+              "png_sha256_equal": true,
+              "rgba_sha256_a": "c83463e3341accc3108a82da049fd33ddf642f00b31952b4489b0808fbc778f7",
+              "rgba_sha256_b": "c83463e3341accc3108a82da049fd33ddf642f00b31952b4489b0808fbc778f7",
+              "width": 960
+            }
+          },
+          "embedded_textures": {
+            "dependencies": [],
+            "materials": 10,
+            "promotion": "BLOCKED",
+            "textures": [
+              {
+                "bytes": 1048575,
+                "format": 4,
+                "height": 512,
+                "mipmaps": true,
+                "sha256": "0a5215e8f3c08cbeb7de50bcd67e4f9261e9436c9b679eae3d3c01f850d64817",
+                "source": "res://asset_paint_baseColor.png",
+                "width": 512
+              },
+              {
+                "bytes": 1048575,
+                "format": 4,
+                "height": 512,
+                "mipmaps": true,
+                "sha256": "2893e0ab39958c0752cac57d59134576e961690747a2c5387ba0570f9c45d36d",
+                "source": "res://asset_paint_metallicRoughness.png",
+                "width": 512
+              },
+              {
+                "bytes": 1048575,
+                "format": 4,
+                "height": 512,
+                "mipmaps": true,
+                "sha256": "e0ea6006424dabf133ecfc9094b32f5c16a83a67bae8c116bba8787068bee35b",
+                "source": "res://asset_paint_normal.png",
+                "width": 512
+              },
+              {
+                "bytes": 1048575,
+                "format": 4,
+                "height": 512,
+                "mipmaps": true,
+                "sha256": "9f998dc630bba7aa23b6e75159670295f66e539adc19c21d45944406914da9eb",
+                "source": "res://asset_rotor_baseColor.png",
+                "width": 512
+              },
+              {
+                "bytes": 1048575,
+                "format": 4,
+                "height": 512,
+                "mipmaps": true,
+                "sha256": "3dd589b7aac59ff50ad2f04f1b258817b5d978431b121ce0d4c34821b96d3147",
+                "source": "res://asset_rotor_metallicRoughness.png",
+                "width": 512
+              },
+              {
+                "bytes": 1048575,
+                "format": 4,
+                "height": 512,
+                "mipmaps": true,
+                "sha256": "96ca7acf0e3a2564b063b8ea12a426d593d682298539af0ebf4fcb9d1caf5302",
+                "source": "res://asset_rotor_normal.png",
+                "width": 512
+              },
+              {
+                "bytes": 1048575,
+                "format": 4,
+                "height": 512,
+                "mipmaps": true,
+                "sha256": "deba2f01b76bdd35b8cc81b168fafe7fcb6544bde4a155ab2e6cd4b73d2d5dda",
+                "source": "res://asset_caliper_baseColor.png",
+                "width": 512
+              },
+              {
+                "bytes": 1048575,
+                "format": 4,
+                "height": 512,
+                "mipmaps": true,
+                "sha256": "2f8d05aca89e3b883561ee27e70160d5d6361469c50e71276c8c8d5f82f06c5f",
+                "source": "res://asset_caliper_metallicRoughness.png",
+                "width": 512
+              },
+              {
+                "bytes": 1048575,
+                "format": 4,
+                "height": 512,
+                "mipmaps": true,
+                "sha256": "1cc46349c4550f0ab85e889215a12bf6365d3c38f1f49f592656ce1d7126600a",
+                "source": "res://asset_caliper_normal.png",
+                "width": 512
+              },
+              {
+                "bytes": 1048575,
+                "format": 4,
+                "height": 512,
+                "mipmaps": true,
+                "sha256": "7d7f5c4b56523e373ad9a5b2195b57d265166507ae354becbfb6e137e422973e",
+                "source": "res://asset_glass_baseColor.png",
+                "width": 512
+              },
+              {
+                "bytes": 1048575,
+                "format": 4,
+                "height": 512,
+                "mipmaps": true,
+                "sha256": "94f4be35323e2b99665c547f300e8bf674ef9d0abd432bd589c366b8c752e0ae",
+                "source": "res://asset_glass_metallicRoughness.png",
+                "width": 512
+              },
+              {
+                "bytes": 1048575,
+                "format": 4,
+                "height": 512,
+                "mipmaps": true,
+                "sha256": "87a129603092ce61ca9e94157d5444e559ce1364209bdcf4adcce08606cb9b5d",
+                "source": "res://asset_glass_normal.png",
+                "width": 512
+              },
+              {
+                "bytes": 1048575,
+                "format": 4,
+                "height": 512,
+                "mipmaps": true,
+                "sha256": "980b44649991cd49f146fe9f21da61322861d45c40a7aeecb5fd21a562da9047",
+                "source": "res://asset_metal_baseColor.png",
+                "width": 512
+              },
+              {
+                "bytes": 1048575,
+                "format": 4,
+                "height": 512,
+                "mipmaps": true,
+                "sha256": "1bf4f1611c5c5b9c0244fbc8cdadfbafc2777e38da987d3c13b734fa327e9975",
+                "source": "res://asset_metal_metallicRoughness.png",
+                "width": 512
+              },
+              {
+                "bytes": 1048575,
+                "format": 4,
+                "height": 512,
+                "mipmaps": true,
+                "sha256": "8847beb019e41f0134bb0feb5b843e87c9302828e6fea5d3d55bea689d714e1b",
+                "source": "res://asset_metal_normal.png",
+                "width": 512
+              },
+              {
+                "bytes": 1048575,
+                "format": 4,
+                "height": 512,
+                "mipmaps": true,
+                "sha256": "fafd9c171419f628172b36d266f2bcdc77f1a4bd09a793dde5399ca6a572f533",
+                "source": "res://asset_carbon_baseColor.png",
+                "width": 512
+              },
+              {
+                "bytes": 1048575,
+                "format": 4,
+                "height": 512,
+                "mipmaps": true,
+                "sha256": "2f89b3f6a79bbc57b8ac9102b9457e312841742ca82cc94720ea0c0d7eb7cdeb",
+                "source": "res://asset_carbon_metallicRoughness.png",
+                "width": 512
+              },
+              {
+                "bytes": 1048575,
+                "format": 4,
+                "height": 512,
+                "mipmaps": true,
+                "sha256": "6b7460556916da793dc9e40ff0a4f2bb016e5f05c71e18ca4c6ddf11f785c001",
+                "source": "res://asset_carbon_normal.png",
+                "width": 512
+              },
+              {
+                "bytes": 1048575,
+                "format": 4,
+                "height": 512,
+                "mipmaps": true,
+                "sha256": "fcdaf3ba8df57d62cd16d580d9de1ef87348e3a60902ad76eb69fe23fa790699",
+                "source": "res://asset_light_baseColor.png",
+                "width": 512
+              },
+              {
+                "bytes": 1048575,
+                "format": 4,
+                "height": 512,
+                "mipmaps": true,
+                "sha256": "7078f50c625bf0de1abc75438abc87d34fea8880bef61e09ff133329ec6fc319",
+                "source": "res://asset_light_metallicRoughness.png",
+                "width": 512
+              },
+              {
+                "bytes": 1048575,
+                "format": 4,
+                "height": 512,
+                "mipmaps": true,
+                "sha256": "87a129603092ce61ca9e94157d5444e559ce1364209bdcf4adcce08606cb9b5d",
+                "source": "res://asset_light_normal.png",
+                "width": 512
+              },
+              {
+                "bytes": 1048575,
+                "format": 4,
+                "height": 512,
+                "mipmaps": true,
+                "sha256": "c3276f625cfd8b937f1197f6857dca5549d81b97f83e3358e9c08b61aeb84109",
+                "source": "res://asset_alloy_baseColor.png",
+                "width": 512
+              },
+              {
+                "bytes": 1048575,
+                "format": 4,
+                "height": 512,
+                "mipmaps": true,
+                "sha256": "62310a669e83d91bb184f6b23b50866ee32370af5da5932b9c1c6a5a0fcf0730",
+                "source": "res://asset_alloy_metallicRoughness.png",
+                "width": 512
+              },
+              {
+                "bytes": 1048575,
+                "format": 4,
+                "height": 512,
+                "mipmaps": true,
+                "sha256": "8152599f579d203d3f49ae069f73c4eb097a6d1d6ea11a6a67f04c8e141c76b8",
+                "source": "res://asset_alloy_normal.png",
+                "width": 512
+              },
+              {
+                "bytes": 1048575,
+                "format": 4,
+                "height": 512,
+                "mipmaps": true,
+                "sha256": "f86f819e7ab3a8028c41d76693f5ea9183675e051a9e7c5a60dea3e5a1ee5bea",
+                "source": "res://asset_tail_baseColor.png",
+                "width": 512
+              },
+              {
+                "bytes": 1048575,
+                "format": 4,
+                "height": 512,
+                "mipmaps": true,
+                "sha256": "9a846bdfef6fd352872dcaeac1277bc2a3cb045cf244ed07eeed9e7c20e784bd",
+                "source": "res://asset_tail_metallicRoughness.png",
+                "width": 512
+              },
+              {
+                "bytes": 1048575,
+                "format": 4,
+                "height": 512,
+                "mipmaps": true,
+                "sha256": "87a129603092ce61ca9e94157d5444e559ce1364209bdcf4adcce08606cb9b5d",
+                "source": "res://asset_tail_normal.png",
+                "width": 512
+              },
+              {
+                "bytes": 1048575,
+                "format": 4,
+                "height": 512,
+                "mipmaps": true,
+                "sha256": "b97fb0e3b1920a9418b7d1911826d9ee598582c67807605f49def607c7ff7a41",
+                "source": "res://asset_rubber_baseColor.png",
+                "width": 512
+              },
+              {
+                "bytes": 1048575,
+                "format": 4,
+                "height": 512,
+                "mipmaps": true,
+                "sha256": "4344d9f35e5cd48ee072746decca0087dc33bca5c0d10fc4444a46d77de9f447",
+                "source": "res://asset_rubber_metallicRoughness.png",
+                "width": 512
+              },
+              {
+                "bytes": 1048575,
+                "format": 4,
+                "height": 512,
+                "mipmaps": true,
+                "sha256": "237f40b133819c0130072ccdf349da7df591162eefd696247a0019558f74067f",
+                "source": "res://asset_rubber_normal.png",
+                "width": 512
+              }
+            ]
+          }
+        },
+        {
+          "level": 2,
+          "source_sha256": "a4015fad59f20380ac4a3ff5e1d2379e7098fafd1adb0afd18ede4ffaa92da67",
+          "bundle_sha256": "aa723ed183d57d3962472ff788cdedfa7c3d1da3d1be581fb137e75989ae65e6",
+          "native": {
+            "base_uv0_degenerate": 0,
+            "lod_index_bytes": 0,
+            "lod_levels": 0,
+            "lod_triangles": 0,
+            "lod_uv0_degenerate": 0,
+            "mesh_buffer_bytes": 168136,
+            "triangles": 4904,
+            "vertices": 4954
+          },
+          "bundle_native": {
+            "base_uv0_degenerate": 0,
+            "lod_index_bytes": 0,
+            "lod_levels": 0,
+            "lod_triangles": 0,
+            "lod_uv0_degenerate": 0,
+            "mesh_buffer_bytes": 168136,
+            "triangles": 4904,
+            "vertices": 4954
+          },
+          "visual": {
+            "bundle_aa": {
+              "changed_pixels": 0,
+              "height": 540,
+              "max_channel_delta": 0,
+              "pixel_count": 518400,
+              "pixel_identity": "PASS",
+              "png_sha256_equal": true,
+              "rgba_sha256_a": "1449c34e2959be25784e85c3c8bde5bc269cbe73aa6aab0ed04472d7003fb817",
+              "rgba_sha256_b": "1449c34e2959be25784e85c3c8bde5bc269cbe73aa6aab0ed04472d7003fb817",
+              "width": 960
+            },
+            "editor_aa": {
+              "changed_pixels": 0,
+              "height": 540,
+              "max_channel_delta": 0,
+              "pixel_count": 518400,
+              "pixel_identity": "PASS",
+              "png_sha256_equal": true,
+              "rgba_sha256_a": "1449c34e2959be25784e85c3c8bde5bc269cbe73aa6aab0ed04472d7003fb817",
+              "rgba_sha256_b": "1449c34e2959be25784e85c3c8bde5bc269cbe73aa6aab0ed04472d7003fb817",
+              "width": 960
+            },
+            "editor_bundle_ab": {
+              "changed_pixels": 0,
+              "height": 540,
+              "max_channel_delta": 0,
+              "pixel_count": 518400,
+              "pixel_identity": "PASS",
+              "png_sha256_equal": true,
+              "rgba_sha256_a": "1449c34e2959be25784e85c3c8bde5bc269cbe73aa6aab0ed04472d7003fb817",
+              "rgba_sha256_b": "1449c34e2959be25784e85c3c8bde5bc269cbe73aa6aab0ed04472d7003fb817",
+              "width": 960
+            },
+            "historical_ab": {
+              "changed_pixels": 0,
+              "height": 540,
+              "max_channel_delta": 0,
+              "pixel_count": 518400,
+              "pixel_identity": "PASS",
+              "png_sha256_equal": true,
+              "rgba_sha256_a": "1449c34e2959be25784e85c3c8bde5bc269cbe73aa6aab0ed04472d7003fb817",
+              "rgba_sha256_b": "1449c34e2959be25784e85c3c8bde5bc269cbe73aa6aab0ed04472d7003fb817",
+              "width": 960
+            },
+            "historical_bundle_ab": {
+              "changed_pixels": 0,
+              "height": 540,
+              "max_channel_delta": 0,
+              "pixel_count": 518400,
+              "pixel_identity": "PASS",
+              "png_sha256_equal": true,
+              "rgba_sha256_a": "1449c34e2959be25784e85c3c8bde5bc269cbe73aa6aab0ed04472d7003fb817",
+              "rgba_sha256_b": "1449c34e2959be25784e85c3c8bde5bc269cbe73aa6aab0ed04472d7003fb817",
+              "width": 960
+            }
+          },
+          "embedded_textures": {
+            "dependencies": [],
+            "materials": 10,
+            "promotion": "BLOCKED",
+            "textures": [
+              {
+                "bytes": 1048575,
+                "format": 4,
+                "height": 512,
+                "mipmaps": true,
+                "sha256": "0a5215e8f3c08cbeb7de50bcd67e4f9261e9436c9b679eae3d3c01f850d64817",
+                "source": "res://asset_paint_baseColor.png",
+                "width": 512
+              },
+              {
+                "bytes": 1048575,
+                "format": 4,
+                "height": 512,
+                "mipmaps": true,
+                "sha256": "2893e0ab39958c0752cac57d59134576e961690747a2c5387ba0570f9c45d36d",
+                "source": "res://asset_paint_metallicRoughness.png",
+                "width": 512
+              },
+              {
+                "bytes": 1048575,
+                "format": 4,
+                "height": 512,
+                "mipmaps": true,
+                "sha256": "e0ea6006424dabf133ecfc9094b32f5c16a83a67bae8c116bba8787068bee35b",
+                "source": "res://asset_paint_normal.png",
+                "width": 512
+              },
+              {
+                "bytes": 1048575,
+                "format": 4,
+                "height": 512,
+                "mipmaps": true,
+                "sha256": "9f998dc630bba7aa23b6e75159670295f66e539adc19c21d45944406914da9eb",
+                "source": "res://asset_rotor_baseColor.png",
+                "width": 512
+              },
+              {
+                "bytes": 1048575,
+                "format": 4,
+                "height": 512,
+                "mipmaps": true,
+                "sha256": "3dd589b7aac59ff50ad2f04f1b258817b5d978431b121ce0d4c34821b96d3147",
+                "source": "res://asset_rotor_metallicRoughness.png",
+                "width": 512
+              },
+              {
+                "bytes": 1048575,
+                "format": 4,
+                "height": 512,
+                "mipmaps": true,
+                "sha256": "96ca7acf0e3a2564b063b8ea12a426d593d682298539af0ebf4fcb9d1caf5302",
+                "source": "res://asset_rotor_normal.png",
+                "width": 512
+              },
+              {
+                "bytes": 1048575,
+                "format": 4,
+                "height": 512,
+                "mipmaps": true,
+                "sha256": "deba2f01b76bdd35b8cc81b168fafe7fcb6544bde4a155ab2e6cd4b73d2d5dda",
+                "source": "res://asset_caliper_baseColor.png",
+                "width": 512
+              },
+              {
+                "bytes": 1048575,
+                "format": 4,
+                "height": 512,
+                "mipmaps": true,
+                "sha256": "2f8d05aca89e3b883561ee27e70160d5d6361469c50e71276c8c8d5f82f06c5f",
+                "source": "res://asset_caliper_metallicRoughness.png",
+                "width": 512
+              },
+              {
+                "bytes": 1048575,
+                "format": 4,
+                "height": 512,
+                "mipmaps": true,
+                "sha256": "1cc46349c4550f0ab85e889215a12bf6365d3c38f1f49f592656ce1d7126600a",
+                "source": "res://asset_caliper_normal.png",
+                "width": 512
+              },
+              {
+                "bytes": 1048575,
+                "format": 4,
+                "height": 512,
+                "mipmaps": true,
+                "sha256": "7d7f5c4b56523e373ad9a5b2195b57d265166507ae354becbfb6e137e422973e",
+                "source": "res://asset_glass_baseColor.png",
+                "width": 512
+              },
+              {
+                "bytes": 1048575,
+                "format": 4,
+                "height": 512,
+                "mipmaps": true,
+                "sha256": "94f4be35323e2b99665c547f300e8bf674ef9d0abd432bd589c366b8c752e0ae",
+                "source": "res://asset_glass_metallicRoughness.png",
+                "width": 512
+              },
+              {
+                "bytes": 1048575,
+                "format": 4,
+                "height": 512,
+                "mipmaps": true,
+                "sha256": "87a129603092ce61ca9e94157d5444e559ce1364209bdcf4adcce08606cb9b5d",
+                "source": "res://asset_glass_normal.png",
+                "width": 512
+              },
+              {
+                "bytes": 1048575,
+                "format": 4,
+                "height": 512,
+                "mipmaps": true,
+                "sha256": "980b44649991cd49f146fe9f21da61322861d45c40a7aeecb5fd21a562da9047",
+                "source": "res://asset_metal_baseColor.png",
+                "width": 512
+              },
+              {
+                "bytes": 1048575,
+                "format": 4,
+                "height": 512,
+                "mipmaps": true,
+                "sha256": "1bf4f1611c5c5b9c0244fbc8cdadfbafc2777e38da987d3c13b734fa327e9975",
+                "source": "res://asset_metal_metallicRoughness.png",
+                "width": 512
+              },
+              {
+                "bytes": 1048575,
+                "format": 4,
+                "height": 512,
+                "mipmaps": true,
+                "sha256": "8847beb019e41f0134bb0feb5b843e87c9302828e6fea5d3d55bea689d714e1b",
+                "source": "res://asset_metal_normal.png",
+                "width": 512
+              },
+              {
+                "bytes": 1048575,
+                "format": 4,
+                "height": 512,
+                "mipmaps": true,
+                "sha256": "fafd9c171419f628172b36d266f2bcdc77f1a4bd09a793dde5399ca6a572f533",
+                "source": "res://asset_carbon_baseColor.png",
+                "width": 512
+              },
+              {
+                "bytes": 1048575,
+                "format": 4,
+                "height": 512,
+                "mipmaps": true,
+                "sha256": "2f89b3f6a79bbc57b8ac9102b9457e312841742ca82cc94720ea0c0d7eb7cdeb",
+                "source": "res://asset_carbon_metallicRoughness.png",
+                "width": 512
+              },
+              {
+                "bytes": 1048575,
+                "format": 4,
+                "height": 512,
+                "mipmaps": true,
+                "sha256": "6b7460556916da793dc9e40ff0a4f2bb016e5f05c71e18ca4c6ddf11f785c001",
+                "source": "res://asset_carbon_normal.png",
+                "width": 512
+              },
+              {
+                "bytes": 1048575,
+                "format": 4,
+                "height": 512,
+                "mipmaps": true,
+                "sha256": "fcdaf3ba8df57d62cd16d580d9de1ef87348e3a60902ad76eb69fe23fa790699",
+                "source": "res://asset_light_baseColor.png",
+                "width": 512
+              },
+              {
+                "bytes": 1048575,
+                "format": 4,
+                "height": 512,
+                "mipmaps": true,
+                "sha256": "7078f50c625bf0de1abc75438abc87d34fea8880bef61e09ff133329ec6fc319",
+                "source": "res://asset_light_metallicRoughness.png",
+                "width": 512
+              },
+              {
+                "bytes": 1048575,
+                "format": 4,
+                "height": 512,
+                "mipmaps": true,
+                "sha256": "87a129603092ce61ca9e94157d5444e559ce1364209bdcf4adcce08606cb9b5d",
+                "source": "res://asset_light_normal.png",
+                "width": 512
+              },
+              {
+                "bytes": 1048575,
+                "format": 4,
+                "height": 512,
+                "mipmaps": true,
+                "sha256": "c3276f625cfd8b937f1197f6857dca5549d81b97f83e3358e9c08b61aeb84109",
+                "source": "res://asset_alloy_baseColor.png",
+                "width": 512
+              },
+              {
+                "bytes": 1048575,
+                "format": 4,
+                "height": 512,
+                "mipmaps": true,
+                "sha256": "62310a669e83d91bb184f6b23b50866ee32370af5da5932b9c1c6a5a0fcf0730",
+                "source": "res://asset_alloy_metallicRoughness.png",
+                "width": 512
+              },
+              {
+                "bytes": 1048575,
+                "format": 4,
+                "height": 512,
+                "mipmaps": true,
+                "sha256": "8152599f579d203d3f49ae069f73c4eb097a6d1d6ea11a6a67f04c8e141c76b8",
+                "source": "res://asset_alloy_normal.png",
+                "width": 512
+              },
+              {
+                "bytes": 1048575,
+                "format": 4,
+                "height": 512,
+                "mipmaps": true,
+                "sha256": "f86f819e7ab3a8028c41d76693f5ea9183675e051a9e7c5a60dea3e5a1ee5bea",
+                "source": "res://asset_tail_baseColor.png",
+                "width": 512
+              },
+              {
+                "bytes": 1048575,
+                "format": 4,
+                "height": 512,
+                "mipmaps": true,
+                "sha256": "9a846bdfef6fd352872dcaeac1277bc2a3cb045cf244ed07eeed9e7c20e784bd",
+                "source": "res://asset_tail_metallicRoughness.png",
+                "width": 512
+              },
+              {
+                "bytes": 1048575,
+                "format": 4,
+                "height": 512,
+                "mipmaps": true,
+                "sha256": "87a129603092ce61ca9e94157d5444e559ce1364209bdcf4adcce08606cb9b5d",
+                "source": "res://asset_tail_normal.png",
+                "width": 512
+              },
+              {
+                "bytes": 1048575,
+                "format": 4,
+                "height": 512,
+                "mipmaps": true,
+                "sha256": "b97fb0e3b1920a9418b7d1911826d9ee598582c67807605f49def607c7ff7a41",
+                "source": "res://asset_rubber_baseColor.png",
+                "width": 512
+              },
+              {
+                "bytes": 1048575,
+                "format": 4,
+                "height": 512,
+                "mipmaps": true,
+                "sha256": "4344d9f35e5cd48ee072746decca0087dc33bca5c0d10fc4444a46d77de9f447",
+                "source": "res://asset_rubber_metallicRoughness.png",
+                "width": 512
+              },
+              {
+                "bytes": 1048575,
+                "format": 4,
+                "height": 512,
+                "mipmaps": true,
+                "sha256": "237f40b133819c0130072ccdf349da7df591162eefd696247a0019558f74067f",
+                "source": "res://asset_rubber_normal.png",
+                "width": 512
+              }
+            ]
+          }
+        }
+      ],
+      "switch": {
+        "distances_m": [
+          0,
+          26,
+          29,
+          72,
+          74,
+          68,
+          66,
+          23,
+          21,
+          100,
+          0
+        ],
+        "levels": [
+          0,
+          0,
+          1,
+          1,
+          2,
+          2,
+          1,
+          1,
+          0,
+          2,
+          0
+        ],
+        "status": "PASS",
+        "visible_roots": 1
+      },
+      "status": "PASS"
+    },
+    "endurance": {
+      "job_id": 142973190702,
+      "levels": [
+        {
+          "level": 0,
+          "source_sha256": "a565c09570098f27d0ebc25beb49e1a199ebbbd6e331dc830e852ecf3c6fbf51",
+          "bundle_sha256": "7fdeab0153cc9f6f46376cae82c500077b117260759fe8d047cd39fe03d024fb",
+          "native": {
+            "base_uv0_degenerate": 0,
+            "lod_index_bytes": 0,
+            "lod_levels": 0,
+            "lod_triangles": 0,
+            "lod_uv0_degenerate": 0,
+            "mesh_buffer_bytes": 506888,
+            "triangles": 15116,
+            "vertices": 14864
+          },
+          "bundle_native": {
+            "base_uv0_degenerate": 0,
+            "lod_index_bytes": 0,
+            "lod_levels": 0,
+            "lod_triangles": 0,
+            "lod_uv0_degenerate": 0,
+            "mesh_buffer_bytes": 506888,
+            "triangles": 15116,
+            "vertices": 14864
+          },
+          "visual": {
+            "bundle_aa": {
+              "changed_pixels": 0,
+              "height": 540,
+              "max_channel_delta": 0,
+              "pixel_count": 518400,
+              "pixel_identity": "PASS",
+              "png_sha256_equal": true,
+              "rgba_sha256_a": "32cc5f2e0e18db1247f92d02af2bf04ba6bfb84b34063e18fa557efd20bf71da",
+              "rgba_sha256_b": "32cc5f2e0e18db1247f92d02af2bf04ba6bfb84b34063e18fa557efd20bf71da",
+              "width": 960
+            },
+            "editor_aa": {
+              "changed_pixels": 0,
+              "height": 540,
+              "max_channel_delta": 0,
+              "pixel_count": 518400,
+              "pixel_identity": "PASS",
+              "png_sha256_equal": true,
+              "rgba_sha256_a": "32cc5f2e0e18db1247f92d02af2bf04ba6bfb84b34063e18fa557efd20bf71da",
+              "rgba_sha256_b": "32cc5f2e0e18db1247f92d02af2bf04ba6bfb84b34063e18fa557efd20bf71da",
+              "width": 960
+            },
+            "editor_bundle_ab": {
+              "changed_pixels": 0,
+              "height": 540,
+              "max_channel_delta": 0,
+              "pixel_count": 518400,
+              "pixel_identity": "PASS",
+              "png_sha256_equal": true,
+              "rgba_sha256_a": "32cc5f2e0e18db1247f92d02af2bf04ba6bfb84b34063e18fa557efd20bf71da",
+              "rgba_sha256_b": "32cc5f2e0e18db1247f92d02af2bf04ba6bfb84b34063e18fa557efd20bf71da",
+              "width": 960
+            },
+            "historical_ab": {
+              "changed_pixels": 0,
+              "height": 540,
+              "max_channel_delta": 0,
+              "pixel_count": 518400,
+              "pixel_identity": "PASS",
+              "png_sha256_equal": true,
+              "rgba_sha256_a": "32cc5f2e0e18db1247f92d02af2bf04ba6bfb84b34063e18fa557efd20bf71da",
+              "rgba_sha256_b": "32cc5f2e0e18db1247f92d02af2bf04ba6bfb84b34063e18fa557efd20bf71da",
+              "width": 960
+            },
+            "historical_bundle_ab": {
+              "changed_pixels": 0,
+              "height": 540,
+              "max_channel_delta": 0,
+              "pixel_count": 518400,
+              "pixel_identity": "PASS",
+              "png_sha256_equal": true,
+              "rgba_sha256_a": "32cc5f2e0e18db1247f92d02af2bf04ba6bfb84b34063e18fa557efd20bf71da",
+              "rgba_sha256_b": "32cc5f2e0e18db1247f92d02af2bf04ba6bfb84b34063e18fa557efd20bf71da",
+              "width": 960
+            }
+          },
+          "embedded_textures": {
+            "dependencies": [],
+            "materials": 10,
+            "promotion": "BLOCKED",
+            "textures": [
+              {
+                "bytes": 262143,
+                "format": 4,
+                "height": 256,
+                "mipmaps": true,
+                "sha256": "215f1c6c321066fb997972856fe40ed3dbb2a59316bc3e5c11fa22df292f0c6c",
+                "source": "res://asset_paint_baseColor.png",
+                "width": 256
+              },
+              {
+                "bytes": 262143,
+                "format": 4,
+                "height": 256,
+                "mipmaps": true,
+                "sha256": "9f567aefd19bbcae2a001bb208b003dea646aac16c16847b4d4c977f38814125",
+                "source": "res://asset_paint_metallicRoughness.png",
+                "width": 256
+              },
+              {
+                "bytes": 262143,
+                "format": 4,
+                "height": 256,
+                "mipmaps": true,
+                "sha256": "6c5349f5f8379e4f59d4bc416891571c37f41e863434fe537973e25d1218f262",
+                "source": "res://asset_paint_normal.png",
+                "width": 256
+              },
+              {
+                "bytes": 262143,
+                "format": 4,
+                "height": 256,
+                "mipmaps": true,
+                "sha256": "63bf3e180a3f5469ecd9bd49a4b789877b4b1f3196b196ac15f6939b7d24c545",
+                "source": "res://asset_rotor_baseColor.png",
+                "width": 256
+              },
+              {
+                "bytes": 262143,
+                "format": 4,
+                "height": 256,
+                "mipmaps": true,
+                "sha256": "450c9ca84c990096f9844140de4cbaec89557c232c30f7f746ac4b30eddf4043",
+                "source": "res://asset_rotor_metallicRoughness.png",
+                "width": 256
+              },
+              {
+                "bytes": 262143,
+                "format": 4,
+                "height": 256,
+                "mipmaps": true,
+                "sha256": "75f0eb471ff5ecdd28c94450a835832540bf37c4ba68269b5473f373f8db43e0",
+                "source": "res://asset_rotor_normal.png",
+                "width": 256
+              },
+              {
+                "bytes": 262143,
+                "format": 4,
+                "height": 256,
+                "mipmaps": true,
+                "sha256": "08d0f62688d02f3680f0605a4ce95c147e24441431f32d4dab3c4e31608ee0f9",
+                "source": "res://asset_caliper_baseColor.png",
+                "width": 256
+              },
+              {
+                "bytes": 262143,
+                "format": 4,
+                "height": 256,
+                "mipmaps": true,
+                "sha256": "49be54e38710aae91b604e5b7ac396d4690d5fbc51b3b9354ad3fb1b7e2c9ca9",
+                "source": "res://asset_caliper_metallicRoughness.png",
+                "width": 256
+              },
+              {
+                "bytes": 262143,
+                "format": 4,
+                "height": 256,
+                "mipmaps": true,
+                "sha256": "67d4bbf93e7d4b1f1da31e6411fb222ebb0c26abc608de91699df3b920e86a10",
+                "source": "res://asset_caliper_normal.png",
+                "width": 256
+              },
+              {
+                "bytes": 262143,
+                "format": 4,
+                "height": 256,
+                "mipmaps": true,
+                "sha256": "577e298ef57ed748d887a59c729ef2e6aef3f14809ead6dd651ad44a08b8f3ed",
+                "source": "res://asset_glass_baseColor.png",
+                "width": 256
+              },
+              {
+                "bytes": 262143,
+                "format": 4,
+                "height": 256,
+                "mipmaps": true,
+                "sha256": "7a3008e5a605ef9dd36beee12727e1154c99137797bf26390963e3d876ba340f",
+                "source": "res://asset_glass_metallicRoughness.png",
+                "width": 256
+              },
+              {
+                "bytes": 262143,
+                "format": 4,
+                "height": 256,
+                "mipmaps": true,
+                "sha256": "6f509fd099f0422c8931354c1917db8829c3f7487f26fae7d3af8e60fb1e2700",
+                "source": "res://asset_glass_normal.png",
+                "width": 256
+              },
+              {
+                "bytes": 262143,
+                "format": 4,
+                "height": 256,
+                "mipmaps": true,
+                "sha256": "0a8893ec288f82c63d2bbd4a02a72e4dec34b0e84de6197ee42cdab776151a6a",
+                "source": "res://asset_metal_baseColor.png",
+                "width": 256
+              },
+              {
+                "bytes": 262143,
+                "format": 4,
+                "height": 256,
+                "mipmaps": true,
+                "sha256": "31a9ac58208eb404997ceaace82068b7978593f6be1d7dc0bb58e026d056b3d2",
+                "source": "res://asset_metal_metallicRoughness.png",
+                "width": 256
+              },
+              {
+                "bytes": 262143,
+                "format": 4,
+                "height": 256,
+                "mipmaps": true,
+                "sha256": "84613280e07e1c56cfed7b1338d5d5f002ef8b351616866f1df92f2f71a6dc20",
+                "source": "res://asset_metal_normal.png",
+                "width": 256
+              },
+              {
+                "bytes": 262143,
+                "format": 4,
+                "height": 256,
+                "mipmaps": true,
+                "sha256": "459eae5e03b3cefe293fe6c15b4c01566a7cad8659182cd6b33a80601e70f6a0",
+                "source": "res://asset_carbon_baseColor.png",
+                "width": 256
+              },
+              {
+                "bytes": 262143,
+                "format": 4,
+                "height": 256,
+                "mipmaps": true,
+                "sha256": "cce6cf4dd1b27a3f2b0efcc580aa108546684f278c1c17d1168b13fe7e426c20",
+                "source": "res://asset_carbon_metallicRoughness.png",
+                "width": 256
+              },
+              {
+                "bytes": 262143,
+                "format": 4,
+                "height": 256,
+                "mipmaps": true,
+                "sha256": "cf8d55db2738e44245e64c54741f5338d32a739a1299ddbc1fc8c318065f9d2b",
+                "source": "res://asset_carbon_normal.png",
+                "width": 256
+              },
+              {
+                "bytes": 262143,
+                "format": 4,
+                "height": 256,
+                "mipmaps": true,
+                "sha256": "850de4bf9383cdf79e0831418a9889f7259045840e830b79583bb9e0d98fdac7",
+                "source": "res://asset_light_baseColor.png",
+                "width": 256
+              },
+              {
+                "bytes": 262143,
+                "format": 4,
+                "height": 256,
+                "mipmaps": true,
+                "sha256": "e23adcd0ab1b39edf720b63f064774869a70fc37e5a06077ab3cc8c0bb784946",
+                "source": "res://asset_light_metallicRoughness.png",
+                "width": 256
+              },
+              {
+                "bytes": 262143,
+                "format": 4,
+                "height": 256,
+                "mipmaps": true,
+                "sha256": "6f509fd099f0422c8931354c1917db8829c3f7487f26fae7d3af8e60fb1e2700",
+                "source": "res://asset_light_normal.png",
+                "width": 256
+              },
+              {
+                "bytes": 262143,
+                "format": 4,
+                "height": 256,
+                "mipmaps": true,
+                "sha256": "5763b64e3a932c05684342e9b9e592d656e7f576c6244f9b2b16c8ed44335767",
+                "source": "res://asset_alloy_baseColor.png",
+                "width": 256
+              },
+              {
+                "bytes": 262143,
+                "format": 4,
+                "height": 256,
+                "mipmaps": true,
+                "sha256": "7254f65b01f3aed8c8972df4d31066fdee83d58a734cdc67a2cb3b2f2ddbdd48",
+                "source": "res://asset_alloy_metallicRoughness.png",
+                "width": 256
+              },
+              {
+                "bytes": 262143,
+                "format": 4,
+                "height": 256,
+                "mipmaps": true,
+                "sha256": "dae8eff929b235df34a5f32d252abd965d6d242b44559449c27ee68bde22184f",
+                "source": "res://asset_alloy_normal.png",
+                "width": 256
+              },
+              {
+                "bytes": 262143,
+                "format": 4,
+                "height": 256,
+                "mipmaps": true,
+                "sha256": "9d6bdbe1fe6ea1bc89318309a90191ebd4c71e0c81e85e90407e314eff866cfa",
+                "source": "res://asset_tail_baseColor.png",
+                "width": 256
+              },
+              {
+                "bytes": 262143,
+                "format": 4,
+                "height": 256,
+                "mipmaps": true,
+                "sha256": "193162e33522e238402819b66976ed5e7d909907831497380ebc5b035bde358f",
+                "source": "res://asset_tail_metallicRoughness.png",
+                "width": 256
+              },
+              {
+                "bytes": 262143,
+                "format": 4,
+                "height": 256,
+                "mipmaps": true,
+                "sha256": "6f509fd099f0422c8931354c1917db8829c3f7487f26fae7d3af8e60fb1e2700",
+                "source": "res://asset_tail_normal.png",
+                "width": 256
+              },
+              {
+                "bytes": 262143,
+                "format": 4,
+                "height": 256,
+                "mipmaps": true,
+                "sha256": "a52f9028a262114d173e2eb976f2ad4ab0a51e7f1856d9224863e42cdda84e22",
+                "source": "res://asset_rubber_baseColor.png",
+                "width": 256
+              },
+              {
+                "bytes": 262143,
+                "format": 4,
+                "height": 256,
+                "mipmaps": true,
+                "sha256": "cc2a006130308bec24074024c47258834b9c697244e72c933307f91d50753d26",
+                "source": "res://asset_rubber_metallicRoughness.png",
+                "width": 256
+              },
+              {
+                "bytes": 262143,
+                "format": 4,
+                "height": 256,
+                "mipmaps": true,
+                "sha256": "e223fa47e26481bc55fdce5d8aa153f11f6bb7f8edb5abd2fe1c83fc6f3d0873",
+                "source": "res://asset_rubber_normal.png",
+                "width": 256
+              }
+            ]
+          }
+        },
+        {
+          "level": 1,
+          "source_sha256": "926ff40b5cb0c3e7107d6d11ea656de25e06dffb9b94ce6c63f5dba3316ed923",
+          "bundle_sha256": "4bfe65736e47676295b17ab0e66b6eb267f7a54c9cc3f69d4f618bdbb5502a88",
+          "native": {
+            "base_uv0_degenerate": 0,
+            "lod_index_bytes": 0,
+            "lod_levels": 0,
+            "lod_triangles": 0,
+            "lod_uv0_degenerate": 0,
+            "mesh_buffer_bytes": 281648,
+            "triangles": 8236,
+            "vertices": 8294
+          },
+          "bundle_native": {
+            "base_uv0_degenerate": 0,
+            "lod_index_bytes": 0,
+            "lod_levels": 0,
+            "lod_triangles": 0,
+            "lod_uv0_degenerate": 0,
+            "mesh_buffer_bytes": 281648,
+            "triangles": 8236,
+            "vertices": 8294
+          },
+          "visual": {
+            "bundle_aa": {
+              "changed_pixels": 0,
+              "height": 540,
+              "max_channel_delta": 0,
+              "pixel_count": 518400,
+              "pixel_identity": "PASS",
+              "png_sha256_equal": true,
+              "rgba_sha256_a": "e20e9374cdf757db5083fc453b89074f72421a8b91fd57eb750338c8eea54a98",
+              "rgba_sha256_b": "e20e9374cdf757db5083fc453b89074f72421a8b91fd57eb750338c8eea54a98",
+              "width": 960
+            },
+            "editor_aa": {
+              "changed_pixels": 0,
+              "height": 540,
+              "max_channel_delta": 0,
+              "pixel_count": 518400,
+              "pixel_identity": "PASS",
+              "png_sha256_equal": true,
+              "rgba_sha256_a": "e20e9374cdf757db5083fc453b89074f72421a8b91fd57eb750338c8eea54a98",
+              "rgba_sha256_b": "e20e9374cdf757db5083fc453b89074f72421a8b91fd57eb750338c8eea54a98",
+              "width": 960
+            },
+            "editor_bundle_ab": {
+              "changed_pixels": 0,
+              "height": 540,
+              "max_channel_delta": 0,
+              "pixel_count": 518400,
+              "pixel_identity": "PASS",
+              "png_sha256_equal": true,
+              "rgba_sha256_a": "e20e9374cdf757db5083fc453b89074f72421a8b91fd57eb750338c8eea54a98",
+              "rgba_sha256_b": "e20e9374cdf757db5083fc453b89074f72421a8b91fd57eb750338c8eea54a98",
+              "width": 960
+            },
+            "historical_ab": {
+              "changed_pixels": 0,
+              "height": 540,
+              "max_channel_delta": 0,
+              "pixel_count": 518400,
+              "pixel_identity": "PASS",
+              "png_sha256_equal": true,
+              "rgba_sha256_a": "e20e9374cdf757db5083fc453b89074f72421a8b91fd57eb750338c8eea54a98",
+              "rgba_sha256_b": "e20e9374cdf757db5083fc453b89074f72421a8b91fd57eb750338c8eea54a98",
+              "width": 960
+            },
+            "historical_bundle_ab": {
+              "changed_pixels": 0,
+              "height": 540,
+              "max_channel_delta": 0,
+              "pixel_count": 518400,
+              "pixel_identity": "PASS",
+              "png_sha256_equal": true,
+              "rgba_sha256_a": "e20e9374cdf757db5083fc453b89074f72421a8b91fd57eb750338c8eea54a98",
+              "rgba_sha256_b": "e20e9374cdf757db5083fc453b89074f72421a8b91fd57eb750338c8eea54a98",
+              "width": 960
+            }
+          },
+          "embedded_textures": {
+            "dependencies": [],
+            "materials": 10,
+            "promotion": "BLOCKED",
+            "textures": [
+              {
+                "bytes": 262143,
+                "format": 4,
+                "height": 256,
+                "mipmaps": true,
+                "sha256": "215f1c6c321066fb997972856fe40ed3dbb2a59316bc3e5c11fa22df292f0c6c",
+                "source": "res://asset_paint_baseColor.png",
+                "width": 256
+              },
+              {
+                "bytes": 262143,
+                "format": 4,
+                "height": 256,
+                "mipmaps": true,
+                "sha256": "9f567aefd19bbcae2a001bb208b003dea646aac16c16847b4d4c977f38814125",
+                "source": "res://asset_paint_metallicRoughness.png",
+                "width": 256
+              },
+              {
+                "bytes": 262143,
+                "format": 4,
+                "height": 256,
+                "mipmaps": true,
+                "sha256": "6c5349f5f8379e4f59d4bc416891571c37f41e863434fe537973e25d1218f262",
+                "source": "res://asset_paint_normal.png",
+                "width": 256
+              },
+              {
+                "bytes": 262143,
+                "format": 4,
+                "height": 256,
+                "mipmaps": true,
+                "sha256": "63bf3e180a3f5469ecd9bd49a4b789877b4b1f3196b196ac15f6939b7d24c545",
+                "source": "res://asset_rotor_baseColor.png",
+                "width": 256
+              },
+              {
+                "bytes": 262143,
+                "format": 4,
+                "height": 256,
+                "mipmaps": true,
+                "sha256": "450c9ca84c990096f9844140de4cbaec89557c232c30f7f746ac4b30eddf4043",
+                "source": "res://asset_rotor_metallicRoughness.png",
+                "width": 256
+              },
+              {
+                "bytes": 262143,
+                "format": 4,
+                "height": 256,
+                "mipmaps": true,
+                "sha256": "75f0eb471ff5ecdd28c94450a835832540bf37c4ba68269b5473f373f8db43e0",
+                "source": "res://asset_rotor_normal.png",
+                "width": 256
+              },
+              {
+                "bytes": 262143,
+                "format": 4,
+                "height": 256,
+                "mipmaps": true,
+                "sha256": "08d0f62688d02f3680f0605a4ce95c147e24441431f32d4dab3c4e31608ee0f9",
+                "source": "res://asset_caliper_baseColor.png",
+                "width": 256
+              },
+              {
+                "bytes": 262143,
+                "format": 4,
+                "height": 256,
+                "mipmaps": true,
+                "sha256": "49be54e38710aae91b604e5b7ac396d4690d5fbc51b3b9354ad3fb1b7e2c9ca9",
+                "source": "res://asset_caliper_metallicRoughness.png",
+                "width": 256
+              },
+              {
+                "bytes": 262143,
+                "format": 4,
+                "height": 256,
+                "mipmaps": true,
+                "sha256": "67d4bbf93e7d4b1f1da31e6411fb222ebb0c26abc608de91699df3b920e86a10",
+                "source": "res://asset_caliper_normal.png",
+                "width": 256
+              },
+              {
+                "bytes": 262143,
+                "format": 4,
+                "height": 256,
+                "mipmaps": true,
+                "sha256": "577e298ef57ed748d887a59c729ef2e6aef3f14809ead6dd651ad44a08b8f3ed",
+                "source": "res://asset_glass_baseColor.png",
+                "width": 256
+              },
+              {
+                "bytes": 262143,
+                "format": 4,
+                "height": 256,
+                "mipmaps": true,
+                "sha256": "7a3008e5a605ef9dd36beee12727e1154c99137797bf26390963e3d876ba340f",
+                "source": "res://asset_glass_metallicRoughness.png",
+                "width": 256
+              },
+              {
+                "bytes": 262143,
+                "format": 4,
+                "height": 256,
+                "mipmaps": true,
+                "sha256": "6f509fd099f0422c8931354c1917db8829c3f7487f26fae7d3af8e60fb1e2700",
+                "source": "res://asset_glass_normal.png",
+                "width": 256
+              },
+              {
+                "bytes": 262143,
+                "format": 4,
+                "height": 256,
+                "mipmaps": true,
+                "sha256": "0a8893ec288f82c63d2bbd4a02a72e4dec34b0e84de6197ee42cdab776151a6a",
+                "source": "res://asset_metal_baseColor.png",
+                "width": 256
+              },
+              {
+                "bytes": 262143,
+                "format": 4,
+                "height": 256,
+                "mipmaps": true,
+                "sha256": "31a9ac58208eb404997ceaace82068b7978593f6be1d7dc0bb58e026d056b3d2",
+                "source": "res://asset_metal_metallicRoughness.png",
+                "width": 256
+              },
+              {
+                "bytes": 262143,
+                "format": 4,
+                "height": 256,
+                "mipmaps": true,
+                "sha256": "84613280e07e1c56cfed7b1338d5d5f002ef8b351616866f1df92f2f71a6dc20",
+                "source": "res://asset_metal_normal.png",
+                "width": 256
+              },
+              {
+                "bytes": 262143,
+                "format": 4,
+                "height": 256,
+                "mipmaps": true,
+                "sha256": "459eae5e03b3cefe293fe6c15b4c01566a7cad8659182cd6b33a80601e70f6a0",
+                "source": "res://asset_carbon_baseColor.png",
+                "width": 256
+              },
+              {
+                "bytes": 262143,
+                "format": 4,
+                "height": 256,
+                "mipmaps": true,
+                "sha256": "cce6cf4dd1b27a3f2b0efcc580aa108546684f278c1c17d1168b13fe7e426c20",
+                "source": "res://asset_carbon_metallicRoughness.png",
+                "width": 256
+              },
+              {
+                "bytes": 262143,
+                "format": 4,
+                "height": 256,
+                "mipmaps": true,
+                "sha256": "cf8d55db2738e44245e64c54741f5338d32a739a1299ddbc1fc8c318065f9d2b",
+                "source": "res://asset_carbon_normal.png",
+                "width": 256
+              },
+              {
+                "bytes": 262143,
+                "format": 4,
+                "height": 256,
+                "mipmaps": true,
+                "sha256": "850de4bf9383cdf79e0831418a9889f7259045840e830b79583bb9e0d98fdac7",
+                "source": "res://asset_light_baseColor.png",
+                "width": 256
+              },
+              {
+                "bytes": 262143,
+                "format": 4,
+                "height": 256,
+                "mipmaps": true,
+                "sha256": "e23adcd0ab1b39edf720b63f064774869a70fc37e5a06077ab3cc8c0bb784946",
+                "source": "res://asset_light_metallicRoughness.png",
+                "width": 256
+              },
+              {
+                "bytes": 262143,
+                "format": 4,
+                "height": 256,
+                "mipmaps": true,
+                "sha256": "6f509fd099f0422c8931354c1917db8829c3f7487f26fae7d3af8e60fb1e2700",
+                "source": "res://asset_light_normal.png",
+                "width": 256
+              },
+              {
+                "bytes": 262143,
+                "format": 4,
+                "height": 256,
+                "mipmaps": true,
+                "sha256": "5763b64e3a932c05684342e9b9e592d656e7f576c6244f9b2b16c8ed44335767",
+                "source": "res://asset_alloy_baseColor.png",
+                "width": 256
+              },
+              {
+                "bytes": 262143,
+                "format": 4,
+                "height": 256,
+                "mipmaps": true,
+                "sha256": "7254f65b01f3aed8c8972df4d31066fdee83d58a734cdc67a2cb3b2f2ddbdd48",
+                "source": "res://asset_alloy_metallicRoughness.png",
+                "width": 256
+              },
+              {
+                "bytes": 262143,
+                "format": 4,
+                "height": 256,
+                "mipmaps": true,
+                "sha256": "dae8eff929b235df34a5f32d252abd965d6d242b44559449c27ee68bde22184f",
+                "source": "res://asset_alloy_normal.png",
+                "width": 256
+              },
+              {
+                "bytes": 262143,
+                "format": 4,
+                "height": 256,
+                "mipmaps": true,
+                "sha256": "9d6bdbe1fe6ea1bc89318309a90191ebd4c71e0c81e85e90407e314eff866cfa",
+                "source": "res://asset_tail_baseColor.png",
+                "width": 256
+              },
+              {
+                "bytes": 262143,
+                "format": 4,
+                "height": 256,
+                "mipmaps": true,
+                "sha256": "193162e33522e238402819b66976ed5e7d909907831497380ebc5b035bde358f",
+                "source": "res://asset_tail_metallicRoughness.png",
+                "width": 256
+              },
+              {
+                "bytes": 262143,
+                "format": 4,
+                "height": 256,
+                "mipmaps": true,
+                "sha256": "6f509fd099f0422c8931354c1917db8829c3f7487f26fae7d3af8e60fb1e2700",
+                "source": "res://asset_tail_normal.png",
+                "width": 256
+              },
+              {
+                "bytes": 262143,
+                "format": 4,
+                "height": 256,
+                "mipmaps": true,
+                "sha256": "a52f9028a262114d173e2eb976f2ad4ab0a51e7f1856d9224863e42cdda84e22",
+                "source": "res://asset_rubber_baseColor.png",
+                "width": 256
+              },
+              {
+                "bytes": 262143,
+                "format": 4,
+                "height": 256,
+                "mipmaps": true,
+                "sha256": "cc2a006130308bec24074024c47258834b9c697244e72c933307f91d50753d26",
+                "source": "res://asset_rubber_metallicRoughness.png",
+                "width": 256
+              },
+              {
+                "bytes": 262143,
+                "format": 4,
+                "height": 256,
+                "mipmaps": true,
+                "sha256": "e223fa47e26481bc55fdce5d8aa153f11f6bb7f8edb5abd2fe1c83fc6f3d0873",
+                "source": "res://asset_rubber_normal.png",
+                "width": 256
+              }
+            ]
+          }
+        },
+        {
+          "level": 2,
+          "source_sha256": "3218edea273c1a66244fb56fc08dcd007ae686d6ddbeea4622e05890318401c2",
+          "bundle_sha256": "754c61a7731f47864e81fe2c443b57bdc98e6617fdb06081bc57b248156e756f",
+          "native": {
+            "base_uv0_degenerate": 0,
+            "lod_index_bytes": 0,
+            "lod_levels": 0,
+            "lod_triangles": 0,
+            "lod_uv0_degenerate": 0,
+            "mesh_buffer_bytes": 168968,
+            "triangles": 4940,
+            "vertices": 4976
+          },
+          "bundle_native": {
+            "base_uv0_degenerate": 0,
+            "lod_index_bytes": 0,
+            "lod_levels": 0,
+            "lod_triangles": 0,
+            "lod_uv0_degenerate": 0,
+            "mesh_buffer_bytes": 168968,
+            "triangles": 4940,
+            "vertices": 4976
+          },
+          "visual": {
+            "bundle_aa": {
+              "changed_pixels": 0,
+              "height": 540,
+              "max_channel_delta": 0,
+              "pixel_count": 518400,
+              "pixel_identity": "PASS",
+              "png_sha256_equal": true,
+              "rgba_sha256_a": "1922971269fb17ef87d2f16c843d77a8688b8811358339da5c7ce3a534d0dd48",
+              "rgba_sha256_b": "1922971269fb17ef87d2f16c843d77a8688b8811358339da5c7ce3a534d0dd48",
+              "width": 960
+            },
+            "editor_aa": {
+              "changed_pixels": 0,
+              "height": 540,
+              "max_channel_delta": 0,
+              "pixel_count": 518400,
+              "pixel_identity": "PASS",
+              "png_sha256_equal": true,
+              "rgba_sha256_a": "1922971269fb17ef87d2f16c843d77a8688b8811358339da5c7ce3a534d0dd48",
+              "rgba_sha256_b": "1922971269fb17ef87d2f16c843d77a8688b8811358339da5c7ce3a534d0dd48",
+              "width": 960
+            },
+            "editor_bundle_ab": {
+              "changed_pixels": 0,
+              "height": 540,
+              "max_channel_delta": 0,
+              "pixel_count": 518400,
+              "pixel_identity": "PASS",
+              "png_sha256_equal": true,
+              "rgba_sha256_a": "1922971269fb17ef87d2f16c843d77a8688b8811358339da5c7ce3a534d0dd48",
+              "rgba_sha256_b": "1922971269fb17ef87d2f16c843d77a8688b8811358339da5c7ce3a534d0dd48",
+              "width": 960
+            },
+            "historical_ab": {
+              "changed_pixels": 0,
+              "height": 540,
+              "max_channel_delta": 0,
+              "pixel_count": 518400,
+              "pixel_identity": "PASS",
+              "png_sha256_equal": true,
+              "rgba_sha256_a": "1922971269fb17ef87d2f16c843d77a8688b8811358339da5c7ce3a534d0dd48",
+              "rgba_sha256_b": "1922971269fb17ef87d2f16c843d77a8688b8811358339da5c7ce3a534d0dd48",
+              "width": 960
+            },
+            "historical_bundle_ab": {
+              "changed_pixels": 0,
+              "height": 540,
+              "max_channel_delta": 0,
+              "pixel_count": 518400,
+              "pixel_identity": "PASS",
+              "png_sha256_equal": true,
+              "rgba_sha256_a": "1922971269fb17ef87d2f16c843d77a8688b8811358339da5c7ce3a534d0dd48",
+              "rgba_sha256_b": "1922971269fb17ef87d2f16c843d77a8688b8811358339da5c7ce3a534d0dd48",
+              "width": 960
+            }
+          },
+          "embedded_textures": {
+            "dependencies": [],
+            "materials": 10,
+            "promotion": "BLOCKED",
+            "textures": [
+              {
+                "bytes": 262143,
+                "format": 4,
+                "height": 256,
+                "mipmaps": true,
+                "sha256": "215f1c6c321066fb997972856fe40ed3dbb2a59316bc3e5c11fa22df292f0c6c",
+                "source": "res://asset_paint_baseColor.png",
+                "width": 256
+              },
+              {
+                "bytes": 262143,
+                "format": 4,
+                "height": 256,
+                "mipmaps": true,
+                "sha256": "9f567aefd19bbcae2a001bb208b003dea646aac16c16847b4d4c977f38814125",
+                "source": "res://asset_paint_metallicRoughness.png",
+                "width": 256
+              },
+              {
+                "bytes": 262143,
+                "format": 4,
+                "height": 256,
+                "mipmaps": true,
+                "sha256": "6c5349f5f8379e4f59d4bc416891571c37f41e863434fe537973e25d1218f262",
+                "source": "res://asset_paint_normal.png",
+                "width": 256
+              },
+              {
+                "bytes": 262143,
+                "format": 4,
+                "height": 256,
+                "mipmaps": true,
+                "sha256": "63bf3e180a3f5469ecd9bd49a4b789877b4b1f3196b196ac15f6939b7d24c545",
+                "source": "res://asset_rotor_baseColor.png",
+                "width": 256
+              },
+              {
+                "bytes": 262143,
+                "format": 4,
+                "height": 256,
+                "mipmaps": true,
+                "sha256": "450c9ca84c990096f9844140de4cbaec89557c232c30f7f746ac4b30eddf4043",
+                "source": "res://asset_rotor_metallicRoughness.png",
+                "width": 256
+              },
+              {
+                "bytes": 262143,
+                "format": 4,
+                "height": 256,
+                "mipmaps": true,
+                "sha256": "75f0eb471ff5ecdd28c94450a835832540bf37c4ba68269b5473f373f8db43e0",
+                "source": "res://asset_rotor_normal.png",
+                "width": 256
+              },
+              {
+                "bytes": 262143,
+                "format": 4,
+                "height": 256,
+                "mipmaps": true,
+                "sha256": "08d0f62688d02f3680f0605a4ce95c147e24441431f32d4dab3c4e31608ee0f9",
+                "source": "res://asset_caliper_baseColor.png",
+                "width": 256
+              },
+              {
+                "bytes": 262143,
+                "format": 4,
+                "height": 256,
+                "mipmaps": true,
+                "sha256": "49be54e38710aae91b604e5b7ac396d4690d5fbc51b3b9354ad3fb1b7e2c9ca9",
+                "source": "res://asset_caliper_metallicRoughness.png",
+                "width": 256
+              },
+              {
+                "bytes": 262143,
+                "format": 4,
+                "height": 256,
+                "mipmaps": true,
+                "sha256": "67d4bbf93e7d4b1f1da31e6411fb222ebb0c26abc608de91699df3b920e86a10",
+                "source": "res://asset_caliper_normal.png",
+                "width": 256
+              },
+              {
+                "bytes": 262143,
+                "format": 4,
+                "height": 256,
+                "mipmaps": true,
+                "sha256": "577e298ef57ed748d887a59c729ef2e6aef3f14809ead6dd651ad44a08b8f3ed",
+                "source": "res://asset_glass_baseColor.png",
+                "width": 256
+              },
+              {
+                "bytes": 262143,
+                "format": 4,
+                "height": 256,
+                "mipmaps": true,
+                "sha256": "7a3008e5a605ef9dd36beee12727e1154c99137797bf26390963e3d876ba340f",
+                "source": "res://asset_glass_metallicRoughness.png",
+                "width": 256
+              },
+              {
+                "bytes": 262143,
+                "format": 4,
+                "height": 256,
+                "mipmaps": true,
+                "sha256": "6f509fd099f0422c8931354c1917db8829c3f7487f26fae7d3af8e60fb1e2700",
+                "source": "res://asset_glass_normal.png",
+                "width": 256
+              },
+              {
+                "bytes": 262143,
+                "format": 4,
+                "height": 256,
+                "mipmaps": true,
+                "sha256": "0a8893ec288f82c63d2bbd4a02a72e4dec34b0e84de6197ee42cdab776151a6a",
+                "source": "res://asset_metal_baseColor.png",
+                "width": 256
+              },
+              {
+                "bytes": 262143,
+                "format": 4,
+                "height": 256,
+                "mipmaps": true,
+                "sha256": "31a9ac58208eb404997ceaace82068b7978593f6be1d7dc0bb58e026d056b3d2",
+                "source": "res://asset_metal_metallicRoughness.png",
+                "width": 256
+              },
+              {
+                "bytes": 262143,
+                "format": 4,
+                "height": 256,
+                "mipmaps": true,
+                "sha256": "84613280e07e1c56cfed7b1338d5d5f002ef8b351616866f1df92f2f71a6dc20",
+                "source": "res://asset_metal_normal.png",
+                "width": 256
+              },
+              {
+                "bytes": 262143,
+                "format": 4,
+                "height": 256,
+                "mipmaps": true,
+                "sha256": "459eae5e03b3cefe293fe6c15b4c01566a7cad8659182cd6b33a80601e70f6a0",
+                "source": "res://asset_carbon_baseColor.png",
+                "width": 256
+              },
+              {
+                "bytes": 262143,
+                "format": 4,
+                "height": 256,
+                "mipmaps": true,
+                "sha256": "cce6cf4dd1b27a3f2b0efcc580aa108546684f278c1c17d1168b13fe7e426c20",
+                "source": "res://asset_carbon_metallicRoughness.png",
+                "width": 256
+              },
+              {
+                "bytes": 262143,
+                "format": 4,
+                "height": 256,
+                "mipmaps": true,
+                "sha256": "cf8d55db2738e44245e64c54741f5338d32a739a1299ddbc1fc8c318065f9d2b",
+                "source": "res://asset_carbon_normal.png",
+                "width": 256
+              },
+              {
+                "bytes": 262143,
+                "format": 4,
+                "height": 256,
+                "mipmaps": true,
+                "sha256": "850de4bf9383cdf79e0831418a9889f7259045840e830b79583bb9e0d98fdac7",
+                "source": "res://asset_light_baseColor.png",
+                "width": 256
+              },
+              {
+                "bytes": 262143,
+                "format": 4,
+                "height": 256,
+                "mipmaps": true,
+                "sha256": "e23adcd0ab1b39edf720b63f064774869a70fc37e5a06077ab3cc8c0bb784946",
+                "source": "res://asset_light_metallicRoughness.png",
+                "width": 256
+              },
+              {
+                "bytes": 262143,
+                "format": 4,
+                "height": 256,
+                "mipmaps": true,
+                "sha256": "6f509fd099f0422c8931354c1917db8829c3f7487f26fae7d3af8e60fb1e2700",
+                "source": "res://asset_light_normal.png",
+                "width": 256
+              },
+              {
+                "bytes": 262143,
+                "format": 4,
+                "height": 256,
+                "mipmaps": true,
+                "sha256": "5763b64e3a932c05684342e9b9e592d656e7f576c6244f9b2b16c8ed44335767",
+                "source": "res://asset_alloy_baseColor.png",
+                "width": 256
+              },
+              {
+                "bytes": 262143,
+                "format": 4,
+                "height": 256,
+                "mipmaps": true,
+                "sha256": "7254f65b01f3aed8c8972df4d31066fdee83d58a734cdc67a2cb3b2f2ddbdd48",
+                "source": "res://asset_alloy_metallicRoughness.png",
+                "width": 256
+              },
+              {
+                "bytes": 262143,
+                "format": 4,
+                "height": 256,
+                "mipmaps": true,
+                "sha256": "dae8eff929b235df34a5f32d252abd965d6d242b44559449c27ee68bde22184f",
+                "source": "res://asset_alloy_normal.png",
+                "width": 256
+              },
+              {
+                "bytes": 262143,
+                "format": 4,
+                "height": 256,
+                "mipmaps": true,
+                "sha256": "9d6bdbe1fe6ea1bc89318309a90191ebd4c71e0c81e85e90407e314eff866cfa",
+                "source": "res://asset_tail_baseColor.png",
+                "width": 256
+              },
+              {
+                "bytes": 262143,
+                "format": 4,
+                "height": 256,
+                "mipmaps": true,
+                "sha256": "193162e33522e238402819b66976ed5e7d909907831497380ebc5b035bde358f",
+                "source": "res://asset_tail_metallicRoughness.png",
+                "width": 256
+              },
+              {
+                "bytes": 262143,
+                "format": 4,
+                "height": 256,
+                "mipmaps": true,
+                "sha256": "6f509fd099f0422c8931354c1917db8829c3f7487f26fae7d3af8e60fb1e2700",
+                "source": "res://asset_tail_normal.png",
+                "width": 256
+              },
+              {
+                "bytes": 262143,
+                "format": 4,
+                "height": 256,
+                "mipmaps": true,
+                "sha256": "a52f9028a262114d173e2eb976f2ad4ab0a51e7f1856d9224863e42cdda84e22",
+                "source": "res://asset_rubber_baseColor.png",
+                "width": 256
+              },
+              {
+                "bytes": 262143,
+                "format": 4,
+                "height": 256,
+                "mipmaps": true,
+                "sha256": "cc2a006130308bec24074024c47258834b9c697244e72c933307f91d50753d26",
+                "source": "res://asset_rubber_metallicRoughness.png",
+                "width": 256
+              },
+              {
+                "bytes": 262143,
+                "format": 4,
+                "height": 256,
+                "mipmaps": true,
+                "sha256": "e223fa47e26481bc55fdce5d8aa153f11f6bb7f8edb5abd2fe1c83fc6f3d0873",
+                "source": "res://asset_rubber_normal.png",
+                "width": 256
+              }
+            ]
+          }
+        }
+      ],
+      "switch": {
+        "distances_m": [
+          0,
+          26,
+          29,
+          72,
+          74,
+          68,
+          66,
+          23,
+          21,
+          100,
+          0
+        ],
+        "levels": [
+          0,
+          0,
+          1,
+          1,
+          2,
+          2,
+          1,
+          1,
+          0,
+          2,
+          0
+        ],
+        "status": "PASS",
+        "visible_roots": 1
+      },
+      "status": "PASS"
+    }
+  }
+}

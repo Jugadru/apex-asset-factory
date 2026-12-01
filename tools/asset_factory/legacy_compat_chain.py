@@ -61,6 +61,21 @@ def audit(args,w,a,resolution,scene="asset.glb"):
     return receipt
 
 
+def fingerprint(args,w,scene):
+    name="legacy_compat_fingerprint.gd"
+    shutil.copyfile(HERE/name,w/name)
+    out=w/"fingerprint.json"
+    require(not out.exists(),"new fingerprint required")
+    log=strict_log(run(["xvfb-run","-a",args.godot,"--path",str(w),
+        "--rendering-method","gl_compatibility","--audio-driver","Dummy",
+        "--script","res://"+name,"--",scene,str(out)],w,w/"fingerprint.log",120))
+    receipt=marker(log,"APEX_COMPAT_FINGERPRINT ")
+    data=json.loads(out.read_text())
+    require(receipt["meshes"]==len(data["meshes"])>0 and receipt["textures"]==data["unique_textures"]>0,
+            "incomplete resource fingerprint")
+    return data,digest(out)
+
+
 def compare_level(args,source,w,level):
     pbr=w/"pbr"
     size=FAMILIES[args.family]
@@ -84,6 +99,7 @@ def compare_level(args,source,w,level):
     visual={"editor_aa":compare_pngs(first,second,960,540),
             "historical_ab":compare_pngs(h/"capture.png",first,960,540)}
     require(all(exact(x) for x in visual.values()),"historical compatibility visual gate failed")
+    before_fp,before_fp_sha=fingerprint(args,c,"asset.glb")
     # Save the imported PackedScene, then copy ONLY the scene into a fresh project.
     shutil.copyfile(HERE/"legacy_compat_bundle.gd",c/"legacy_compat_bundle.gd")
     bundle=c/"asset.scn"
@@ -111,10 +127,14 @@ def compare_level(args,source,w,level):
     visual["historical_bundle_ab"]=compare_pngs(h/"capture.png",b1,960,540)
     visual["editor_bundle_ab"]=compare_pngs(first,b1,960,540)
     require(all(exact(x) for x in visual.values()),"isolated bundle visual gate failed")
+    after_fp,after_fp_sha=fingerprint(args,isolated,"asset.scn")
+    require(before_fp==after_fp and before_fp_sha==after_fp_sha,"raw resource fingerprint drift")
     require(digest(src)==digest(c/"asset.glb")==sha and digest(bundle)==digest(isolated/"asset.scn"),"input or bundle drift")
     return {"level":level,"status":"PASS","triangles":a["triangles"],"sha256":sha,
             "maps":a["maps"],"native":native,"bundle_native":native_bundle,
             "bundle_sha256":digest(bundle),"visual":visual,"profile":cfg,"embedded_textures":embedded,
+            "resource_fingerprint":{"status":"PASS","sha256":before_fp_sha,"meshes":len(before_fp["meshes"]),
+                "unique_textures":before_fp["unique_textures"]},
             "direct_gltf_equivalence":"NOT_RUN","promotion":"BLOCKED"}
 
 
