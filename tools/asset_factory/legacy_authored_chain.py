@@ -104,9 +104,18 @@ def evaluate_level(args,source,w,level):
         comparisons[x+"__"+y]=compare_pngs(pngs[x],pngs[y],960,540)
     require(digest(src)==digest(native/"asset.glb")==a["sha256"],"PBR GLB changed")
     visual=all(x["pixel_identity"]=="PASS" and x["png_sha256_equal"] for x in comparisons.values())
+    diagnostic={"status":"NOT_RUN","promotion":"BLOCKED"}
+    if level==0 and not visual:
+        try:
+            from asset_factory.legacy_authored_profile_probe import diagnose
+            diagnostic=diagnose(args,w,src,historical,native,PROFILE,pngs["editora"],capture)
+        except Exception as exc:
+            diagnostic={"status":"INCONCLUSIVE","error":str(exc),"promotion":"BLOCKED"}
+        print("APEX_AUTHORED_PROFILE "+json.dumps({"family":args.family,**diagnostic},sort_keys=True),flush=True)
     return {"level":level,"status":"PASS" if visual else "FAIL","triangles":triangles,
             "sha256":a["sha256"],"maps":a["maps"],"native":receipt,"visual":comparisons,
-            "source_sha256":source_sha,"serialized_tangents":"NOT_RUN","uv2_atlas":"NOT_RUN"}
+            "source_sha256":source_sha,"serialized_tangents":"NOT_RUN","uv2_atlas":"NOT_RUN",
+            "profile_isolation":diagnostic}
 
 def matrix(args):
     require(subprocess.check_output(["git","-C",str(ROOT),"rev-parse","HEAD"],text=True).strip()==args.candidate_sha,
