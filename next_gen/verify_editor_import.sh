@@ -3,7 +3,7 @@ set -euo pipefail
 repo="$(cd "$(dirname "$0")/.." && pwd)"
 export PYTHONPATH="$repo/tools"
 packages="$(realpath "$1")"
-mkdir -p "$2"
+mkdir "$2"
 out="$(realpath "$2")"
 godot="$(realpath "$3")"
 if [[ "$("$godot" --version)" != 4.7.2.stable.official.ed1daf0bf ]]; then
@@ -11,7 +11,8 @@ if [[ "$("$godot" --version)" != 4.7.2.stable.official.ed1daf0bf ]]; then
     exit 1
 fi
 
-for pair in gt:APEX-GT-RC3 monoposto-2012:APEX-2012-C02 monoposto-moderno:APEX-MODERNO-M01; do
+pairs="$(python3 "$repo/next_gen/fleet.py" pairs)"
+for pair in $pairs; do
     vehicle="${pair%:*}"
     source="$packages/${pair#*:}"
     stage="$out/$vehicle"

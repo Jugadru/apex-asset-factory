@@ -8,8 +8,7 @@ import shutil
 
 from asset_factory.authored_mesh_contract import validate_policy, geometry, rows, unpack
 
-VEHICLES = {"gt": "APEX-GT-RC3", "monoposto-2012": "APEX-2012-C02",
-            "monoposto-moderno": "APEX-MODERNO-M01"}
+from fleet import VEHICLES
 
 
 def digest(path):
@@ -22,6 +21,15 @@ def stage(source, destination, vehicle):
     if digest(manifest) != expected:
         raise ValueError("Unexpected release manifest")
     records = {item["path"]: item["sha256"] for item in json.loads(manifest.read_text())["artifacts"]}
+    if vehicle == "endurance":
+        pinned = json.loads(Path(__file__).with_name("endurance-e04-inputs.json").read_text())["files"]
+        if pinned["MANIFESTO.json"] != expected:
+            raise ValueError("E04 manifest lock mismatch")
+        for name, checksum in pinned.items():
+            if name == "MANIFESTO.json":
+                continue
+            if records.get(name) != checksum or digest(source / name) != checksum:
+                raise ValueError(f"E04 approved input mismatch: {name}")
     for name, checksum in records.items():
         if digest(source / name) != checksum:
             raise ValueError(f"Asset checksum mismatch: {name}")

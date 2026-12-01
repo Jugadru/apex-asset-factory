@@ -15,3 +15,7 @@ O teste de contratos local/CI apenas valida os recibos congelados; não comprova
 ## Saneamento arquitetural
 
 [Auditoria de dependências](DEPENDENCY_AUDIT_03B.md): #18 encerrada; extração das funções somente leitura usadas pelo Next-Gen. #19 permanece experimental, sem merge direto. A revalidação de quatro veículos exige ampliar a cobertura do bridge para E04.
+
+## Cobertura E04
+
+O manifesto e os sete arquivos adicionais do E04 foram fixados a partir de `qa/endurance_e04/inputs.sha256` no SHA homologado do jogo `26542ce8a36d0dfccddd70787ff335f0f597b568`. Os cinco runners usam o catálogo comum de quatro veículos. A execução completa usa diretório novo; a matriz parcial não é apresentada como homologação. Os três hashes anteriores permanecem intactos. A cobertura estrutural não substitui reexecução nativa dos pacotes privados.

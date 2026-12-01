@@ -4,7 +4,8 @@ repo="$(cd "$(dirname "$0")/.." && pwd)"
 results="$(realpath "$1")"
 blender="$(realpath "$2")"
 godot="$(realpath "$3")"
-for vehicle in gt monoposto-2012 monoposto-moderno; do
+vehicles="$(python3 "$repo/next_gen/fleet.py" names)"
+for vehicle in $vehicles; do
     stage="$results/$vehicle"
     cp "$repo/next_gen/godot/transition_probe.gd" "$stage/godot/"
     "$godot" --headless --path "$stage/godot" --script transition_probe.gd -- "$stage/reports/transition.json" "$vehicle" > "$stage/logs/transition.log" 2>&1

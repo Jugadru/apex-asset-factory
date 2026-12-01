@@ -20,3 +20,7 @@ PR #19 remains open/draft; last run 46326404168 failed all three native jobs (20
 The standard Next-Gen integration_native.sh, verify_editor_import.sh, portable_scene.sh and verify_bundled.sh still enumerate three vehicles. The bridge integration-lock.json and VEHICLES omit Endurance E04, while run.sh supports its generation. The separately registered E04 evidence is valid historical evidence but not a four-vehicle repeat of the common bridge. Before native revalidation, extend the existing bridge and runner coverage with the exact E04 package manifest, test four-vehicle staging and preserve the three previous hashes. Do not use an artistic approval manifest in place of the actual package manifest; verify source/package identity. No private package downloaded in this change.
 
 Native rerun: NOT_RUN. Candidate promotion: BLOCKED.
+
+## Follow-up — four-vehicle roster
+
+PR #19 Asset Factory closed without direct merge (2026-12-01 UTC). E04 roster added to the common bridge and five runners using the approved game manifest and exact input file hashes. No assets, geometry or profiles changed. Native revalidation still NOT_RUN pending packages; historical gate remains separate.
