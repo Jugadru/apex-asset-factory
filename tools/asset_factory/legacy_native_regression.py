@@ -229,6 +229,13 @@ def run_case(args, root, reference, lod, size, expected, historical):
               sort_keys=True,allow_nan=False),flush=True)
     print("APEX_LEGACY_CAUSAL "+json.dumps({"family":args.family,"lod":lod,**row["causal_diagnostic"]},
           sort_keys=True,allow_nan=False),flush=True)
+    try:
+        from asset_factory.uv_guard_vehicle_probe import diagnose_guard
+        row["uv_guard"] = diagnose_guard(args,root)
+    except Exception as exc:
+        row["uv_guard"] = {"status":"INCONCLUSIVE","error":str(exc),"promotion":"BLOCKED"}
+    print("APEX_UV_GUARD_VEHICLE "+json.dumps({"family":args.family,"lod":lod,
+          **{k:v for k,v in row["uv_guard"].items() if k!="outcomes"}},sort_keys=True,allow_nan=False),flush=True)
     row["status"] = "PASS" if not bad else "FAIL"
     return row
 
