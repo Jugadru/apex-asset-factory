@@ -34,18 +34,20 @@ def validate(p,uv,faces):
     oriented=Counter((t[i],t[(i+1)%3]) for t in faces for i in range(3))
     if any(n>1 for n in oriented.values()): raise ValueError("inconsistent winding")
 
-def simplify(p,uv,faces,target,*,uv2=None,normal_cos=0.8,max_collapses=256,max_attempts=4096):
+def simplify(p,uv,faces,target,*,uv2=None,normal_cos=0.8,max_collapses=256,max_attempts=4096,allow_locked_destination=False):
     faces=[tuple(t) for t in faces]; validate(p,uv,faces)
     if uv2 is not None: validate(p,uv2,faces)
     if type(target)!=int or target<1 or target>len(faces): raise ValueError("invalid target")
     if not 0<=normal_cos<=1 or type(max_collapses)!=int or max_collapses<1 or type(max_attempts)!=int or max_attempts<1: raise ValueError("invalid limit")
+    if type(allow_locked_destination)!=bool: raise ValueError("invalid destination policy")
     original=tuple(faces); _, boundary, chi=topology(faces)
     locked={v for e in boundary for v in e}
     groups=defaultdict(list)
     for i,pos in enumerate(p): groups[tuple(pos)].append(i)
     for ids in groups.values():
         if len(ids)>1: locked.update(ids)
-    accepted=0; attempts=0; rejected=Counter(); reason="constraints"
+    original_locked=locked & {v for t in faces for v in t}
+    accepted=0; attempts=0; locked_destinations=0; rejected=Counter(); reason="constraints"
     if (len(faces)-target)%2:
         return {"status":"BLOCKED","reason":"interior collapse parity","triangles":len(faces),"target":target,"accepted_collapses":0,"attempts":0}
     while len(faces)>target:
@@ -57,10 +59,13 @@ def simplify(p,uv,faces,target,*,uv2=None,normal_cos=0.8,max_collapses=256,max_a
             for a,b in edges(t): adj[a].add(b);adj[b].add(a)
         candidates=[]
         for a,b in edge_counts:
-            if a in locked or b in locked: continue
+            if a in locked and b in locked: continue
+            if not allow_locked_destination and (a in locked or b in locked): continue
             d=dot(sub(p[a],p[b]),sub(p[a],p[b])); q=dot(sub(uv[a],uv[b]),sub(uv[a],uv[b]))
             if uv2 is not None: q+=dot(sub(uv2[a],uv2[b]),sub(uv2[a],uv2[b]))
-            candidates.extend([(d+q,a,b),(d+q,b,a)])
+            # Directed collapse: protected rows may be destinations, never removed.
+            if a not in locked: candidates.append((d+q,a,b))
+            if b not in locked: candidates.append((d+q,b,a))
         changed=False
         for _,remove,keep in sorted(candidates):
             if attempts>=max_attempts:
@@ -87,6 +92,9 @@ def simplify(p,uv,faces,target,*,uv2=None,normal_cos=0.8,max_collapses=256,max_a
             except ValueError:rejected["topology"]+=1;continue
             _,bd,newchi=topology(trial)
             if bd!=boundary or newchi!=chi:rejected["boundary_or_euler"]+=1;continue
+            if not original_locked <= {v for t in trial for v in t}:
+                rejected["locked_row_lost"]+=1;continue
+            locked_destinations+=int(keep in locked)
             faces=trial;accepted+=1;changed=True;break
         if not changed:break
     validate(p,uv,faces)
@@ -94,4 +102,5 @@ def simplify(p,uv,faces,target,*,uv2=None,normal_cos=0.8,max_collapses=256,max_a
     return {"status":"PASS" if len(faces)==target else "BLOCKED","reason":None if len(faces)==target else reason,
             "original_triangles":len(original),"target":target,"triangles":len(faces),
             "indices":[v for t in faces for v in t],"accepted_collapses":accepted,"attempts":attempts,
-            "rejected_attempts":dict(rejected),"boundary_edges":len(boundary),"euler":chi}
+            "rejected_attempts":dict(rejected),"boundary_edges":len(boundary),"euler":chi,
+            "locked_destination_collapses":locked_destinations,"protected_rows":len(original_locked)}

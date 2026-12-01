@@ -46,3 +46,24 @@ class UVGuardTest(unittest.TestCase):
         self.assertEqual(len(rows),2)
         self.assertEqual(len(plans["0:0"]),1)
         self.assertEqual(sum(reasons.values()),1)
+
+    def test_directed_preserves_protected_boundary(self):
+        p=[(0.,0.,0.),(1.,0.,0.),(1.,1.,0.),(0.,1.,0.),(.5,.5,0.)]
+        uv=[(x,y) for x,y,_ in p]
+        f=[(0,1,4),(1,2,4),(2,3,4),(3,0,4)]
+        self.assertEqual(simplify(p,uv,f,2)["status"],"BLOCKED")
+        result=simplify(p,uv,f,2,uv2=uv,allow_locked_destination=True)
+        self.assertEqual(result["status"],"PASS")
+        self.assertEqual(result["locked_destination_collapses"],1)
+        ids=result["indices"]
+        new=[tuple(ids[i:i+3]) for i in range(0,len(ids),3)]
+        self.assertEqual(set(ids),{0,1,2,3})
+        self.assertEqual(topology(f)[1:],topology(new)[1:])
+        validate(p,uv,new)
+        self.assertEqual(result,simplify(p,uv,f,2,uv2=uv,allow_locked_destination=True))
+
+    def test_directed_never_removes_duplicate_position_row(self):
+        p=[(0.,0.,0.),(1.,0.,0.),(1.,1.,0.),(0.,1.,0.),(.5,.5,0.),(.5,.5,0.)]
+        uv=[(x,y) for x,y,_ in p]
+        f=[(0,1,4),(1,2,4),(2,3,4),(3,0,4)]
+        self.assertEqual(simplify(p,uv,f,2,allow_locked_destination=True)["status"],"BLOCKED")
