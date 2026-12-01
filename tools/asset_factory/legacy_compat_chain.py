@@ -87,7 +87,14 @@ def compare_level(args,source,w,level):
     # Save the imported PackedScene, then copy ONLY the scene into a fresh project.
     shutil.copyfile(HERE/"legacy_compat_bundle.gd",c/"legacy_compat_bundle.gd")
     bundle=c/"asset.scn"
-    native_run(args,c,"legacy_compat_bundle.gd",[str(bundle)],"bundle")
+    print("APEX_COMPAT_EDITOR "+json.dumps({"family":args.family,"level":level,
+        "triangles":a["triangles"],"native":native,"visual":visual,"status":"PASS"},sort_keys=True),flush=True)
+    # GPU texture readback requires a graphical backend; do not use dummy headless.
+    log=strict_log(run(["xvfb-run","-a",args.godot,"--path",str(c),
+        "--rendering-method","gl_compatibility","--audio-driver","Dummy",
+        "--script","res://legacy_compat_bundle.gd","--",str(bundle)],c,c/"bundle.log",120))
+    embedded=marker(log,"APEX_EMBEDDED_TEXTURES ")
+    require(bool(embedded["textures"]) and not embedded["dependencies"],"external bundle dependency")
     require(bundle.is_file() and bundle.stat().st_size>0,"bundle missing")
     isolated=w/"isolated"
     isolated.mkdir()
@@ -107,7 +114,7 @@ def compare_level(args,source,w,level):
     require(digest(src)==digest(c/"asset.glb")==sha and digest(bundle)==digest(isolated/"asset.scn"),"input or bundle drift")
     return {"level":level,"status":"PASS","triangles":a["triangles"],"sha256":sha,
             "maps":a["maps"],"native":native,"bundle_native":native_bundle,
-            "bundle_sha256":digest(bundle),"visual":visual,"profile":cfg,
+            "bundle_sha256":digest(bundle),"visual":visual,"profile":cfg,"embedded_textures":embedded,
             "direct_gltf_equivalence":"NOT_RUN","promotion":"BLOCKED"}
 
 
