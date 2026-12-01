@@ -42,7 +42,14 @@ def plan(args,w,source,budget):
         require("APEX_CONTINUOUS_UV2_PLAN PASS" in log and out.is_file(),"native chart receipt missing")
         plans.append([[tuple(f32(v) for v in uv) for uv in rows] for rows in json.loads(out.read_text())])
     require(plans[0]==plans[1],"connected unwrap A/A differs")
-    uv=plans[0];labels=labels_for(parts,uv)
+    uv=plans[0]
+    repair_receipt=None
+    if args.layout=="repair":
+        from asset_factory.connected_uv2_repack import repair_plan
+        uv,repair_receipt=repair_plan(parts,plans[0])
+        repeat,repeat_receipt=repair_plan(parts,plans[1])
+        require(uv==repeat and repair_receipt==repeat_receipt,"repack A/A drift")
+    labels=labels_for(parts,uv)
     packed=[(part["indices"],coords,[],[]) for part,coords in zip(parts,uv)]
     target=w/"atlas.glb"
     raw=_encode(doc,decoded,packed)
@@ -69,6 +76,9 @@ def plan(args,w,source,budget):
     structural["source_sha256"]=qa["sha256"]
     structural["atlas_sha256"]=result["sha256"]
     structural["plan_aa"]="PASS"
+    structural["layout"]=args.layout
+    if repair_receipt is not None:
+        structural["repair"]=repair_receipt
     require(digest(source)==qa["sha256"],"atlas source changed")
     return target,expected,labels,structural
 
@@ -135,6 +145,7 @@ def evaluate(args,source,w,level):
 def main():
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument("--family",choices=FAMILIES,required=True)
+    p.add_argument("--layout",choices=("connected","repair"),default="connected")
     for k in ("workspace","candidate-sha","blender","godot"):p.add_argument("--"+k,required=True)
     args=p.parse_args()
     require(subprocess.check_output(["git","-C",str(ROOT),"rev-parse","HEAD"],text=True).strip()==args.candidate_sha,"checkout drift")
