@@ -213,6 +213,14 @@ def run_case(args, root, reference, lod, size, expected, historical):
             bad.append("native generated LOD metrics differ from reference")
     except Exception as exc:
         bad.append("comparison: " + str(exc))
+    # Independent causal probes cannot turn a failed original gate into PASS.
+    try:
+        from asset_factory.legacy_causal_probe import diagnose
+        row["causal_diagnostic"] = diagnose(args,root,lod)
+    except Exception as exc:
+        row["causal_diagnostic"] = {"status":"INCONCLUSIVE","error":str(exc),"promotion":"BLOCKED"}
+    print("APEX_LEGACY_CAUSAL "+json.dumps({"family":args.family,"lod":lod,**row["causal_diagnostic"]},
+          sort_keys=True,allow_nan=False),flush=True)
     row["status"] = "PASS" if not bad else "FAIL"
     return row
 
