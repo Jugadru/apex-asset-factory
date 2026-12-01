@@ -1,6 +1,6 @@
 # Architecture sanitation phase 1 — candidate 0.3.0.3B
 
-Exact prior head 70edf61ea7d9ec681e2c29716333912e7d918097: contracts 168 PASS (46720153600); native strict FAIL all six (46720153572). Strict Guard 17/464, directed 29/464. Directed fixes 18 stock-invalid targets; remaining 435 targets blocked. Do not select either variant for production. No third UV Guard variant in this phase.
+Exact prior head 70edf61ea7d9ec681e2c29716333912e7d918097: contracts 168 PASS (46720153600); native strict FAIL all six (46720153572). Strict Guard 17/464, directed 29/464. Directed fixes 22 stock-invalid targets; remaining 435 targets blocked. Do not select either variant for production. No third UV Guard variant in this phase.
 
 520 provenance: commit 67ec6595fcb4ca8b6522cd683d2d8a9ccda0f2bf added literal per-case counts to native_atlas_qa.py; v0.3.0.2 summary has no automatic surface count. Source of those literal numbers not established by that diff. Keep gate untouched; not a demonstrated historical PASS. Counts represent surface levels, not 520 car assets.
 
