@@ -236,6 +236,15 @@ def run_case(args, root, reference, lod, size, expected, historical):
         row["uv_guard"] = {"status":"INCONCLUSIVE","error":str(exc),"promotion":"BLOCKED"}
     print("APEX_UV_GUARD_VEHICLE "+json.dumps({"family":args.family,"lod":lod,
           **{k:v for k,v in row["uv_guard"].items() if k!="outcomes"}},sort_keys=True,allow_nan=False),flush=True)
+    try:
+        from asset_factory.legacy_architecture_probe import investigate
+        row["architecture"] = investigate(args,root,lod)
+    except Exception as exc:
+        row["architecture"] = {"status":"INCONCLUSIVE","error":str(exc),"promotion":"BLOCKED"}
+    architecture = dict(row["architecture"])
+    if "native_target_feasibility" in architecture:
+        architecture["native_target_feasibility"] = {k:v for k,v in architecture["native_target_feasibility"].items() if k!="outcomes"}
+    print("APEX_ARCHITECTURE "+json.dumps({"family":args.family,"lod":lod,**architecture},sort_keys=True,allow_nan=False),flush=True)
     row["status"] = "PASS" if not bad else "FAIL"
     return row
 
