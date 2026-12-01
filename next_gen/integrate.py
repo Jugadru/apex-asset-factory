@@ -6,9 +6,7 @@ import math
 from pathlib import Path
 import shutil
 
-from asset_factory.explicit_lod import validate_policy
-from asset_factory.serialized_tangents import geometry, rows
-from asset_factory.visual_isolation import unpack
+from asset_factory.authored_mesh_contract import validate_policy, geometry, rows, unpack
 
 VEHICLES = {"gt": "APEX-GT-RC3", "monoposto-2012": "APEX-2012-C02",
             "monoposto-moderno": "APEX-MODERNO-M01"}

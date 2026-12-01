@@ -12,25 +12,9 @@ import struct
 
 from asset_factory.material_factory import glb
 from asset_factory.validate_glb import MAX_BYTES, MAX_JSON, require, unique, reject_constant
+from asset_factory.authored_mesh_contract import sha, unpack
 from asset_factory.atlas_capture import capture_full_detail
 from asset_factory.pixel_compare import compare_pngs
-
-
-def sha(raw):
-    return hashlib.sha256(raw).hexdigest()
-
-
-def unpack(raw):
-    require(28<=len(raw)<=MAX_BYTES,"GLB size")
-    require(struct.unpack_from("<4sII",raw)==(b"glTF",2,len(raw)),"GLB header")
-    n,tag=struct.unpack_from("<I4s",raw,12)
-    require(tag==b"JSON" and 0<n<=MAX_JSON and n%4==0 and 28+n<=len(raw),"JSON chunk")
-    doc=json.loads(raw[20:20+n],object_pairs_hook=unique,parse_constant=reject_constant)
-    size,tag=struct.unpack_from("<I4s",raw,20+n)
-    require(tag==b"BIN\0" and size%4==0 and 28+n+size==len(raw),"BIN chunk")
-    require(len(doc["buffers"])==1 and "uri" not in doc["buffers"][0],"embedded buffer required")
-    require(all("uri" not in i for i in doc["images"]),"embedded images required")
-    return doc,raw[28+n:]
 
 
 def variant(raw,*,remove_uv2=False,remove_normal=False):

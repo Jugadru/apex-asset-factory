@@ -7,31 +7,9 @@ import re
 
 from asset_factory.validate_glb import inspect, require, unique, reject_constant
 
-DEFAULT_THRESHOLDS=(25.,70.,140.)
-DEFAULT_HYSTERESIS=3.
-LEVELS=4
-
-
-def number(x):
-    return type(x) in (int,float) and math.isfinite(x) and 0<=x<1e9
-
-
-def validate_policy(thresholds,hysteresis):
-    require(type(thresholds) in (list,tuple) and len(thresholds)==3
-            and all(number(x) and x>0 for x in thresholds),"three finite positive thresholds required")
-    require(number(hysteresis) and hysteresis>0 and thresholds[0]>hysteresis
-            and all(b-a>2*hysteresis for a,b in zip(thresholds,thresholds[1:])),
-            "overlapping hysteresis bands")
-
-
-def select_level(distance,current,thresholds=DEFAULT_THRESHOLDS,hysteresis=DEFAULT_HYSTERESIS):
-    validate_policy(thresholds,hysteresis)
-    require(number(distance) and type(current) is int and 0<=current<LEVELS,"invalid LOD state")
-    while current<LEVELS-1 and distance>=thresholds[current]+hysteresis:
-        current+=1
-    while current>0 and distance<=thresholds[current-1]-hysteresis:
-        current-=1
-    return current
+from asset_factory.authored_mesh_contract import (
+    DEFAULT_THRESHOLDS, DEFAULT_HYSTERESIS, LEVELS, number, validate_policy, select_level,
+)
 
 
 def verify_manifest(manifest):

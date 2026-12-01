@@ -11,3 +11,7 @@ Preservação de regressões dos quatro veículos Next-Gen (16 LODs autorados). 
 Antes de promoção: executar novamente os 16 LODs nos motores fixados, verificar UV0/UV2, sobreposição, tangentes, PBR, pivôs, transições, PNG/pixel A/A e A/B e estabilidade com grade de carros. Comparar com hashes de manifesto, preservar veículos históricos e exigir FAST oficial no SHA candidato do jogo caso haja integração. Acesso aos pacotes privados necessário. Nenhuma aprovação nova inferida de recibos antigos. Sem merge automático.
 
 O teste de contratos local/CI apenas valida os recibos congelados; não comprova nova execução Blender/Godot. Status inicial de reprodução e promoção: NOT_RUN/BLOCKED.
+
+## Saneamento arquitetural
+
+[Auditoria de dependências](DEPENDENCY_AUDIT_03B.md): #18 encerrada; extração das funções somente leitura usadas pelo Next-Gen. #19 permanece experimental, sem merge direto. A revalidação de quatro veículos exige ampliar a cobertura do bridge para E04.
