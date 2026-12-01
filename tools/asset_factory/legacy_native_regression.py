@@ -219,6 +219,14 @@ def run_case(args, root, reference, lod, size, expected, historical):
         row["causal_diagnostic"] = diagnose(args,root,lod)
     except Exception as exc:
         row["causal_diagnostic"] = {"status":"INCONCLUSIVE","error":str(exc),"promotion":"BLOCKED"}
+    if (args.family=="2012" and lod in (0,1)) or (args.family=="endurance" and lod==0):
+        try:
+            from asset_factory.legacy_uv0_crossover import diagnose_crossover
+            row["uv0_crossover"]=diagnose_crossover(args,root,size)
+        except Exception as exc:
+            row["uv0_crossover"]={"status":"INCONCLUSIVE","error":str(exc),"promotion":"BLOCKED"}
+        print("APEX_UV0_CROSSOVER "+json.dumps({"family":args.family,"lod":lod,**row["uv0_crossover"]},
+              sort_keys=True,allow_nan=False),flush=True)
     print("APEX_LEGACY_CAUSAL "+json.dumps({"family":args.family,"lod":lod,**row["causal_diagnostic"]},
           sort_keys=True,allow_nan=False),flush=True)
     row["status"] = "PASS" if not bad else "FAIL"

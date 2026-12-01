@@ -15,3 +15,26 @@ Five probes: original untextured pre-repair, repaired untextured, PBR default, s
 2012 LOD0/1 same-generator repeated default and one-thread exports are byte-identical in all three tested comparisons. Between independently rebuilt reference and candidate, only TEXCOORD_0 differs: 90/96 rows, max delta 5.960464477539063e-8; positions, normals and indices exact. Thread scheduling is not supported as the explanation by this sample; underlying UV arithmetic difference remains open. Default/full-detail differences remain 1/0 and 3/1 pixels. No rounding or relaxed gates.
 
 Prepack route INCONCLUSIVE on all six; old diagnostic retained only final shutdown warnings, hiding the original error. Replacement uses GLTFState.get_meshes/get_nodes directly without scene instantiation or editor import, preserving node instances; locally the direct resource API executed on the prior synthetic two-triangle fixture under exact Godot 4.7.2 archive hash. This is not a native vehicle result. Sweep normal_merge_angle 5/20/45 using separate identical GLB copies to distinguish sensitivity to merging; no new profile selected. Error receipt now preserves initial ERROR lines. Existing strict gate and historical evidence unchanged; fresh CI required.
+
+## Reproduction — CI 46710525481 (f38517bf733d52309ffe85b33ab1787a5e61d52e)
+158 contracts passed (46710525544). All six native cases failed strict gates.
+Prepack now MEASURED in all six: same 464 generated levels and 906 exact
+zero UV areas as repaired/PBR routes. Angle 5 and 45 changed level counts
+but did not change generated degeneracy counts in any case. This locates
+the issue before ArrayMesh packing, not a compression-only fault.
+GT LOD2 prepack also reports two geometric zero-area triangles. The
+2012 LOD0/1 reference/candidate source differed only in UV0, 94/88 rows
+(max absolute delta 5.960464477539063e-8). LOD0 repeated exports matched;
+LOD1 default repeats differed in 8 rows, single-thread repeats matched.
+This is evidence of run variability, not proof of a general threading fix.
+
+New controlled UV0 crossover diagnostic: require identical source
+documents, isolated float32 UV views and identical bytes elsewhere.
+Transplant reference UV0 into a disposable candidate copy; rerun the
+same repair, PBR generator and captures for no-op control and crossover.
+Compare against original candidate/reference captures in default and full
+detail. Reject aliases/overlapping views/non-UV drift. Record exact PNG
+and RGBA results; do not alter source receipts, strict gates, LOD counts,
+or promote based on diagnostics. Run for 2012 LOD0/1 and Endurance LOD0.
+Native result NOT_RUN until fresh CI. Crossover is a cause-isolation
+experiment, not a production UV patch.
