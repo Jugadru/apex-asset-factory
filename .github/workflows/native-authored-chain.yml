@@ -31,24 +31,7 @@ jobs:
         run: |
           set -euo pipefail
           cd "$RUNNER_TEMP"
-          base='https://cdn.builder.blender.org/download/daily/archive/blender-5.3.0-candidate%2Bv53.f78a5e153839-linux.x86_64-release.tar.xz'
-          expected='03f596bfe6f0de401afaf41de394837ce82d059210cda87a05e73d059e5e3afc'
-          if [[ -n "$BLENDER_ARCHIVE_MIRROR" ]]; then
-            # Explicit repository-maintainer supplied byte-identical archive.
-            # Never derive the trusted digest from a mirror.
-            [[ "$BLENDER_ARCHIVE_MIRROR" == https://* ]] || exit 1
-            echo 'Using explicitly configured pinned archive mirror; original SHA-256 required.'
-            curl --fail --location --proto '=https' --proto-redir '=https' --tlsv1.2 --retry 2 --max-time 300 "$BLENDER_ARCHIVE_MIRROR" -o blender.tar.xz
-          else
-            curl --fail --location --proto '=https' --proto-redir '=https' --tlsv1.2 --retry 2 --max-time 300 "$base.sha256" -o blender.publisher.sha256
-            read -r published _ < <(awk 'NR == 1 {print $1}' blender.publisher.sha256)
-            if [[ "${published,,}" != "$expected" ]]; then
-              printf '::error::Pinned Blender RC publisher SHA-256 differs. Expected %s, published %s.\n' "$expected" "$published"
-              exit 1
-            fi
-            curl --fail --location --proto '=https' --proto-redir '=https' --tlsv1.2 --retry 2 --max-time 300 "$base" -o blender.tar.xz
-          fi
-          echo "$expected  blender.tar.xz" | sha256sum -c -
+          python3 -I "$GITHUB_WORKSPACE/tools/acquire_pinned_blender.py" "$RUNNER_TEMP"
           curl --fail --location --proto '=https' --tlsv1.2 --retry 2 --max-time 300 'https://github.com/godotengine/godot/releases/download/4.7.2-stable/Godot_v4.7.2-stable_linux.x86_64.zip' -o godot.zip
           echo 'cadd3204e728a35d3f13adb7fd0d7902636b79f6b95c40c265eb73b6c35329e4  godot.zip' | sha256sum -c -
           mkdir runtime-blender runtime-godot
