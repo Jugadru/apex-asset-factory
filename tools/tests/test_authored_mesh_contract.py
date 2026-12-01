@@ -1,7 +1,5 @@
 """Dependency isolation, not a new native homologation."""
 import ast
-import json
-import os
 from pathlib import Path
 import subprocess
 import sys
@@ -25,7 +23,16 @@ class AuthoredMeshContractTest(unittest.TestCase):
 
     def test_next_gen_import_does_not_load_experiments(self):
         code = """import runpy,sys
-runpy.run_path(sys.argv[1], run_name='dependency_probe')
+from pathlib import Path
+# Match direct script execution: the entrypoint's directory is importable.
+# -I still excludes ambient PYTHONPATH and user site packages.
+entry = Path(sys.argv[1]).resolve()
+sys.path.insert(0, str(entry.parent))
+namespace = runpy.run_path(str(entry), run_name='dependency_probe')
+import fleet
+assert Path(fleet.__file__).resolve() == entry.with_name('fleet.py')
+assert namespace['VEHICLES'] is fleet.VEHICLES
+assert len(fleet.VEHICLES) == 4
 banned = ('explicit_lod', 'serialized_tangents', 'visual_isolation',
           'atlas_capture', 'stage_pbr', 'uv_atlas', 'paired_atlas_export',
           'tangent_recovery', 'native_atlas_qa', 'explicit_gt_native')
@@ -33,10 +40,11 @@ loaded = sorted(k for k in sys.modules if k.startswith('asset_factory.'))
 assert not any('asset_factory.' + name in loaded for name in banned), loaded
 assert 'asset_factory.authored_mesh_contract' in loaded
 """
-        subprocess.run([sys.executable, "-I", "-c",
+        result = subprocess.run([sys.executable, "-I", "-c",
                         "import sys; sys.path.insert(0, sys.argv.pop(1)); " + code,
                         str(ROOT/"tools"), str(ROOT/"next_gen/integrate.py")],
-                       cwd=ROOT, check=True, capture_output=True, text=True, timeout=30)
+                       cwd=ROOT, check=False, capture_output=True, text=True, timeout=30)
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
 
     def test_stable_module_has_only_read_only_validation_dependencies(self):
         tree = ast.parse((ROOT/"tools/asset_factory/authored_mesh_contract.py").read_text())
