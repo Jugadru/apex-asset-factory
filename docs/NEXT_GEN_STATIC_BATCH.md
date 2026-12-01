@@ -131,3 +131,22 @@ to LOD0. Require exact A/A and A/B, equal primitive counts per state,
 fewer draw calls, correct active visibility, complete rollback and
 singleton/duplicate controls. Distances are synthetic inputs, not camera
 distance measurements. No vehicle package, gameplay or version change.
+
+## Stable LOD membership reuse
+Native CI 46542196049 PASS: five mixed LOD states, 161 -> 5 calls for
+all LOD0 (30722 primitives), 161 -> 17 for mixed levels (14402),
+zero differing pixels in every state, rollback/singleton controls PASS.
+All earlier native fixtures passed and 144 contracts passed (46542196056).
+
+New sync_stable validates the exact active membership, including individual
+sources, and reuses existing MultiMesh nodes when membership is unchanged.
+Caller must still release before actually switching LOD. A changed or
+duplicate membership rejects and releases; no silent partial rebind.
+The original fixture remains unchanged and reruns. New fixture reproduces
+all five states, checks group instance IDs on the hysteresis hold, counts
+four builds/one reuse, checks exact visual and primitive parity and
+membership failure rollback. Twelve alternating paired CPU submission
+measurements compare stable sync against release/bind/sync for the same
+40-part membership. Report raw times and medians, not an FPS claim or
+a guaranteed speedup. Physical GPU and real packages remain NOT_RUN.
+No asset or version change.

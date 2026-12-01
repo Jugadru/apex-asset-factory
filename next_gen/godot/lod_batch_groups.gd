@@ -5,11 +5,15 @@ extends RefCounted
 const Batch = preload("res://dynamic_grid_batch.gd")
 var batches: Array[RefCounted]=[]
 var error: String=""
+var bound_ids: Dictionary={}
+var batched_ids: Dictionary={}
 
 func release() -> void:
     for item in batches:
         item.restore()
     batches.clear()
+    bound_ids.clear()
+    batched_ids.clear()
 
 func bind(anchor: Node3D, active_parts: Array[MeshInstance3D]) -> bool:
     if not batches.is_empty():
@@ -18,6 +22,8 @@ func bind(anchor: Node3D, active_parts: Array[MeshInstance3D]) -> bool:
     if not is_instance_valid(anchor) or not anchor.is_inside_tree() or anchor.global_transform!=Transform3D.IDENTITY or not anchor.is_visible_in_tree():
         error="invalid batch anchor"
         return false
+    bound_ids.clear()
+    batched_ids.clear()
     var seen := {}
     var groups := {}
     var probe := Batch.new()
@@ -45,6 +51,9 @@ func bind(anchor: Node3D, active_parts: Array[MeshInstance3D]) -> bool:
             error=batch.error
             return false
         batches.append(batch)
+        for part in parts:
+            batched_ids[part.get_instance_id()]=true
+    bound_ids=seen.duplicate()
     return true
 
 func sync() -> bool:
@@ -54,3 +63,29 @@ func sync() -> bool:
             release()
             return false
     return true
+
+## Stable membership fast path. No regrouping or LOD visibility changes.
+## Caller must release BEFORE switching active LODs. Changed membership
+## triggers rollback, not silent rebinding.
+func sync_stable(active_parts: Array[MeshInstance3D]) -> bool:
+    if bound_ids.is_empty() or active_parts.size()!=bound_ids.size():
+        release()
+        error="active membership changed"
+        return false
+    var seen := {}
+    for part in active_parts:
+        if not is_instance_valid(part) or not part.is_inside_tree():
+            release()
+            error="invalid active source"
+            return false
+        var id := part.get_instance_id()
+        if not bound_ids.has(id) or seen.has(id):
+            release()
+            error="active membership changed or duplicate"
+            return false
+        seen[id]=true
+        if not batched_ids.has(id) and not part.is_visible_in_tree():
+            release()
+            error="individual source no longer visible"
+            return false
+    return sync()
