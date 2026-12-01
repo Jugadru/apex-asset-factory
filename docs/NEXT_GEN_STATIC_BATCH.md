@@ -171,3 +171,23 @@ Report medians and samples; speedup is not assumed and an unsuccessful
 performance result does not justify default adoption. All prior fixtures
 rerun. Real packages and physical GPU tests remain NOT_RUN; no version
 or asset change.
+
+## Bulk decision and real-package inventory readiness
+CI 46548501091 PASS: exact float32 bytes, six poses, zero pixel differences
+and fallback. 16 paired CPU submission samples: individual median 151.5 us,
+bulk 175.5 us (+15.84% time); retain individual default. Stable reuse
+332.5 us vs rebuild 1628 us on same run (separate fixture). Contracts
+144 PASS (46548500950). No FPS or physical GPU inference.
+
+Fix real inventory runner log paths: secure_run requires log.parent==work,
+so use the staged logs directory as cwd and absolute project path. Headless
+import remains the existing pipeline; inventory itself requires a graphical
+GL backend, since raw mesh inspection must not rely on dummy rendering.
+Run from X11 or via xvfb-run (software GL accepted for inventory, not GPU
+benchmark). Inventory compares strict, shadow-compatible and multi-surface
+profiles without modifying GI, materials or geometry. Groups account for
+shadow mode and surface count; protect historical GT BodyShell even when
+legacy contract omits paint_nodes, reject non-leaves, inspect every surface
+override. Extended synthetic fixture asserts counts and exclusions; native
+runner parse-only check and Python syntax check added. Actual 12-package
+inventory still NOT_RUN, private bytes unavailable. No game promotion.

@@ -1,5 +1,6 @@
 extends SceneTree
 const Batch = preload("res://static_grid_batch.gd")
+const Inventory = preload("res://batch_inventory.gd")
 
 func _initialize() -> void:
     call_deferred("run")
@@ -111,6 +112,21 @@ func run() -> void:
         if not part.visible or part.mesh!=mesh:
             fail("negative control changed originals")
             return
+    var vehicles: Array[Node3D]=[grid]
+    var strict := Inventory.new().scan(vehicles,{})
+    var expanded := Inventory.new().scan(vehicles,{},true,true)
+    if strict["technical_candidates"]!=0 or expanded["technical_candidates"]!=40 or expanded["theoretical_single_pass_submission_savings"]!=78:
+        fail("expanded inventory accounting")
+        return
+    parts[0].cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+    parts[1].set_surface_override_material(1,material)
+    parts[2].name="BodyShell"
+    var guarded := Inventory.new().scan(vehicles,{},true,true)
+    if guarded["technical_candidates"]!=38 or guarded["shared_group_sizes"]!=[37] or guarded["theoretical_single_pass_submission_savings"]!=72 or guarded["excluded"].get("material_override",0)!=1 or guarded["excluded"].get("livery_or_roof",0)!=1:
+        fail("expanded inventory exclusions "+JSON.stringify(guarded))
+        return
+    parts[0].cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+    parts[1].set_surface_override_material(1,null)
     var baseline := await sample()
     var a := shot()
     var aa := await sample()
