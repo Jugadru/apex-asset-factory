@@ -150,3 +150,24 @@ measurements compare stable sync against release/bind/sync for the same
 40-part membership. Report raw times and medians, not an FPS claim or
 a guaranteed speedup. Physical GPU and real packages remain NOT_RUN.
 No asset or version change.
+
+## Bulk transform upload (experimental)
+CI 46547051631 PASS: stable membership reuse retained exact images,
+primitives and draw calls; 12 samples per mode, medians 1241.5 us
+release/bind/sync and 328 us stable sync. 144 contracts PASS
+(46547051614). CPU submission only, not FPS.
+
+New optional use_bulk flag packs the complete 3D transform-only buffer
+and submits it once, instead of one setter per instance. Default remains
+the approved individual setter path. Validate all sources and layout
+before touching the buffer. Reject color/custom data and non-3D layouts;
+no skipped resource or instance checks. Keep aggregate AABB and rollback.
+Fixture exercises six poses including rotations about three axes, compares
+float32 buffer bytes against individual setters after an intervening
+different pose, and retains exact native A/A, A/B, primitive count and
+draw-call reduction gates. Compare 16 alternating CPU submissions per
+mode, including validation/packing, excluding pose generation/rendering.
+Report medians and samples; speedup is not assumed and an unsuccessful
+performance result does not justify default adoption. All prior fixtures
+rerun. Real packages and physical GPU tests remain NOT_RUN; no version
+or asset change.

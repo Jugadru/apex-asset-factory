@@ -28,7 +28,7 @@ func abort_sync(reason: String) -> bool:
     restore()
     return reject(reason)
 
-func sync_transforms() -> bool:
+func sync_transforms(use_bulk: bool = false) -> bool:
     if originals.is_empty():
         return reject("dynamic batch not active")
     if not is_instance_valid(anchor) or not anchor.is_inside_tree() or not anchor.is_visible_in_tree() or anchor.global_transform!=Transform3D.IDENTITY:
@@ -38,6 +38,8 @@ func sync_transforms() -> bool:
     var mm := batch.multimesh
     if mm==null or mm.mesh!=source_mesh or mm.instance_count!=originals.size() or mm.visible_instance_count not in [-1,originals.size()] or batch.layers!=layer_mask or int(batch.cast_shadow)!=shadow_mode:
         return abort_sync("batch resource changed")
+    if mm.transform_format!=MultiMesh.TRANSFORM_3D or mm.use_colors or mm.use_custom_data:
+        return abort_sync("unsupported instance buffer layout")
     var reason := resource_rejection(source_mesh,surface_policy)
     if not reason.is_empty():
         return abort_sync(reason)
@@ -51,7 +53,30 @@ func sync_transforms() -> bool:
         var b := t * source_mesh.get_aabb()
         bounds=b if transforms.is_empty() else bounds.merge(b)
         transforms.append(t)
-    for i in range(transforms.size()):
-        mm.set_instance_transform(i,transforms[i])
+    if use_bulk:
+        # Godot 3D transform-only layout: three rows, each with translation.
+        # No color/custom fields, no geometry or material data in this buffer.
+        var buffer := PackedFloat32Array()
+        if buffer.resize(transforms.size()*12)!=OK:
+            return abort_sync("instance buffer allocation failed")
+        for i in range(transforms.size()):
+            var t := transforms[i]
+            var k := i*12
+            buffer[k]=t.basis.x.x
+            buffer[k+1]=t.basis.y.x
+            buffer[k+2]=t.basis.z.x
+            buffer[k+3]=t.origin.x
+            buffer[k+4]=t.basis.x.y
+            buffer[k+5]=t.basis.y.y
+            buffer[k+6]=t.basis.z.y
+            buffer[k+7]=t.origin.y
+            buffer[k+8]=t.basis.x.z
+            buffer[k+9]=t.basis.y.z
+            buffer[k+10]=t.basis.z.z
+            buffer[k+11]=t.origin.z
+        mm.buffer=buffer
+    else:
+        for i in range(transforms.size()):
+            mm.set_instance_transform(i,transforms[i])
     mm.custom_aabb=bounds
     return true
