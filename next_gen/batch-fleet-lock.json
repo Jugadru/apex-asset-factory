@@ -1,0 +1,46 @@
+{
+  "schema": 1,
+  "staging_commit": "3effb518a954e9f30ea9a66c98f982586027fc8b",
+  "families": {
+    "gt": {
+      "directory": "APEX-GT-RC3",
+      "manifest_sha256": "d4461f79520ec3c92832401ad26c7b0d5d62a12ab85846a7856174360cf475aa",
+      "glb_sha256": [
+        "3b4ba61ead27e7ab512720e43e23676a12c4490c7b66366dcc2d10c9f701df68",
+        "b52a89ad97d035237f00c03e487ef227ecee77225539ea28baead4bfe9ffb087",
+        "8785268c5842ea0f957e7008520c13800535af5a057c4ffe0b1f98305042942f",
+        "3b9568d11d2bd6c21cbc48dd1845df39d00c23b9cc4af211bfccdb0dc65ef806"
+      ]
+    },
+    "monoposto-2012": {
+      "directory": "APEX-2012-C02",
+      "manifest_sha256": "d1505e4ae1c4388473e95ce22fbb1fef8cf105fc3a9153df9a521596fff67265",
+      "glb_sha256": [
+        "a59bcf82026ef888d9afdea1cc8c0b8e9d680a46d2eee27026701926bc1fbbfc",
+        "f278c35fac1300ded05499f1344f7055f05a54944826bf5e80e79bc7841731cf",
+        "c24faf8d52ed439e2a73be83467bc0034f0323e94db9785da33ebd32e8dd2d61",
+        "0f48f5b0df19c98cd76fd3b6ab2c73ccc4861a5ec3ecda26e0dab704e22d9df7"
+      ]
+    },
+    "monoposto-moderno": {
+      "directory": "APEX-MODERNO-M01",
+      "manifest_sha256": "7e185053fc8a631cff65388c2bd2798aaab9000732f245a36c3309bd7e3797a3",
+      "glb_sha256": [
+        "d1ba14f9876229af83874758507e3d5c4b821a3835ffe622a7f0e0a1e407947f",
+        "f2921461fe379681f94029b510a13312868d8cc67be500bf54799a83bce53594",
+        "167ad18545e776afa7cf05bd7ca151d91fa0596d46941e72f4731d9fbaaf8de0",
+        "01e0ec52697f6b50830a1db3b98be975ee67aa8f4e8ffbf5eea12929fa33d147"
+      ]
+    },
+    "endurance": {
+      "directory": "APEX-ENDURANCE-E04",
+      "manifest_sha256": "78c316197f110a14511175502c7195d88fd2dc8a702b42e4b3ce2b9716fd4350",
+      "glb_sha256": [
+        "55e1890529a7d279da2811281c19cbc2c1a97a81640e0553e965f67b343f5894",
+        "ac2f2090b48e60cb8872d08edc11fbf65c8966aedf4dbffa09385737ff0705f3",
+        "a49ef672bbb7cb94a77744c75674548ca17c7b3930fec312254072f132c95fd3",
+        "b9e3ebb1be77a881dc6239809b86b2634fe475b7182eb8b2fc4adc5c25994efb"
+      ]
+    }
+  }
+}

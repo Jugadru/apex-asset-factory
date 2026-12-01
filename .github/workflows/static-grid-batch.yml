@@ -1,0 +1,93 @@
+name: Asset Factory - static grid batching experiment
+on:
+  pull_request:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  native:
+    if: github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref == 'experiment/next-gen-performance-audit'
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    env:
+      LIBGL_ALWAYS_SOFTWARE: '1'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+          ref: ${{ github.event.pull_request.head.sha }}
+      - name: Pinned Godot 4.7.2
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP"
+          curl --fail --location --proto '=https' --tlsv1.2 --retry 2 --max-time 300 'https://github.com/godotengine/godot/releases/download/4.7.2-stable/Godot_v4.7.2-stable_linux.x86_64.zip' -o godot.zip
+          echo 'cadd3204e728a35d3f13adb7fd0d7902636b79f6b95c40c265eb73b6c35329e4  godot.zip' | sha256sum -c -
+          unzip -q godot.zip -d godot
+          "$RUNNER_TEMP/godot/Godot_v4.7.2-stable_linux.x86_64" --version
+      - name: Synthetic exact pixel and draw-call test
+        run: |
+          set -euo pipefail
+          w="$RUNNER_TEMP/static-grid-batch"
+          mkdir "$w"
+          cp next_gen/godot/static_grid_batch.gd next_gen/godot/static_grid_fixture.gd next_gen/godot/batch_inventory.gd next_gen/godot/shadow_grid_fixture.gd next_gen/godot/multi_surface_fixture.gd next_gen/godot/dynamic_grid_batch.gd next_gen/godot/dynamic_grid_fixture.gd next_gen/godot/lod_batch_groups.gd next_gen/godot/lod_batch_fixture.gd next_gen/godot/lod_reuse_fixture.gd next_gen/godot/bulk_transform_fixture.gd next_gen/godot/vehicle_batch_inventory.gd tools/asset_factory/explicit_lod_controller.gd "$w/"
+          printf '[application]\nconfig/name="APEX Static Grid Batch"\n[display]\nwindow/size/viewport_width=960\nwindow/size/viewport_height=540\nwindow/vsync/vsync_mode=0\n[rendering]\nrenderer/rendering_method="gl_compatibility"\n' > "$w/project.godot"
+          xvfb-run -a "$RUNNER_TEMP/godot/Godot_v4.7.2-stable_linux.x86_64" --path "$w" --audio-driver Dummy --script res://static_grid_fixture.gd 2>&1 | tee "$w/result.log"
+          grep -E '^APEX_STATIC_BATCH .*"status":"PASS"' "$w/result.log"
+          if grep -E 'SCRIPT ERROR|ERROR:|Parse Error' "$w/result.log"; then exit 1; fi
+      - name: Lit PBR grid with real shadow control
+        run: |
+          set -euo pipefail
+          w="$RUNNER_TEMP/static-grid-batch"
+          xvfb-run -a "$RUNNER_TEMP/godot/Godot_v4.7.2-stable_linux.x86_64" --path "$w" --audio-driver Dummy --script res://shadow_grid_fixture.gd 2>&1 | tee "$w/shadow.log"
+          grep -E '^APEX_SHADOW_BATCH .*"status":"PASS"' "$w/shadow.log"
+          if grep -E 'SCRIPT ERROR|ERROR:|Parse Error' "$w/shadow.log"; then exit 1; fi
+      - name: Multi-surface PBR exact equivalence and rollback
+        run: |
+          set -euo pipefail
+          w="$RUNNER_TEMP/static-grid-batch"
+          xvfb-run -a "$RUNNER_TEMP/godot/Godot_v4.7.2-stable_linux.x86_64" --path "$w" --audio-driver Dummy --script res://multi_surface_fixture.gd 2>&1 | tee "$w/multi-surface.log"
+          grep -E '^APEX_MULTI_SURFACE_BATCH .*"status":"PASS"' "$w/multi-surface.log"
+          if grep -E 'SCRIPT ERROR|ERROR:|Parse Error' "$w/multi-surface.log"; then exit 1; fi
+      - name: Dynamic multi-surface poses with shadows and rollback
+        run: |
+          set -euo pipefail
+          w="$RUNNER_TEMP/static-grid-batch"
+          xvfb-run -a "$RUNNER_TEMP/godot/Godot_v4.7.2-stable_linux.x86_64" --path "$w" --audio-driver Dummy --script res://dynamic_grid_fixture.gd 2>&1 | tee "$w/dynamic.log"
+          grep -E '^APEX_DYNAMIC_BATCH .*"status":"PASS"' "$w/dynamic.log"
+          if grep -E 'SCRIPT ERROR|ERROR:|Parse Error' "$w/dynamic.log"; then exit 1; fi
+      - name: Mixed explicit LOD grouping and exact rollback
+        run: |
+          set -euo pipefail
+          w="$RUNNER_TEMP/static-grid-batch"
+          xvfb-run -a "$RUNNER_TEMP/godot/Godot_v4.7.2-stable_linux.x86_64" --path "$w" --audio-driver Dummy --script res://lod_batch_fixture.gd 2>&1 | tee "$w/lod-batch.log"
+          grep -E '^APEX_LOD_BATCH .*"status":"PASS"' "$w/lod-batch.log"
+          if grep -E 'SCRIPT ERROR|ERROR:|Parse Error' "$w/lod-batch.log"; then exit 1; fi
+      - name: Stable LOD group reuse and CPU submission comparison
+        run: |
+          set -euo pipefail
+          w="$RUNNER_TEMP/static-grid-batch"
+          xvfb-run -a "$RUNNER_TEMP/godot/Godot_v4.7.2-stable_linux.x86_64" --path "$w" --audio-driver Dummy --script res://lod_reuse_fixture.gd 2>&1 | tee "$w/lod-reuse.log"
+          grep -E '^APEX_LOD_REUSE .*"status":"PASS"' "$w/lod-reuse.log"
+          if grep -E 'SCRIPT ERROR|ERROR:|Parse Error' "$w/lod-reuse.log"; then exit 1; fi
+      - name: Bulk transform buffer exact byte and pixel comparison
+        run: |
+          set -euo pipefail
+          w="$RUNNER_TEMP/static-grid-batch"
+          xvfb-run -a "$RUNNER_TEMP/godot/Godot_v4.7.2-stable_linux.x86_64" --path "$w" --audio-driver Dummy --script res://bulk_transform_fixture.gd 2>&1 | tee "$w/bulk.log"
+          grep -E '^APEX_BULK_TRANSFORMS .*"status":"PASS"' "$w/bulk.log"
+          if grep -E 'SCRIPT ERROR|ERROR:|Parse Error' "$w/bulk.log"; then exit 1; fi
+      - name: Vehicle inventory runner syntax checks
+        run: |
+          set -euo pipefail
+          w="$RUNNER_TEMP/static-grid-batch"
+          python3 -m py_compile next_gen/vehicle_batch_inventory.py
+          xvfb-run -a "$RUNNER_TEMP/godot/Godot_v4.7.2-stable_linux.x86_64" --path "$w" --audio-driver Dummy --check-only --script res://vehicle_batch_inventory.gd 2>&1 | tee "$w/inventory-check.log"
+          if grep -E 'SCRIPT ERROR|ERROR:|Parse Error' "$w/inventory-check.log"; then exit 1; fi
+      - name: Real vehicle lab syntax and dependency check (no private assets)
+        run: |
+          set -euo pipefail
+          w="$RUNNER_TEMP/static-grid-batch"
+          cp next_gen/godot/fixture.gd next_gen/godot/gt_vehicle.gd next_gen/godot/vehicle_performance_fixture.gd "$w/"
+          python3 -m py_compile next_gen/vehicle_performance_lab.py
+          xvfb-run -a "$RUNNER_TEMP/godot/Godot_v4.7.2-stable_linux.x86_64" --path "$w" --audio-driver Dummy --check-only --script res://vehicle_performance_fixture.gd 2>&1 | tee "$w/vehicle-lab-check.log"
+          if grep -E 'SCRIPT ERROR|ERROR:|Parse Error' "$w/vehicle-lab-check.log"; then exit 1; fi
