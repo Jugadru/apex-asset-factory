@@ -7,7 +7,8 @@ func _initialize() -> void:
 func digest_bytes(data: PackedByteArray) -> String:
     var h := HashingContext.new()
     h.start(HashingContext.HASH_SHA256)
-    h.update(data)
+    if not data.is_empty():
+        h.update(data)
     return h.finish().hex_encode()
 
 func texture_signature(texture: Texture2D) -> Dictionary:

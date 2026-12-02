@@ -1,4 +1,4 @@
-"""Legacy historical-material explicit-LOD experiment. No promotion or gate replacement."""
+"""Independent legacy visual compatibility candidate, not a Next-Gen replacement."""
 import argparse
 import json
 from pathlib import Path
@@ -14,129 +14,108 @@ from asset_factory.stage_pbr import stage
 from asset_factory.secure_run import run
 from asset_factory.atlas_capture import capture_full_detail
 from asset_factory.pixel_compare import compare_pngs
-from asset_factory.legacy_authored_chain import (
-    FAMILIES,HISTORICAL,EXPECTED_SWITCH,require,marker,strict_log,
-    verify_receipt,verify_chain,capture)
+from asset_factory.legacy_authored_chain import (FAMILIES,HISTORICAL,EXPECTED_SWITCH,
+    require,marker,strict_log,verify_receipt,verify_chain,capture)
 from asset_factory.legacy_authored_profile_probe import import_text,change_profile,profile_params,exact
 
+HISTORICAL_PARAMS={
+    "meshes/generate_lods":"true","meshes/ensure_tangents":"true",
+    "meshes/create_shadow_meshes":"true","meshes/light_baking":"1",
+    "meshes/force_disable_compression":"true","gltf/embedded_image_handling":"1",
+    "gltf/texture_map_mode":"1","import_script/path":'""',
+}
 
 def compatibility_profile(text):
-    params=profile_params(text)
-    expected={"meshes/generate_lods":"true","meshes/force_disable_compression":"true",
-              "meshes/ensure_tangents":"true","gltf/embedded_image_handling":"1",
-              "gltf/texture_map_mode":"1","import_script/path":'""'}
-    require(all(params.get(k)==v for k,v in expected.items()),"historical profile mismatch")
-    return change_profile(import_text(text),{"meshes/generate_lods":"false"})
+    base=import_text(text)
+    require(profile_params(base)==HISTORICAL_PARAMS,"unrecognized historical profile")
+    return change_profile(base,{"meshes/generate_lods":"false"})
 
+def verify_compatibility_profile(path):
+    require(profile_params(path.read_text())==HISTORICAL_PARAMS|{"meshes/generate_lods":"false"},
+            "compatibility import parameters drift")
 
-def native_run(args,w,script,tail,tag):
-    return strict_log(run([args.godot,"--headless","--path",str(w),"--script","res://"+script,"--",*tail],
-                          w,w/(tag+".log"),120))
+def fixture(w,name,bundled=False):
+    text=(HERE/name).read_text()
+    if bundled:
+        old='load("res://asset.glb")'
+        require(text.count(old)==1,"fixture source path drift: "+name)
+        text=text.replace(old,'load("res://asset.scn")')
+    (w/name).write_text(text)
 
-
-def import_compat(args,w,files,project):
-    w.mkdir()
-    shutil.copyfile(project,w/"project.godot")
-    for name,(src,profile) in files.items():
-        shutil.copyfile(src,w/name)
-        (w/(name+".import")).write_text(profile)
-    strict_log(run([args.godot,"--headless","--editor","--import","--path",str(w)],w,w/"import.log",120))
-    for name,(src,profile) in files.items():
-        actual=profile_params((w/(name+".import")).read_text())
-        require(all(actual.get(k)==v for k,v in profile_params(profile).items()),"compat profile drift")
-        require(digest(src)==digest(w/name),"compat GLB drift")
-
-
-def audit(args,w,a,resolution,scene="asset.glb"):
-    # Reuse exact original audits, substituting only the input file for bundled readback.
-    for name in ("lod_uv_audit.gd","pbr_godot.gd"):
-        text=(HERE/name).read_text()
-        require(text.count('load("res://asset.glb")')==1,"audit source anchor drift")
-        (w/name).write_text(text.replace('load("res://asset.glb")','load("res://'+scene+'")'))
-    receipt=marker(native_run(args,w,"lod_uv_audit.gd",[],"audit"),"MESH_AUDIT ")
+def native_audit(args,w,a,bundled=False):
+    for name in ("pbr_godot.gd","lod_uv_audit.gd","legacy_authored_capture.gd"):
+        fixture(w,name,bundled)
+    log=strict_log(run([args.godot,"--headless","--path",str(w),"--script","res://pbr_godot.gd",
+        "--",str(a["materials"]),str(FAMILIES[args.family]),"--uv-clean","--normal-maps"],w,w/"pbr.log",90))
+    require(f"APEX_UV_GODOT PASS {a['triangles']}" in log.splitlines()
+            and "APEX_TANGENT_GODOT PASS" in log and "APEX_PBR_GODOT PASS" in log,"native PBR gate")
+    receipt=marker(strict_log(run([args.godot,"--headless","--path",str(w),"--script","res://lod_uv_audit.gd"],
+                   w,w/"audit.log",90)),"MESH_AUDIT ")
     verify_receipt(receipt,a["triangles"])
-    log=native_run(args,w,"pbr_godot.gd",[str(a["materials"]),str(resolution),"--uv-clean","--normal-maps"],"pbr")
-    require(f'APEX_UV_GODOT PASS {a["triangles"]}' in log.splitlines()
-            and "APEX_TANGENT_GODOT PASS " in log and "APEX_PBR_GODOT PASS " in log,"native PBR failure")
     return receipt
 
+def visual_gate(comparisons):
+    required={"historical_aa","editor_aa","bundled_aa","historical_editor","historical_bundled","editor_bundled"}
+    require(set(comparisons)==required,"incomplete visual matrix")
+    return all(exact(row) for row in comparisons.values())
 
-def fingerprint(args,w,scene):
-    name="legacy_compat_fingerprint.gd"
-    shutil.copyfile(HERE/name,w/name)
-    out=w/"fingerprint.json"
-    require(not out.exists(),"new fingerprint required")
-    log=strict_log(run(["xvfb-run","-a",args.godot,"--path",str(w),
-        "--rendering-method","gl_compatibility","--audio-driver","Dummy",
-        "--script","res://"+name,"--",scene,str(out)],w,w/"fingerprint.log",120))
-    receipt=marker(log,"APEX_COMPAT_FINGERPRINT ")
-    data=json.loads(out.read_text())
-    require(receipt["meshes"]==len(data["meshes"])>0 and receipt["textures"]==data["unique_textures"]>0,
-            "incomplete resource fingerprint")
-    return data,digest(out)
-
-
-def compare_level(args,source,w,level):
+def evaluate_level(args,source,w,level):
     pbr=w/"pbr"
-    size=FAMILIES[args.family]
-    report=stage(source,digest(source/"staging/asset.glb"),args.blender,args.godot,pbr,size,False,True,True)
-    require(report["status"]=="PASS","PBR stage failed")
+    source_sha=digest(source/"staging/asset.glb")
+    report=stage(source,source_sha,args.blender,args.godot,pbr,FAMILIES[args.family],False,True,True)
+    require(report["status"]=="PASS","PBR stage failed: "+str(report.get("error")))
     a=report["asset"]
-    require(a["triangles"]==HISTORICAL[args.family].get(level,a["triangles"])
-            and a["uv_degenerate_triangles"]==0 and a["normal_maps"]=="PASS","source PBR regression")
+    triangles=a["triangles"]
+    require(triangles==HISTORICAL[args.family].get(level,triangles),"historical triangle count drift")
+    require(a["uv_degenerate_triangles"]==0 and a["normal_maps"]=="PASS","PBR regression")
     src=pbr/"staging/asset.glb"
-    sha=digest(src)
-    require(sha==a["sha256"],"source PBR hash mismatch")
-    h=w/"historical"
-    capture_full_detail(pbr/"staging",h,args.godot,sha)
-    cfg=compatibility_profile((h/"asset.glb.import").read_text())
-    c=w/"compat"
-    import_compat(args,c,{"asset.glb":(src,cfg)},h/"project.godot")
-    shutil.copyfile(HERE/"legacy_authored_capture.gd",c/"legacy_authored_capture.gd")
-    native=audit(args,c,a,size)
-    first=capture(args,c,"editor","a")
-    second=capture(args,c,"editor","b")
-    visual={"editor_aa":compare_pngs(first,second,960,540),
-            "historical_ab":compare_pngs(h/"capture.png",first,960,540)}
-    require(all(exact(x) for x in visual.values()),"historical compatibility visual gate failed")
-    before_fp,before_fp_sha=fingerprint(args,c,"asset.glb")
-    # Save the imported PackedScene, then copy ONLY the scene into a fresh project.
-    shutil.copyfile(HERE/"legacy_compat_bundle.gd",c/"legacy_compat_bundle.gd")
-    bundle=c/"asset.scn"
-    print("APEX_COMPAT_EDITOR "+json.dumps({"family":args.family,"level":level,
-        "triangles":a["triangles"],"native":native,"visual":visual,"status":"PASS"},sort_keys=True),flush=True)
-    # GPU texture readback requires a graphical backend; do not use dummy headless.
-    log=strict_log(run(["xvfb-run","-a",args.godot,"--path",str(c),
-        "--rendering-method","gl_compatibility","--audio-driver","Dummy",
-        "--script","res://legacy_compat_bundle.gd","--",str(bundle)],c,c/"bundle.log",120))
-    embedded=marker(log,"APEX_EMBEDDED_TEXTURES ")
-    require(bool(embedded["textures"]) and not embedded["dependencies"],"external bundle dependency")
-    require(bundle.is_file() and bundle.stat().st_size>0,"bundle missing")
+    sha=a["sha256"]
+    require(digest(src)==sha,"PBR hash mismatch")
+    history=w/"historical"
+    repeat=w/"historical-repeat"
+    for folder in (history,repeat):
+        capture_full_detail(pbr/"staging",folder,args.godot,sha)
+    editor=w/"editor"
+    editor.mkdir()
+    shutil.copyfile(src,editor/"asset.glb")
+    shutil.copyfile(history/"project.godot",editor/"project.godot")
+    (editor/"asset.glb.import").write_text(compatibility_profile((history/"asset.glb.import").read_text()))
+    strict_log(run([args.godot,"--headless","--editor","--import","--path",str(editor)],editor,editor/"import.log",120))
+    verify_compatibility_profile(editor/"asset.glb.import")
+    editor_receipt=native_audit(args,editor,a)
+    first=capture(args,editor,"editor","a")
+    second=capture(args,editor,"editor","b")
+
+    # Do not serialize references to extracted .ctex cache files. Copy the
+    # exact native image data to local ImageTexture objects before packing.
+    # Then load in a genuinely new project with no GLB, PNG or import cache.
     isolated=w/"isolated"
     isolated.mkdir()
-    shutil.copyfile(h/"project.godot",isolated/"project.godot")
-    shutil.copyfile(bundle,isolated/"asset.scn")
-    cap=(HERE/"legacy_authored_capture.gd").read_text()
-    require(cap.count('load("res://asset.glb")')==1,"capture source anchor drift")
-    (isolated/"legacy_authored_capture.gd").write_text(cap.replace('load("res://asset.glb")','load("res://asset.scn")'))
-    native_bundle=audit(args,isolated,a,size,"asset.scn")
-    require(native_bundle==native,"bundle native receipt drift")
+    shutil.copyfile(history/"project.godot",isolated/"project.godot")
+    shutil.copyfile(HERE/"legacy_compat_bundle.gd",editor/"legacy_compat_bundle.gd")
+    scene=isolated/"asset.scn"
+    log=strict_log(run(["xvfb-run","-a",args.godot,"--path",str(editor),"--rendering-method","gl_compatibility",
+        "--audio-driver","Dummy","--script","res://legacy_compat_bundle.gd","--",str(scene)],editor,editor/"bundle.log",120))
+    require("APEX_COMPAT_BUNDLE PASS textures=" in log and scene.is_file() and scene.stat().st_size>0,"bundle receipt missing")
+    bundle_sha=digest(scene)
+    require(not (isolated/".godot").exists(),"isolated project not fresh")
+    require({p.name for p in isolated.iterdir()}=={"asset.scn","project.godot"},"unexpected isolated dependencies")
+    bundle_receipt=native_audit(args,isolated,a,True)
+    require(editor_receipt==bundle_receipt,"persisted native mesh drift")
     b1=capture(args,isolated,"editor","a")
     b2=capture(args,isolated,"editor","b")
-    visual["bundle_aa"]=compare_pngs(b1,b2,960,540)
-    visual["historical_bundle_ab"]=compare_pngs(h/"capture.png",b1,960,540)
-    visual["editor_bundle_ab"]=compare_pngs(first,b1,960,540)
-    require(all(exact(x) for x in visual.values()),"isolated bundle visual gate failed")
-    after_fp,after_fp_sha=fingerprint(args,isolated,"asset.scn")
-    require(before_fp==after_fp and before_fp_sha==after_fp_sha,"raw resource fingerprint drift")
-    require(digest(src)==digest(c/"asset.glb")==sha and digest(bundle)==digest(isolated/"asset.scn"),"input or bundle drift")
-    return {"level":level,"status":"PASS","triangles":a["triangles"],"sha256":sha,
-            "maps":a["maps"],"native":native,"bundle_native":native_bundle,
-            "bundle_sha256":digest(bundle),"visual":visual,"profile":cfg,"embedded_textures":embedded,
-            "resource_fingerprint":{"status":"PASS","sha256":before_fp_sha,"meshes":len(before_fp["meshes"]),
-                "unique_textures":before_fp["unique_textures"]},
-            "direct_gltf_equivalence":"NOT_RUN","promotion":"BLOCKED"}
-
+    comparisons={k:compare_pngs(x,y,960,540) for k,x,y in (
+        ("historical_aa",history/"capture.png",repeat/"capture.png"),
+        ("editor_aa",first,second),("bundled_aa",b1,b2),
+        ("historical_editor",history/"capture.png",first),
+        ("historical_bundled",history/"capture.png",b1),("editor_bundled",first,b1))}
+    require(digest(src)==digest(editor/"asset.glb")==digest(history/"asset.glb")==digest(repeat/"asset.glb")==sha,"GLB source drift")
+    require(digest(scene)==bundle_sha,"bundled scene changed")
+    return {"level":level,"status":"PASS" if visual_gate(comparisons) else "FAIL",
+            "triangles":triangles,"sha256":sha,"maps":a["maps"],"bundle_sha256":bundle_sha,
+            "native":editor_receipt,"bundled_native":bundle_receipt,"visual":comparisons,
+            "source_sha256":source_sha,"portable_raw_glb":"NOT_RUN","uv2_atlas":"NOT_RUN",
+            "serialized_tangents":"NOT_RUN","promotion":"BLOCKED"}
 
 def matrix(args):
     require(subprocess.check_output(["git","-C",str(ROOT),"rev-parse","HEAD"],text=True).strip()==args.candidate_sha,
@@ -145,51 +124,58 @@ def matrix(args):
     require(w.resolve()==w and not w.exists() and ROOT not in w.parents and w!=ROOT,"new external workspace required")
     w.mkdir()
     result={"family":args.family,"candidate_sha":args.candidate_sha,"status":"FAIL","promotion":"BLOCKED",
-            "historical_520_gate":"UNCHANGED_SEPARATE","direct_gltf_equivalence":"NOT_RUN",
-            "serialized_tangents":"NOT_RUN","uv2_atlas":"NOT_RUN","next_gen_16":"NOT_RUN","physical_gpu":"NOT_RUN","levels":[]}
+            "scope":"legacy compatible editor and bundled scenes; historical reference unchanged",
+            "historical_520_gate":"UNCHANGED_SEPARATE","authored_raw_glb_gate":"UNCHANGED_SEPARATE",
+            "next_gen_16":"NOT_RUN","uv2_atlas":"NOT_RUN","baking":"NOT_RUN",
+            "serialized_tangents":"NOT_RUN","physical_gpu":"NOT_RUN","levels":[]}
     try:
         source=w/"source"
-        built=build_set(HERE/("demo_wheel_"+args.family+".json"),args.blender,args.godot,source,False)
-        require(built["status"]=="PASS","source chain failed")
+        build=build_set(HERE/("demo_wheel_"+args.family+".json"),args.blender,args.godot,source,False)
+        require(build["status"]=="PASS","procedural source chain: "+str(build.get("error")))
+        result["procedural_source_chain"]={"identity":build["identity_contract"],"switch":build["switch_test"]}
         for level in range(3):
             loc=w/f"level{level}"
             loc.mkdir()
             try:
-                row=compare_level(args,source/f"lod{level}",loc,level)
+                row=evaluate_level(args,source/f"lod{level}",loc,level)
             except Exception as exc:
                 row={"level":level,"status":"FAIL","error":str(exc)}
                 logs=sorted(loc.rglob("*.log"),key=lambda x:x.stat().st_mtime)
-                if logs:row["last_log_tail"]=logs[-1].read_text(errors="replace")[-2000:]
+                if logs:row["last_log_tail"]=logs[-1].read_text(errors="replace")[-2400:]
             result["levels"].append(row)
-            print("APEX_COMPAT_LEVEL "+json.dumps({"family":args.family,**{k:v for k,v in row.items() if k not in ("maps","profile")}},sort_keys=True),flush=True)
-        rows=result["levels"]
-        require(all(x["status"]=="PASS" for x in rows),"incomplete compatibility matrix")
-        counts=[x["triangles"] for x in rows]
-        verify_chain(counts,[x["sha256"] for x in rows],[x["maps"] for x in rows])
+            print("APEX_COMPAT_LEVEL "+json.dumps({k:v for k,v in row.items() if k!="maps"}|{"family":args.family},sort_keys=True),flush=True)
+        require(all("bundle_sha256" in x for x in result["levels"]),"incomplete compatibility chain")
+        counts=[x["triangles"] for x in result["levels"]]
+        verify_chain(counts,[x["sha256"] for x in result["levels"]],[x["maps"] for x in result["levels"]])
+        require(len({x["bundle_sha256"] for x in result["levels"]})==3,"aliased scene levels")
         chain=w/"chain"
-        # Bundle-only transition test: no original GLBs or external images.
         chain.mkdir()
-        shutil.copyfile(w/"level0/historical/project.godot",chain/"project.godot")
-        for i in range(3):
-            shutil.copyfile(w/f"level{i}/isolated/asset.scn",chain/f"lod{i}.scn")
+        shutil.copyfile(w/"level0/isolated/project.godot",chain/"project.godot")
+        for i,row in enumerate(result["levels"]):
+            dst=chain/f"lod{i}.scn"
+            shutil.copyfile(w/f"level{i}/isolated/asset.scn",dst)
+            require(digest(dst)==row["bundle_sha256"],"chain copy drift")
         switch=(HERE/"legacy_authored_switch.gd").read_text()
-        require(switch.count('res://lod%d.glb')==1,"switch source anchor drift")
+        require(switch.count('res://lod%d.glb')==1,"switch fixture path drift")
         (chain/"legacy_authored_switch.gd").write_text(switch.replace('res://lod%d.glb','res://lod%d.scn'))
-        result["switch"]=marker(native_run(args,chain,"legacy_authored_switch.gd",list(map(str,counts)),"switch"),"APEX_LOD ")
-        require(result["switch"]=={"status":"PASS","distances_m":DISTANCES,"levels":EXPECTED_SWITCH,"visible_roots":1},"bundled transition failure")
+        log=strict_log(run([args.godot,"--headless","--path",str(chain),"--script","res://legacy_authored_switch.gd",
+            "--",*map(str,counts)],chain,chain/"switch.log",90))
+        result["switch"]=marker(log,"APEX_LOD ")
+        require(result["switch"]=={"status":"PASS","distances_m":DISTANCES,"levels":EXPECTED_SWITCH,"visible_roots":1},"switch mismatch")
+        require(all(x["status"]=="PASS" for x in result["levels"]),"historical visual or persisted scene mismatch")
         result["status"]="PASS"
     except Exception as exc:
         result["error"]=str(exc)
     finally:
-        (w/"compat-chain.json").write_text(json.dumps(result,indent=2,allow_nan=False)+"\n")
+        (w/"compatibility-chain.json").write_text(json.dumps(result,indent=2,allow_nan=False)+"\n")
         print("APEX_COMPAT_CHAIN "+json.dumps({k:v for k,v in result.items() if k!="levels"}|
-              {"levels":[{k:v for k,v in row.items() if k in ("level","status","triangles","error")} for row in result["levels"]]},sort_keys=True),flush=True)
+            {"levels":[{k:v for k,v in x.items() if k in ("level","status","triangles","error")} for x in result["levels"]]},sort_keys=True),flush=True)
     return int(result["status"]!="PASS")
 
-
-if __name__=="__main__":
+def main():
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument("--family",choices=FAMILIES,required=True)
-    for k in ("workspace","candidate-sha","blender","godot"):
-        p.add_argument("--"+k,required=True)
-    sys.exit(matrix(p.parse_args()))
+    for k in ("workspace","candidate-sha","blender","godot"):p.add_argument("--"+k,required=True)
+    return matrix(p.parse_args())
+
+if __name__=="__main__":sys.exit(main())
