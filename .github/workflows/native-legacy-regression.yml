@@ -53,6 +53,10 @@ jobs:
         run: |
           set -euo pipefail
           command -v xvfb-run
+          export APEX_MESHOPTIMIZER_MODULE="$RUNNER_TEMP/meshopt_simplifier.mjs"
+          curl --fail --location --proto '=https' --proto-redir '=https' --retry 2 --max-time 60 \
+            https://raw.githubusercontent.com/zeux/meshoptimizer/v1.3/js/meshopt_simplifier.js -o "$APEX_MESHOPTIMIZER_MODULE"
+          echo "c3098ee4cb4fc242b84f064c88898e76e44bf58b0e1f693507f323c08cdbb5ed  $APEX_MESHOPTIMIZER_MODULE" | sha256sum -c -
           python3 -I "$GITHUB_WORKSPACE/candidate/tools/asset_factory/legacy_native_regression.py" matrix \
             --family "$FAMILY" --reference "$GITHUB_WORKSPACE/reference" \
             --candidate-sha "$SOURCE_SHA" --blender "$RUNNER_TEMP/runtime-blender/blender" \

@@ -118,7 +118,8 @@ def worker(args):
                    args.blender, args.godot, src, derived_lod=args.lod)
     require(source["status"] == "BUILT", "source build failed")
     report = stage(src, digest(src / "staging/asset.glb"), args.blender, args.godot,
-                   w / "pbr", args.size, True, True, True)
+                   w / "pbr", args.size, True, True, True,
+                   **({"legacy_lod_case":f"{args.family}_LOD{args.lod}"} if repo == ROOT else {}))
     require(report["status"] == "PASS", "PBR failed: " + str(report.get("error")))
     # The positional call is identical for the historical and current stage API.
     # Its atlas parameter defaults to False in the candidate.
