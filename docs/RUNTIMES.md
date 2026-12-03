@@ -30,3 +30,23 @@ Set repository Actions variable APEX_BLENDER_PINNED_ARCHIVE_URL to that URL.
 Do not embed credentials or tokens in the variable. A web preview link is
 not an archive. Do not commit the runtime binary or disable integrity checks.
 No release, merge, asset changes or alteration to geometry gates.
+
+## Mirror restored on 2026-12-02
+
+Two local copies of the original Blender RC matched the size and SHA-256
+listed above. The repository Actions variable `APEX_BLENDER_PINNED_ARCHIVE_URL`
+now points to the Linux binary on the [runtime mirror release](https://github.com/Jugadru/apex-asset-factory/releases/tag/runtime-blender-5.3.0-rc-f78a5e153839).
+An independent anonymous HTTPS GET returned 400960200 bytes with
+SHA-256 `03f596bfe6f0de401afaf41de394837ce82d059210cda87a05e73d059e5e3afc`.
+The release includes the Blender source archive at the exact build commit and
+links to the library sources. Godot 4.7.2 still comes from its upstream release.
+
+At `c42296a`, all 15 native jobs for PR #25 passed archive verification on
+their second attempt. The [historical compatibility chain](https://github.com/Jugadru/apex-asset-factory/actions/runs/46752348339/attempts/2)
+also passed its native checks. The [strict legacy](https://github.com/Jugadru/apex-asset-factory/actions/runs/46752348353/attempts/2),
+[authored](https://github.com/Jugadru/apex-asset-factory/actions/runs/46752348446/attempts/2),
+[connected UV2](https://github.com/Jugadru/apex-asset-factory/actions/runs/46752348577/attempts/2)
+and [repaired UV2](https://github.com/Jugadru/apex-asset-factory/actions/runs/46752348467/attempts/2)
+experiments reached their native checks and failed there. The [stacked PR #26
+binary audit](https://github.com/Jugadru/apex-asset-factory/actions/runs/46962112315)
+passed for all three families at `7a84f85`.
