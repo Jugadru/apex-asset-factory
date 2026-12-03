@@ -25,3 +25,23 @@ workflow unchanged; repaired route must pass identical coverage,
 chart-count, UV0/corner, overlap, native and exact visual gates.
 No approved asset changes or version promotion. Stretch, baking,
 persisted atlas and Next-Gen remain unverified. New CI NOT_RUN.
+
+## Recovered runtime and render regression
+
+At c42296a the repaired 2012 LOD0/1/2 passed the structural and native UV
+gates locally. Historical and atlas A/A captures were stable. Full-detail
+historical/atlas A/B differed by 4/3/2 pixels. The GT matrix differed by
+1272/1269/1270 pixels and endurance by 1250/1254/1259 pixels.
+
+A separate ordered workflow tests the corrected Godot import. It uses the same
+repair plan, binds the source PBR tangents into the atlas GLB with the existing
+append-only serializer, and reports the standard compatibility import's A/A and
+A/B separately. For Godot, a staging post-import script matches each oriented
+face to the corresponding verified source LOD, checks normal and tangent values
+and restores its draw order. Only the packed indices change in this import.
+The historical reference is an editor build input. The strict native corner,
+atlas quality, PBR, mesh and exact PNG/RGBA gates run against the reloaded
+candidate. Standard GLB visual identity is reported independently in
+`standard_import`; the ordered result applies to this pinned Godot import.
+The original `--layout repair` and `--layout connected` controls remain
+available. No game assets are promoted by this experiment.

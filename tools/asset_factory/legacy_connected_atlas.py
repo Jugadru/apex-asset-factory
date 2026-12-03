@@ -44,7 +44,7 @@ def plan(args,w,source,budget):
     require(plans[0]==plans[1],"connected unwrap A/A differs")
     uv=plans[0]
     repair_receipt=None
-    if args.layout=="repair":
+    if args.layout in ("repair","ordered"):
         from asset_factory.connected_uv2_repack import repair_plan
         uv,repair_receipt=repair_plan(parts,plans[0])
         repeat,repeat_receipt=repair_plan(parts,plans[1])
@@ -103,8 +103,17 @@ def evaluate(args,source,w,level):
         return row
     editor=w/"editor";editor.mkdir()
     candidate=editor/"asset.glb"
-    new=generate(target,digest(target),candidate,budget,size,True,uv_atlas=True)
+    pbr_output=work/"pbr.glb" if args.layout=="ordered" else candidate
+    new=generate(target,digest(target),pbr_output,budget,size,True,uv_atlas=True)
     require(new["maps"]==a["maps"] and new["triangles"]==a["triangles"] and new["materials"]==a["materials"],"PBR map drift")
+    candidate_sha=new["sha256"]
+    if args.layout=="ordered":
+        from asset_factory.connected_uv2_import import write_tangent_atlas
+        row["serialized_tangents"]=write_tangent_atlas(args.godot,pbr/"staging/asset.glb",
+                                                       pbr_output,candidate,work/"prepack")
+        require(row["serialized_tangents"]["parent_sha256"]==candidate_sha and
+                row["serialized_tangents"]["reference_sha256"]==a["sha256"],"tangent provenance drift")
+        candidate_sha=row["serialized_tangents"]["sha256"]
     bl_uv=work/"blender-uv.json"
     log=strict_log(run([args.blender,"--background","--factory-startup","--threads","1","--python-exit-code","1",
          "--python",str(HERE/"pbr_blender.py"),"--",str(candidate),str(a["materials"]),str(size),
@@ -119,6 +128,18 @@ def evaluate(args,source,w,level):
     (editor/"asset.glb.import").write_text(compatibility_profile((history/"asset.glb.import").read_text()))
     strict_log(run([args.godot,"--headless","--editor","--import","--path",str(editor)],editor,editor/"import.log",120))
     verify_compatibility_profile(editor/"asset.glb.import")
+    if args.layout=="ordered":
+        from asset_factory.connected_uv2_import import import_ordered_atlas
+        shutil.copyfile(HERE/"legacy_authored_capture.gd",editor/"legacy_authored_capture.gd")
+        standard_a=capture(args,editor,"editor","a")
+        standard_b=capture(args,editor,"editor","b")
+        aa=compare_pngs(standard_a,standard_b,960,540)
+        ab=compare_pngs(history/"capture.png",standard_a,960,540)
+        row["standard_import"]={"status":"PASS" if exact(aa) and exact(ab) else "FAIL","aa":aa,"ab":ab}
+        require(exact(aa),"standard GLB control unstable")
+        editor=w/"ordered"
+        row["ordered_import"]=import_ordered_atlas(args.godot,history,candidate,editor,
+                                                   a["sha256"],candidate_sha,a["triangles"])
     for name in ("pbr_godot.gd","lod_uv_audit.gd","legacy_authored_capture.gd"):
         shutil.copyfile(HERE/name,editor/name)
     gd_uv=work/"godot-uv.json"
@@ -136,7 +157,7 @@ def evaluate(args,source,w,level):
         ("historical_aa",history/"capture.png",history_repeat/"capture.png"),("atlas_aa",first,second),
         ("historical_atlas",history/"capture.png",first))}
     require(digest(original)==original_sha and digest(target)==structural["atlas_sha256"]
-            and digest(candidate)==new["sha256"] and digest(pbr/"staging/asset.glb")==a["sha256"],"source hash drift")
+            and digest(pbr_output)==new["sha256"] and digest(candidate)==candidate_sha and digest(pbr/"staging/asset.glb")==a["sha256"],"source hash drift")
     row["status"]="PASS" if (row["native_blender"]["status"]==row["native_godot"]["status"]=="PASS"
                                and all(exact(v) for v in row["visual"].values())) else "FAIL"
     row["native_mesh"]=receipt
@@ -145,14 +166,14 @@ def evaluate(args,source,w,level):
 def main():
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument("--family",choices=FAMILIES,required=True)
-    p.add_argument("--layout",choices=("connected","repair"),default="connected")
+    p.add_argument("--layout",choices=("connected","repair","ordered"),default="connected")
     for k in ("workspace","candidate-sha","blender","godot"):p.add_argument("--"+k,required=True)
     args=p.parse_args()
     require(subprocess.check_output(["git","-C",str(ROOT),"rev-parse","HEAD"],text=True).strip()==args.candidate_sha,"checkout drift")
     w=Path(args.workspace).absolute()
     require(w.resolve()==w and not w.exists() and ROOT not in w.parents and w!=ROOT,"new external workspace")
     w.mkdir()
-    result={"family":args.family,"candidate_sha":args.candidate_sha,"status":"FAIL","promotion":"BLOCKED",
+    result={"family":args.family,"layout":args.layout,"candidate_sha":args.candidate_sha,"status":"FAIL","promotion":"BLOCKED",
             "historical_520_gate":"UNCHANGED","compatibility_chain":"UNCHANGED","next_gen":"NOT_RUN","baking":"NOT_RUN","levels":[]}
     try:
         source=w/"source"
