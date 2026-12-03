@@ -57,7 +57,8 @@ def import_scene(args,w,files):
         shutil.copyfile(path,w/name)
         require(digest(path)==digest(w/name),"GLB copy drift")
         shutil.copyfile(PROFILE/"import-profile.txt",w/(name+".import"))
-    shutil.copyfile(PROFILE/"preserve_authored_mesh.gd",w/"preserve_authored_mesh.gd")
+    shutil.copyfile(HERE/"legacy_gltf_loader.gd",w/"legacy_gltf_loader.gd")
+    shutil.copyfile(HERE/"legacy_mesh_import.gd",w/"preserve_authored_mesh.gd")
     (w/"project.godot").write_text('[application]\nconfig/name="APEX Legacy Authored Chain"\n[display]\nwindow/size/viewport_width=960\nwindow/size/viewport_height=540\n[rendering]\nrenderer/rendering_method="gl_compatibility"\n')
     strict_log(run([args.godot,"--headless","--editor","--import","--path",str(w)],w,w/"import.log",120))
     for name,path in files.items():
@@ -83,10 +84,21 @@ def evaluate_level(args,source,w,level):
     require(a["uv_degenerate_triangles"]==0 and a["normal_maps"]=="PASS","PBR regression")
     src=pbr/"staging/asset.glb"
     require(digest(src)==a["sha256"],"PBR receipt mismatch")
+    historical=w/"historical-full"
+    capture_full_detail(pbr/"staging",historical,args.godot,a["sha256"])
+    from asset_factory.connected_uv2_import import write_tangent_atlas
+    from asset_factory.atlas_draw_order import write_draw_order
+    tangents = w/"with-tangents.glb"
+    write_tangent_atlas(args.godot,src,src,tangents,w/"prepack")
+    authored = w/"draw-ordered.glb"
+    write_draw_order(args.godot,historical,tangents,authored,w,isolate_faces=False)
+    authored_sha = digest(authored)
     native=w/"authored"
-    import_scene(args,native,{"asset.glb":src})
+    import_scene(args,native,{"asset.glb":authored})
     for name in ("pbr_godot.gd","lod_uv_audit.gd","legacy_authored_capture.gd"):
         shutil.copyfile(HERE/name,native/name)
+    (native/"legacy_authored_capture.gd").rename(native/"authored_camera.gd")
+    shutil.copyfile(HERE/"legacy_mipped_capture.gd",native/"legacy_authored_capture.gd")
     log=strict_log(run([args.godot,"--headless","--path",str(native),"--script","res://pbr_godot.gd",
                        "--",str(a["materials"]),str(FAMILIES[args.family]),"--uv-clean","--normal-maps"],
                        native,native/"pbr.log",90))
@@ -96,13 +108,11 @@ def evaluate_level(args,source,w,level):
                          "--script","res://lod_uv_audit.gd"],native,native/"audit.log",90)),"MESH_AUDIT ")
     verify_receipt(receipt,triangles)
     pngs={mode+trial:capture(args,native,mode,trial) for mode in ("portable","editor") for trial in ("a","b")}
-    historical=w/"historical-full"
-    capture_full_detail(pbr/"staging",historical,args.godot,a["sha256"])
     pngs["historical"]=historical/"capture.png"
     comparisons={}
     for x,y in (("portablea","portableb"),("editora","editorb"),("portablea","editora"),("historical","editora")):
         comparisons[x+"__"+y]=compare_pngs(pngs[x],pngs[y],960,540)
-    require(digest(src)==digest(native/"asset.glb")==a["sha256"],"PBR GLB changed")
+    require(digest(src)==a["sha256"] and digest(native/"asset.glb")==authored_sha,"PBR GLB changed")
     visual=all(x["pixel_identity"]=="PASS" and x["png_sha256_equal"] for x in comparisons.values())
     diagnostic={"status":"NOT_RUN","promotion":"BLOCKED"}
     if level==0 and not visual:
@@ -113,8 +123,8 @@ def evaluate_level(args,source,w,level):
             diagnostic={"status":"INCONCLUSIVE","error":str(exc),"promotion":"BLOCKED"}
         print("APEX_AUTHORED_PROFILE "+json.dumps({"family":args.family,**diagnostic},sort_keys=True),flush=True)
     return {"level":level,"status":"PASS" if visual else "FAIL","triangles":triangles,
-            "sha256":a["sha256"],"maps":a["maps"],"native":receipt,"visual":comparisons,
-            "source_sha256":source_sha,"serialized_tangents":"NOT_RUN","uv2_atlas":"NOT_RUN",
+            "sha256":authored_sha,"parent_sha256":a["sha256"],"maps":a["maps"],"native":receipt,"visual":comparisons,
+            "source_sha256":source_sha,"serialized_tangents":"PASS","uv2_atlas":"NOT_RUN",
             "profile_isolation":diagnostic}
 
 def matrix(args):
@@ -147,7 +157,7 @@ def matrix(args):
         counts=[row["triangles"] for row in result["levels"]]
         verify_chain(counts,[row["sha256"] for row in result["levels"]],[row["maps"] for row in result["levels"]])
         chain=w/"chain"
-        import_scene(args,chain,{f"lod{i}.glb":w/f"level{i}/pbr/staging/asset.glb" for i in range(3)})
+        import_scene(args,chain,{f"lod{i}.glb":w/f"level{i}/draw-ordered.glb" for i in range(3)})
         shutil.copyfile(HERE/"legacy_authored_switch.gd",chain/"legacy_authored_switch.gd")
         log=strict_log(run([args.godot,"--headless","--path",str(chain),"--script","res://legacy_authored_switch.gd",
                            "--",*map(str,counts)],chain,chain/"switch.log",90))

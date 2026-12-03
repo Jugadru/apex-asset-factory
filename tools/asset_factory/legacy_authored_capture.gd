@@ -11,14 +11,7 @@ func _run() -> void:
         return
     var car: Node3D
     if args[0] == "portable":
-        var doc := GLTFDocument.new()
-        doc.texture_map_mode = GLTFDocument.TEXTURE_MAP_MODE_DO_NOT_REMAP
-        var state := GLTFState.new()
-        state.handle_binary_image = GLTFState.HANDLE_BINARY_IMAGE_MODE_EMBED_AS_UNCOMPRESSED
-        if doc.append_from_file(ProjectSettings.globalize_path("res://asset.glb"),state,8) != OK:
-            quit(2)
-            return
-        car = doc.generate_scene(state) as Node3D
+        car = load_portable()
     else:
         var packed := load("res://asset.glb") as PackedScene
         if packed != null:
@@ -70,3 +63,12 @@ func _run() -> void:
             quit(5)
             return
     quit(0)
+
+func load_portable() -> Node3D:
+    var doc := GLTFDocument.new()
+    doc.texture_map_mode = GLTFDocument.TEXTURE_MAP_MODE_DO_NOT_REMAP
+    var state := GLTFState.new()
+    state.handle_binary_image = GLTFState.HANDLE_BINARY_IMAGE_MODE_EMBED_AS_UNCOMPRESSED
+    if doc.append_from_file(ProjectSettings.globalize_path("res://asset.glb"),state,8) != OK:
+        return null
+    return doc.generate_scene(state) as Node3D

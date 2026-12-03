@@ -51,7 +51,7 @@ def replace_rows(doc, payload, accessor, values, fmt):
             acc[field] = list(map(bound, zip(*values)))
 
 
-def encode(raw, reference):
+def encode(raw, reference, *, isolate_faces=True):
     doc, original = unpack(raw)
     payload = bytearray(original)
     nodes = [node for node in doc["nodes"] if "mesh" in node]
@@ -61,7 +61,8 @@ def encode(raw, reference):
         mesh = doc["meshes"][node["mesh"]]
         for prim, faces in zip(mesh["primitives"], reference[node["name"]], strict=True):
             attrs = prim["attributes"]
-            require(set(attrs) == {"POSITION","NORMAL","TANGENT","TEXCOORD_0","TEXCOORD_1"},
+            require(set(attrs) in ({"POSITION","NORMAL","TANGENT","TEXCOORD_0"},
+                                   {"POSITION","NORMAL","TANGENT","TEXCOORD_0","TEXCOORD_1"}),
                     "unsupported atlas attributes")
             arrays = {key: rows(doc, original, idx, int(doc["accessors"][idx]["type"][-1]))
                       for key, idx in attrs.items()}
@@ -71,12 +72,14 @@ def encode(raw, reference):
             order = ordered_rows(ids, keys, faces)
             # Distinct index rows keep the cache optimizer from moving another
             # face ahead of this one. Every attribute is copied from its corner.
-            for key, idx in attrs.items():
-                values = [arrays[key][i] for i in order]
-                replace_rows(doc, payload, idx, values, struct.Struct("<" + "f" * len(values[0])))
-            small = len(order) <= 65536
+            if isolate_faces:
+                for key, idx in attrs.items():
+                    values = [arrays[key][i] for i in order]
+                    replace_rows(doc, payload, idx, values, struct.Struct("<" + "f" * len(values[0])))
+                order = list(range(len(order)))
+            small = max(order) < 65536
             doc["accessors"][index]["componentType"] = 5123 if small else 5125
-            replace_rows(doc, payload, index, [(i,) for i in range(len(order))],
+            replace_rows(doc, payload, index, [(i,) for i in order],
                          struct.Struct("<H" if small else "<I"))
     doc["buffers"][0]["byteLength"] = len(payload)
     data = glb(doc, payload)
@@ -84,10 +87,10 @@ def encode(raw, reference):
     return data
 
 
-def write_draw_order(godot, historical, source, output, work):
+def write_draw_order(godot, historical, source, output, work, *, isolate_faces=True):
     receipt = work / "draw-order.json"
     strict_log(run([godot, "--headless", "--path", str(historical), "--script",
                     str(HERE / "atlas_draw_order.gd"), "--", str(receipt)], work,
                    work / "draw-order.log", 120))
     with output.open("xb") as stream:
-        stream.write(encode(source.read_bytes(), json.loads(receipt.read_text())))
+        stream.write(encode(source.read_bytes(), json.loads(receipt.read_text()), isolate_faces=isolate_faces))
