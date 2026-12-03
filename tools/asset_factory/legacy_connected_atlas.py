@@ -105,18 +105,27 @@ def evaluate(args,source,w,level):
         return row
     editor=w/"editor";editor.mkdir()
     candidate=editor/"asset.glb"
-    needs_tangents = args.layout in ("connected", "ordered")
+    needs_tangents = args.layout in ("connected", "repair", "ordered")
     pbr_output=work/"pbr.glb" if needs_tangents else candidate
     new=generate(target,digest(target),pbr_output,budget,size,True,uv_atlas=True)
     require(new["maps"]==a["maps"] and new["triangles"]==a["triangles"] and new["materials"]==a["materials"],"PBR map drift")
+    history=w/"historical"
+    history_repeat=w/"historical-repeat"
+    for h in (history,history_repeat):capture_full_detail(pbr/"staging",h,args.godot,a["sha256"])
     candidate_sha=new["sha256"]
     if needs_tangents:
         from asset_factory.connected_uv2_import import write_tangent_atlas
+        tangent_output = candidate if args.layout=="ordered" else work/"with-tangents.glb"
         row["serialized_tangents"]=write_tangent_atlas(args.godot,pbr/"staging/asset.glb",
-                                                       pbr_output,candidate,work/"prepack")
+                                                       pbr_output,tangent_output,work/"prepack")
         require(row["serialized_tangents"]["parent_sha256"]==candidate_sha and
                 row["serialized_tangents"]["reference_sha256"]==a["sha256"],"tangent provenance drift")
         candidate_sha=row["serialized_tangents"]["sha256"]
+    if args.layout in ("connected", "repair"):
+        from asset_factory.atlas_draw_order import write_draw_order
+        write_draw_order(args.godot,history,tangent_output,candidate,work)
+        candidate_sha=digest(candidate)
+        row["standalone_glb_sha256"]=candidate_sha
     bl_uv=work/"blender-uv.json"
     log=strict_log(run([args.blender,"--background","--factory-startup","--threads","1","--python-exit-code","1",
          "--python",str(HERE/"pbr_blender.py"),"--",str(candidate),str(a["materials"]),str(size),
@@ -124,9 +133,6 @@ def evaluate(args,source,w,level):
     require(all(s in log for s in ("APEX_PBR_BLENDER PASS","APEX_TANGENT_BLENDER PASS",
             f"APEX_UV2_BLENDER PASS {a['triangles']}")),"Blender native atlas gate")
     row["native_blender"]=compare_native(expected,json.loads(bl_uv.read_text()),labels,True)
-    history=w/"historical"
-    history_repeat=w/"historical-repeat"
-    for h in (history,history_repeat):capture_full_detail(pbr/"staging",h,args.godot,a["sha256"])
     shutil.copyfile(history/"project.godot",editor/"project.godot")
     (editor/"asset.glb.import").write_text(compatibility_profile((history/"asset.glb.import").read_text()))
     strict_log(run([args.godot,"--headless","--editor","--import","--path",str(editor)],editor,editor/"import.log",120))
