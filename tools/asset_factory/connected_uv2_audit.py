@@ -71,7 +71,7 @@ def labels_for(parts,plans):
         offset+=count
     return labels
 
-def audit(triangles,labels):
+def audit(triangles,labels, *, overlapping_faces=None):
     require(len(triangles)==len(labels)>0,"missing atlas triangles")
     areas=[];altitudes=[];border=math.inf;valid=[]
     zero=0;out=0
@@ -102,6 +102,8 @@ def audit(triangles,labels):
             b=valid[j]
             overlap=positive_intersection(a,b)
             hits+=overlap
+            if overlap and overlapping_faces is not None:
+                overlapping_faces.update((i, j))
             if labels[i]!=labels[j]:
                 distance=0. if overlap else gap(a,b)
                 gap_bound=min(gap_bound,distance)

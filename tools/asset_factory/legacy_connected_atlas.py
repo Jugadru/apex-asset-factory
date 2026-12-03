@@ -44,11 +44,13 @@ def plan(args,w,source,budget):
     require(plans[0]==plans[1],"connected unwrap A/A differs")
     uv=plans[0]
     repair_receipt=None
-    if args.layout in ("repair","ordered"):
-        from asset_factory.connected_uv2_repack import repair_plan
-        uv,repair_receipt=repair_plan(parts,plans[0])
-        repeat,repeat_receipt=repair_plan(parts,plans[1])
-        require(uv==repeat and repair_receipt==repeat_receipt,"repack A/A drift")
+    if args.layout == "connected":
+        from asset_factory.connected_uv2_refine import refine_plan as pack_uvs
+    else:
+        from asset_factory.connected_uv2_repack import repair_plan as pack_uvs
+    uv,repair_receipt=pack_uvs(parts,plans[0])
+    repeat,repeat_receipt=pack_uvs(parts,plans[1])
+    require(uv==repeat and repair_receipt==repeat_receipt,"repack A/A drift")
     labels=labels_for(parts,uv)
     packed=[(part["indices"],coords,[],[]) for part,coords in zip(parts,uv)]
     target=w/"atlas.glb"
@@ -103,11 +105,12 @@ def evaluate(args,source,w,level):
         return row
     editor=w/"editor";editor.mkdir()
     candidate=editor/"asset.glb"
-    pbr_output=work/"pbr.glb" if args.layout=="ordered" else candidate
+    needs_tangents = args.layout in ("connected", "ordered")
+    pbr_output=work/"pbr.glb" if needs_tangents else candidate
     new=generate(target,digest(target),pbr_output,budget,size,True,uv_atlas=True)
     require(new["maps"]==a["maps"] and new["triangles"]==a["triangles"] and new["materials"]==a["materials"],"PBR map drift")
     candidate_sha=new["sha256"]
-    if args.layout=="ordered":
+    if needs_tangents:
         from asset_factory.connected_uv2_import import write_tangent_atlas
         row["serialized_tangents"]=write_tangent_atlas(args.godot,pbr/"staging/asset.glb",
                                                        pbr_output,candidate,work/"prepack")

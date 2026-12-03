@@ -89,8 +89,7 @@ def pack(prepared,scale):
     return placements
 
 
-def repair_plan(parts,plans):
-    entries,receipt=chart_entries(parts,plans)
+def pack_entries(parts,entries,receipt):
     prepared=prepare(entries)
     selected=pack(prepared,0.)
     require(selected is not None,"minimum altitude chart packing infeasible")
@@ -116,3 +115,8 @@ def repair_plan(parts,plans):
     receipt["packing_scale"]=lo
     receipt["stretch"]="NOT_RUN"
     return result,receipt
+
+
+def repair_plan(parts,plans):
+    entries,receipt=chart_entries(parts,plans)
+    return pack_entries(parts,entries,receipt)
