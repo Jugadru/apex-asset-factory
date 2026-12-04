@@ -50,7 +50,7 @@ def measure(args,w,editor,baseline_dir,index_dir,proof,proxy,triangles):
             out.mkdir()
             log=strict_log(run(["xvfb-run","-a",args.godot,"--path",str(project),
                 "--rendering-method","gl_compatibility","--audio-driver","Dummy","--script","res://"+script,
-                "--",route,str(path),str(out)],project,w/(route+"-"+trial+".log"),120))
+                "--",route,str(path),str(out)],project,project/(route+"-"+trial+".log"),120))
             r=marker(log,"APEX_NORMAL_RUNTIME ")
             require(r["route"]==route and r["triangles"]==triangles and r["views"]==3 and r["modes"]==4 and r["surfaces"]>0,"invalid native normal receipt")
             if surfaces is None:surfaces=r["surfaces"]

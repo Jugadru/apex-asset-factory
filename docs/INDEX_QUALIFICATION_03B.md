@@ -51,3 +51,7 @@ reconstructs positive Z from sampled XY as an explicit diagnostic
 convention, not a production lighting implementation. No post-hoc
 fidelity tolerance or claim of angular equivalence; no release.
 New native and unit tests NOT_RUN at commit.
+
+## Native runtime log-path correction
+
+Exact 35f2e05c3774e76a9774674216a3116099a993e4, run 47432810386 job 145390200686 FAIL before graphical capture: secure_run requires each new log directly inside its execution workspace. Import completed; capture caller passed the parent directory for the log while using the project subdirectory as work. Move only the capture log path into the project directory. Keep the bounded executor and all validation criteria unchanged. Proxy workflow 47432810268 PASS; winding geometry workflow 47432810261 FAIL as expected from topology. Native runtime fidelity remains NOT_RUN; new revision untested at commit.
