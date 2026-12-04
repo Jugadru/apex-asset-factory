@@ -95,3 +95,25 @@ has zero negative-Z interior texels. Otherwise FAIL/INCONCLUSIVE.
 Repeat all receipts independently. This is not a production fix,
 not proof of global mesh orientation or visual equivalence, and
 not permission to alter the original winding. Tests NOT_RUN at commit.
+
+## Index-only causal experiment
+Exact 89131d1d29af295ab644be1de2ec7cda5510cd72, run 47411306512: 2012 LOD0
+rebuild control retains 20 negative pixels but raw/PNG identity fails;
+custom normal reconstruction max delta 0.0003355794. Reversed
+proxy has zero negative pixels, max flat angle 4.9207954 degrees,
+11804 triangles. INCONCLUSIVE, not a production correction.
+
+New separate --normal-index experiment maps all uniquely identified
+defect faces back to the exact candidate GLB using material and
+unordered UV2 corners (Blender V flip, 0.001 pixel matching tolerance;
+reject any missing/ambiguous match). Swap only two indices per
+identified triangle in the existing BIN chunk. Reject aliasing views,
+verify every other byte and all active index triangles, keep JSON and
+all attributes/textures unchanged. Fresh byte-identical GLB control
+and patched candidate each execute two isolated native bakes.
+Require exact baseline control receipts, exact coverage and zero
+negative-Z pixels for causal PASS. No alteration of approved files.
+The original hemisphere and reconstruction experiments remain
+unchanged, including their failures. Topological winding consistency,
+native visual identity and real production repair remain separate
+gates. New unit and native tests NOT_RUN at commit.
