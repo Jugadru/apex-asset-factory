@@ -170,12 +170,17 @@ def evaluate(args,source,w,level):
     row["status"]="PASS" if (row["native_blender"]["status"]==row["native_godot"]["status"]=="PASS"
                                and all(exact(v) for v in row["visual"].values())) else "FAIL"
     row["native_mesh"]=receipt
+    if args.persist and row["status"]=="PASS":
+        from asset_factory.connected_uv2_persistence import persist_atlas
+        row["persisted_atlas"]=persist_atlas(args,w,editor,history,history/"capture.png",
+            expected,labels,a,size,receipt,first,candidate_sha)
     return row
 
 def main():
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument("--family",choices=FAMILIES,required=True)
     p.add_argument("--layout",choices=("connected","repair","ordered"),default="connected")
+    p.add_argument("--persist",action="store_true",help="additional isolated UV2 scene roundtrip")
     for k in ("workspace","candidate-sha","blender","godot"):p.add_argument("--"+k,required=True)
     args=p.parse_args()
     require(subprocess.check_output(["git","-C",str(ROOT),"rev-parse","HEAD"],text=True).strip()==args.candidate_sha,"checkout drift")
@@ -202,7 +207,9 @@ def main():
                     row["last_log_tail"]="\n".join(lines[-8:])[-1800:]
             result["levels"].append(row)
             print("APEX_CONNECTED_UV2_LEVEL "+json.dumps({"family":args.family,**row},sort_keys=True,allow_nan=False),flush=True)
-        result["status"]="PASS" if all(row["status"]=="PASS" for row in result["levels"]) else "FAIL"
+        result["status"]="PASS" if all(row["status"]=="PASS" and (not args.persist or
+            isinstance(row.get("persisted_atlas"),dict) and row["persisted_atlas"]["status"]=="PASS")
+            for row in result["levels"]) else "FAIL"
     except Exception as exc:result["error"]=str(exc)
     finally:
         (w/"connected-uv2.json").write_text(json.dumps(result,indent=2,allow_nan=False))

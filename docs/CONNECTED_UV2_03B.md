@@ -45,3 +45,22 @@ candidate. Standard GLB visual identity is reported independently in
 `standard_import`; the ordered result applies to this pinned Godot import.
 The original `--layout repair` and `--layout connected` controls remain
 available. No game assets are promoted by this experiment.
+
+## Persisted connected atlas experiment
+Exact head dabb9a1568a73362e840a74a6ff24991957738ff, contracts 200 PASS (47339122826);
+connected, repaired, ordered, compatibility and authored workflows PASS
+(47339122681, 47339122703, 47339122644, 47339122577, 47339122704).
+Legacy automatic workflow 47339122640 still FAIL four default A/B cases;
+no gate removed. Connected plan has occupancy 51.73–63.75% and minimum
+altitude 1.304–1.542px across nine levels, zero overlap. The prior
+compatibility fingerprint fixture passed nine UV0-only scenes at PR26
+7a84f85c57b0cb9923696945c3d59127d0756baa (46962112315).
+New optional --persist gate on connected layout only in a separate
+workflow: preserve the existing GLB/UV2/native/visual gates; bundle
+already-imported materials via the existing compatibility fixture;
+fresh scene-only project, reject external dependencies; exact pre/post
+mesh buffers, UV2 and tangent byte fingerprints and texture payloads,
+repeat native PBR and global UV correspondence/overlap/altitude tests,
+and three exact pixel comparisons. No source assets modified. This is
+not baking validation, physical GPU performance or artistic approval.
+New unit tests and native matrix NOT_RUN at commit.
