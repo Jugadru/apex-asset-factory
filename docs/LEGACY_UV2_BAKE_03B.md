@@ -28,3 +28,25 @@ reference includes the native import texture encoding, view coverage
 is finite, mipmapped/lighting/alpha/normal/AO fidelity unqualified.
 No new arbitrary acceptance tolerance, no source asset changes, no
 normal projection or game integration. New tests NOT_RUN at commit.
+
+## Phase 3: self normal transfer, flat control
+
+Exact 7fbf7827d69ca840c92203d12e80b7073a4a75b4, 47396115380 and 47396115479 PASS.
+All nine bakes complete with zero missing interior coverage and exact
+raw and PNG repeats. All 54 channel comparisons measured; metallic
+18/18 exact, albedo MAE 0.4738–0.9558 RGB8 (max 16), roughness MAE
+0.2791–0.3380 RGB8 (max 25). These are base-mip unshaded measurements,
+not a new accepted visual error budget.
+
+New optional --normal-lod0 workflow retains the connected atlas and
+existing exact visual gates. Import original candidate in disposable
+Blender, explicitly bind normal-map source basis to UV0 and bake to
+UV2 tangent basis. Compare a no-normal-map flat control and self
+normal bake, both 2048 non-color, two-pixel margins. Require independent
+coverage, finite unit-range samples, positive decoded lengths, interior
+alpha, PNG readback within one 8-bit quantization step, exact repeated
+raw/PNG receipts and distinct normal-vs-flat interior hashes. Measure
+decoded length and angle from flat, not angular error against source.
+This is a diagnostic of self transfer, not proof of correct tangent
+basis conversion, projected high/low normal fidelity, AO, material
+rebind or full PBR approval. No release; tests NOT_RUN at commit.

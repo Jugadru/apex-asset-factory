@@ -180,6 +180,9 @@ def evaluate(args,source,w,level):
         if args.bake_all:
             from asset_factory.connected_uv2_bake_fidelity import measure
             row["material_fidelity"]=measure(args,editor,w/"bake",candidate_sha)
+    if args.normal_lod0 and level==0 and row["status"]=="PASS":
+        from asset_factory.connected_uv2_normal import normal_probe
+        row["normal_self"]=normal_probe(args,w/"normal",candidate,a["triangles"],candidate_sha)
     return row
 
 def main():
@@ -189,6 +192,7 @@ def main():
     p.add_argument("--persist",action="store_true",help="additional isolated UV2 scene roundtrip")
     p.add_argument("--bake-lod0",action="store_true",help="isolated LOD0 texture-transfer probe")
     p.add_argument("--bake-all",action="store_true",help="all levels plus diagnostic channel fidelity")
+    p.add_argument("--normal-lod0",action="store_true",help="self normal transfer and flat control")
     for k in ("workspace","candidate-sha","blender","godot"):p.add_argument("--"+k,required=True)
     args=p.parse_args()
     require(subprocess.check_output(["git","-C",str(ROOT),"rev-parse","HEAD"],text=True).strip()==args.candidate_sha,"checkout drift")
@@ -219,6 +223,7 @@ def main():
             isinstance(row.get("persisted_atlas"),dict) and row["persisted_atlas"]["status"]=="PASS")
             and (not (args.bake_all or args.bake_lod0 and row["level"]==0) or isinstance(row.get("baking"),dict) and row["baking"]["status"]=="PASS")
             and (not args.bake_all or row.get("material_fidelity",{}).get("status")=="MEASURED")
+            and (not args.normal_lod0 or row["level"]!=0 or row.get("normal_self",{}).get("status")=="PASS")
             for row in result["levels"]) else "FAIL"
     except Exception as exc:result["error"]=str(exc)
     finally:
