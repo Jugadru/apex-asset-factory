@@ -194,7 +194,7 @@ def evaluate(args,source,w,level):
             if row["hemisphere_gate"]!="PASS":
                 row["status"]="FAIL"
                 row["error"]="negative-Z interior normal texels"
-    if args.normal_index and level==0 and row["status"]=="PASS":
+    if (args.normal_index or args.normal_index_qualify) and level==0 and row["status"]=="PASS":
         from asset_factory.connected_uv2_normal import normal_probe
         from asset_factory.connected_uv2_normal_index import index_probe
         baseline=normal_probe(args,w/"index-baseline",candidate,a["triangles"],candidate_sha,True)
@@ -203,6 +203,13 @@ def evaluate(args,source,w,level):
         if row["index_probe"]["status"] not in ("PASS","NOT_NEEDED"):
             row["status"]="FAIL"
             row["error"]="index-only winding probe not qualified"
+        if args.normal_index_qualify and row["index_probe"]["status"]=="PASS":
+            from asset_factory.connected_uv2_index_qualification import qualify
+            row["index_qualification"]=qualify(args,w/"index-qualified",candidate,w/"index-probe"/"candidate.glb",
+                editor,history,first,expected,labels,a,size,receipt,row["index_probe"])
+            if row["index_qualification"]["status"]!="PASS":
+                row["status"]="FAIL"
+                row["error"]="index candidate topology/native/visual gate"
     return row
 
 def main():
@@ -216,6 +223,7 @@ def main():
     p.add_argument("--normal-diagnose",action="store_true",help="localize negative-Z normal texels; strict hemisphere gate")
     p.add_argument("--normal-winding",action="store_true",help="controlled disposable winding intervention")
     p.add_argument("--normal-index",action="store_true",help="index-only winding causal probe")
+    p.add_argument("--normal-index-qualify",action="store_true",help="strict native and visual qualification of index candidate")
     for k in ("workspace","candidate-sha","blender","godot"):p.add_argument("--"+k,required=True)
     args=p.parse_args()
     require(subprocess.check_output(["git","-C",str(ROOT),"rev-parse","HEAD"],text=True).strip()==args.candidate_sha,"checkout drift")
@@ -250,6 +258,7 @@ def main():
             and (not args.normal_diagnose or row["level"]!=0 or row.get("hemisphere_gate")=="PASS")
             and (not args.normal_winding or row["level"]!=0 or row.get("winding_gate") in ("PASS","NOT_NEEDED"))
             and (not args.normal_index or row["level"]!=0 or row.get("index_probe",{}).get("status") in ("PASS","NOT_NEEDED"))
+            and (not args.normal_index_qualify or row["level"]!=0 or row.get("index_qualification",{}).get("status")=="PASS")
             for row in result["levels"]) else "FAIL"
     except Exception as exc:result["error"]=str(exc)
     finally:
