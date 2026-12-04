@@ -78,7 +78,7 @@ def normal_bake(materials,uv2,output,interior,flat,diagnostic_mesh=None):
 
 def main():
     source,output,expected,*options=sys.argv[sys.argv.index("--")+1:]
-    require(options in ([],["--diagnose"]),"unsupported normal options")
+    require(options in ([],["--diagnose"],["--winding-probe"]),"unsupported normal options")
     source=Path(source);output=Path(output);output.mkdir()
     sha=digest(source)
     low,materials,uv2,count=setup(source)
@@ -106,6 +106,9 @@ def main():
     receipt={"status":"PASS","source_sha256":sha,"triangles":count,"resolution":RES,
              "coverage":coverage,"flat":flat,"normal":actual,"target_uv":uv2,"source_uv":uv0,
              "normal_fidelity":"MEASURED_CONTROL_ONLY","projected_normal":"NOT_RUN","promotion":"BLOCKED"}
+    if options==["--winding-probe"]:
+        from connected_uv2_normal_winding import run_probe
+        receipt["winding_probe"]=run_probe(low,materials,uv0,uv2,output,interior,actual,normal_bake,interior_mask)
     (output/"receipt.json").write_text(json.dumps(receipt,indent=2,allow_nan=False)+"\n")
     print("APEX_UV2_NORMAL "+json.dumps(receipt,sort_keys=True),flush=True)
 

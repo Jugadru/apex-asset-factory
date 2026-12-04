@@ -20,7 +20,7 @@ def verify_normal_pair(a,b,sha,triangles):
     require(a["flat"]["interior_sha256"]!=a["normal"]["interior_sha256"],"flat detail control")
     return a
 
-def normal_probe(args,w,source,triangles,sha,diagnose=False):
+def normal_probe(args,w,source,triangles,sha,diagnose=False,winding=False):
     require(digest(source)==sha,"normal source mismatch")
     w.mkdir()
     receipts=[]
@@ -28,16 +28,21 @@ def normal_probe(args,w,source,triangles,sha,diagnose=False):
         out=w/trial
         log=strict_log(run([args.blender,"--background","--factory-startup","--threads","1",
             "--python-exit-code","1","--python",str(HERE/"connected_uv2_normal_blender.py"),
-            "--",str(source),str(out),str(triangles),*(["--diagnose"] if diagnose else [])],w,w/(trial+".log"),220))
+            "--",str(source),str(out),str(triangles),*(["--winding-probe"] if winding else ["--diagnose"] if diagnose else [])],w,w/(trial+".log"),220))
         row=marker(log,"APEX_UV2_NORMAL ")
         require(row==json.loads((out/"receipt.json").read_text()),"normal receipt mismatch")
         for key,name in FILES.items():
             require(digest(out/(name+".png"))==row[key]["png_sha256"],"normal PNG hash mismatch")
-        if diagnose:
+        if diagnose or winding:
             audit=row["normal"]["hemisphere_audit"]
             require(audit["negative_z_pixels"]==row["normal"]["negative_z_pixels"],"hemisphere count drift")
             require(len(audit["records"])==min(audit["negative_z_pixels"],64),"incomplete localization")
             require(audit["status"]==("PASS" if audit["negative_z_pixels"]==0 else "FAIL"),"invalid hemisphere status")
+        if winding:
+            proof=row["winding_probe"]
+            require(proof["status"] in ("PASS","FAIL","INCONCLUSIVE","NOT_NEEDED"),"winding status")
+            for key,item in proof.get("outcomes",{}).items():
+                require(digest(out/key/"normal-self.png")==item["normal"]["png_sha256"],"proxy output hash mismatch")
         receipts.append(row)
     require(digest(source)==sha,"normal source changed")
     return verify_normal_pair(*receipts,sha,triangles)|{"repeat":"PASS"}

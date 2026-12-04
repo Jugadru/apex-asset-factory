@@ -69,3 +69,29 @@ mesh IDs are not original object IDs. New independent gate rejects
 any interior negative-Z texels, preserving prior results. No pixel
 clamping, normal flips or changes to geometry. This is diagnosis,
 not a fix; tests NOT_RUN at commit.
+
+## Winding causal experiment
+
+Exact 875742fd117b6bf747b7f49c8032deb805fdad4d, hemisphere workflow 47402658371: GT and
+endurance PASS, 2012 LOD0 FAIL. All 20 negative texels have a
+unique owner: carbon joined triangles 7121 (3 texels) and 7130
+(17 texels), geometric/interpolated normal dot approximately
+-0.76863 and -0.16974. Tangents at those samples are orthogonal
+within the reported floating-point precision. Correlation is not
+proof of source winding as root cause.
+
+New 2012-only --normal-winding experiment keeps source asset bytes
+and original hemisphere workflow unchanged. Select only uniquely
+localized opposing-face polygons, require every corner normal to
+oppose the geometric normal; no hardcoded triangle IDs. Reconstruct
+a disposable joined mesh twice, first with identical face order,
+then reversing only those faces. Keep vertex positions, per-corner
+UV0/UV2, material assignments and requested custom normals; record
+actual custom normal reconstruction delta. Require identical atlas
+interior mask. Re-bake both controls and record exact hashes and
+negative counts. Qualify the causal proxy only if the unchanged
+rebuild is byte-identical to the baseline and the reversed proxy
+has zero negative-Z interior texels. Otherwise FAIL/INCONCLUSIVE.
+Repeat all receipts independently. This is not a production fix,
+not proof of global mesh orientation or visual equivalence, and
+not permission to alter the original winding. Tests NOT_RUN at commit.
