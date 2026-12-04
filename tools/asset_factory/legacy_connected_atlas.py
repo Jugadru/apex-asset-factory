@@ -194,7 +194,7 @@ def evaluate(args,source,w,level):
             if row["hemisphere_gate"]!="PASS":
                 row["status"]="FAIL"
                 row["error"]="negative-Z interior normal texels"
-    if (args.normal_index or args.normal_index_qualify or args.normal_proxy or args.normal_runtime) and level==0 and row["status"]=="PASS":
+    if (args.normal_index or args.normal_index_qualify or args.normal_proxy or args.normal_runtime or args.normal_sidecar) and level==0 and row["status"]=="PASS":
         from asset_factory.connected_uv2_normal import normal_probe
         from asset_factory.connected_uv2_normal_index import index_probe
         baseline=normal_probe(args,w/"index-baseline",candidate,a["triangles"],candidate_sha,True)
@@ -210,7 +210,7 @@ def evaluate(args,source,w,level):
             if row["index_qualification"]["status"]!="PASS":
                 row["status"]="FAIL"
                 row["error"]="index candidate topology/native/visual gate"
-        if (args.normal_proxy or args.normal_runtime) and row["index_probe"]["status"]=="PASS":
+        if (args.normal_proxy or args.normal_runtime or args.normal_sidecar) and row["index_probe"]["status"]=="PASS":
             from asset_factory.connected_uv2_normal_proxy import probe
             row["normal_proxy"]=probe(args,w/"normal-proxy",candidate,w/"index-baseline",w/"index-probe",row["index_probe"])
             if row["normal_proxy"]["status"]!="PASS":
@@ -219,6 +219,9 @@ def evaluate(args,source,w,level):
         if args.normal_runtime and row.get("normal_proxy",{}).get("status")=="PASS":
             from asset_factory.connected_uv2_normal_runtime import measure
             row["normal_runtime"]=measure(args,w/"normal-runtime",editor,w/"index-baseline",w/"index-probe",row["index_probe"],row["normal_proxy"],a["triangles"])
+        if args.normal_sidecar and row.get("normal_proxy",{}).get("status")=="PASS":
+            from asset_factory.connected_uv2_normal_sidecar import measure
+            row["normal_sidecar"]=measure(args,w/"normal-sidecar",editor,w/"index-baseline",w/"index-probe",row["index_probe"],row["normal_proxy"],a["triangles"])
     return row
 
 def main():
@@ -235,6 +238,7 @@ def main():
     p.add_argument("--normal-index-qualify",action="store_true",help="strict native and visual qualification of index candidate")
     p.add_argument("--normal-proxy",action="store_true",help="bake-only proxy texture on original mesh diagnostic")
     p.add_argument("--normal-runtime",action="store_true",help="Godot native normal direction diagnostic")
+    p.add_argument("--normal-sidecar",action="store_true",help="original mesh UV2 corner frames without mesh repack")
     for k in ("workspace","candidate-sha","blender","godot"):p.add_argument("--"+k,required=True)
     args=p.parse_args()
     require(subprocess.check_output(["git","-C",str(ROOT),"rev-parse","HEAD"],text=True).strip()==args.candidate_sha,"checkout drift")
@@ -270,8 +274,9 @@ def main():
             and (not args.normal_winding or row["level"]!=0 or row.get("winding_gate") in ("PASS","NOT_NEEDED"))
             and (not args.normal_index or row["level"]!=0 or row.get("index_probe",{}).get("status") in ("PASS","NOT_NEEDED"))
             and (not args.normal_index_qualify or row["level"]!=0 or row.get("index_qualification",{}).get("status")=="PASS")
-            and (not (args.normal_proxy or args.normal_runtime) or row["level"]!=0 or row.get("normal_proxy",{}).get("status")=="PASS")
+            and (not (args.normal_proxy or args.normal_runtime or args.normal_sidecar) or row["level"]!=0 or row.get("normal_proxy",{}).get("status")=="PASS")
             and (not args.normal_runtime or row["level"]!=0 or row.get("normal_runtime",{}).get("status")=="MEASURED")
+            and (not args.normal_sidecar or row["level"]!=0 or row.get("normal_sidecar",{}).get("status")=="MEASURED")
             for row in result["levels"]) else "FAIL"
     except Exception as exc:result["error"]=str(exc)
     finally:

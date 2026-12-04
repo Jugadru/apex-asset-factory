@@ -72,3 +72,43 @@ existing strict replacement readback, A/A, flat and mask gates.
 No topology, UV or normal mutation in source; no relaxation of gate.
 New revision NOT_RUN at commit. Runtime diagnostic remains blocked.
 Proxy workflow 47435398587 PASS; rejected winding workflow still FAIL.
+
+## Deep investigation: immutable geometry sidecar
+
+Exact a757d9dc8b9aa0941a36be120bcbfbde063b13cd, 47447845117 job 145441744773 FAIL exit 10:
+direct SurfaceTool generation passed input comparison; ArrayMesh
+replacement readback drift at slot 1 (NORMAL). No evidence of position
+or topology change. Source inspection of pinned Godot ed1daf0bf
+(scene/resources/surface_tool.cpp, servers/rendering/rendering_server.cpp,
+drivers/gles3/shaders/scene.glsl) confirms octahedral 16-bit normal
+encoding/decoding even in the non-attribute-compression route, and
+MikkTSpace callback writes per-corner results back through existing
+indices. The reference MikkTSpace header explicitly cautions against
+overwriting shared indexed tangent frames. Engine Compatibility normal
+shader reconstructs Z from XY and uses interpolated unnormalized TBN;
+RGB negative-Z defects need separate measurements.
+
+New --normal-sidecar is an additional experiment, not a waiver of
+the failing ArrayMesh replacement route. Generate UV2 tangent frames
+on unindexed face-corner input and require exact input identity. Map
+back to existing vertices ONLY when every corner sharing a vertex
+has identical frame and sign; otherwise fail without averaging or
+splitting. Store frames in per-surface RGBAF texture and read with
+VERTEX_ID in vertex shader. Never rebuild the original mesh. Require
+exact CPU image data readback, before/after native raw buffers and
+all arrays, exact A/A, mask and flat normals. UV0 sidecar calibration
+uses original native tangent data and must match native direction
+capture exactly; any difference blocks the diagnostic. Compare
+normal directions for both RG-positive-Z and signed RGB (baked only)
+at base mip and implicit mip in three views. Source reference uses
+Godot RG decoding, not an uncompressed RGB reference. No runtime
+PBR/material fidelity tolerance, performance or release claim.
+New tests NOT_RUN at commit; physical GPU, signed-RGB mip validation,
+all-LOD coverage, projection, AO, historical regressions outstanding.
+
+Sources:
+https://github.com/godotengine/godot/blob/ed1daf0bf/scene/resources/surface_tool.cpp
+https://github.com/godotengine/godot/blob/ed1daf0bf/servers/rendering/rendering_server.cpp
+https://github.com/godotengine/godot/blob/ed1daf0bf/drivers/gles3/shaders/scene.glsl
+https://github.com/mmikk/MikkTSpace/blob/master/mikktspace.h
+https://docs.godotengine.org/en/4.4/tutorials/shaders/shader_reference/spatial_shader.html
