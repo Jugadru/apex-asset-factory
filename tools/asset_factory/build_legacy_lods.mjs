@@ -1,6 +1,7 @@
 // Produce index-only LODs on the exact imported rows. The Godot build step
 // hashes the external meshoptimizer module before invoking this process.
 import fs from "node:fs";
+import { nativeRepair } from "./repair_native_lod_edges.mjs";
 import { pathToFileURL } from "node:url";
 const [modulePath, inputPath, policyPath, family, outputPath] = process.argv.slice(2);
 const { MeshoptSimplifier } = await import(pathToFileURL(modulePath));
@@ -63,7 +64,22 @@ for (const [name,goals] of Object.entries(targets)) {
     // real reduction, retaining the source switch distances and reporting its cost.
     selected ??= choose(candidates,goals,base.length,3);
     if (!selected) throw Error('No UV-valid progressive ladder on '+name);
-    output[name]=selected.map((size,i)=>({distance:goals[i][0],target_triangles:goals[i][1],
+    const fallback=selected.map((size,i)=>({distance:goals[i][0],target_triangles:goals[i][1],
         indices:Array.from(candidates.get(size))}));
+    output[name] = fallback;
+    if (surface.levels.length === goals.length) {
+        const repair = nativeRepair(surface, t => valid(Uint32Array.from(t), pos, attrs));
+        const levels = surface.levels.map((native, i) => {
+            const indices = repair(native.indices);
+            return indices ? {...fallback[i], distance: native.distance, indices} : fallback[i];
+        });
+        const progressive = levels.every((level, i) => {
+            const previous = i ? levels[i-1].indices.length : base.length;
+            return level.indices.length <= previous * 0.92 &&
+                (i === 0 || level.distance > levels[i-1].distance) &&
+                valid(Uint32Array.from(level.indices), pos, attrs);
+        });
+        if (progressive) output[name] = levels;
+    }
 }
 fs.writeFileSync(outputPath,JSON.stringify(output),{flag:'wx'});
