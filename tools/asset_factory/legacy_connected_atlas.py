@@ -174,6 +174,9 @@ def evaluate(args,source,w,level):
         from asset_factory.connected_uv2_persistence import persist_atlas
         row["persisted_atlas"]=persist_atlas(args,w,editor,history,history/"capture.png",
             expected,labels,a,size,receipt,first,candidate_sha)
+    if args.bake_lod0 and level==0 and row["status"]=="PASS":
+        from asset_factory.connected_uv2_bake import bake_probe
+        row["baking"]=bake_probe(args,w/"bake",candidate,a["triangles"],candidate_sha)
     return row
 
 def main():
@@ -181,6 +184,7 @@ def main():
     p.add_argument("--family",choices=FAMILIES,required=True)
     p.add_argument("--layout",choices=("connected","repair","ordered"),default="connected")
     p.add_argument("--persist",action="store_true",help="additional isolated UV2 scene roundtrip")
+    p.add_argument("--bake-lod0",action="store_true",help="isolated LOD0 texture-transfer probe")
     for k in ("workspace","candidate-sha","blender","godot"):p.add_argument("--"+k,required=True)
     args=p.parse_args()
     require(subprocess.check_output(["git","-C",str(ROOT),"rev-parse","HEAD"],text=True).strip()==args.candidate_sha,"checkout drift")
@@ -207,8 +211,9 @@ def main():
                     row["last_log_tail"]="\n".join(lines[-8:])[-1800:]
             result["levels"].append(row)
             print("APEX_CONNECTED_UV2_LEVEL "+json.dumps({"family":args.family,**row},sort_keys=True,allow_nan=False),flush=True)
-        result["status"]="PASS" if all(row["status"]=="PASS" and (not args.persist or
+        result["status"]="PASS" if len(result["levels"])==3 and all(row["status"]=="PASS" and (not args.persist or
             isinstance(row.get("persisted_atlas"),dict) and row["persisted_atlas"]["status"]=="PASS")
+            and (not args.bake_lod0 or row["level"]!=0 or isinstance(row.get("baking"),dict) and row["baking"]["status"]=="PASS")
             for row in result["levels"]) else "FAIL"
     except Exception as exc:result["error"]=str(exc)
     finally:
