@@ -8,7 +8,7 @@ import numpy as np
 sys.path.insert(0,str(Path(__file__).resolve().parent))
 from connected_uv2_bake_blender import RES,require,digest,setup,interior_mask,bake_channel
 
-def normal_bake(materials,uv2,output,interior,flat):
+def normal_bake(materials,uv2,output,interior,flat,diagnostic_mesh=None):
     name="normal-flat" if flat else "normal-self"
     image=bpy.data.images.new("APEX_"+name,width=RES,height=RES,alpha=True)
     image.colorspace_settings.name="Non-Color"
@@ -48,6 +48,10 @@ def normal_bake(materials,uv2,output,interior,flat):
               "max_flat_angle_deg":float(angle.max()),"negative_z_pixels":int(np.count_nonzero(unit[:,2]<0)),
               "raw_sha256":hashlib.sha256(pixels.tobytes()).hexdigest(),
               "interior_sha256":hashlib.sha256(samples.tobytes()).hexdigest()}
+        if diagnostic_mesh is not None and not flat:
+            from connected_uv2_normal_diagnose import diagnose
+            info["hemisphere_audit"]=diagnose(diagnostic_mesh,diagnostic_mesh.uv_layers[0].name,
+                uv2,pixels.reshape(RES,RES,4),interior,RES)
         path=output/(name+".png")
         image.filepath_raw=str(path)
         image.file_format="PNG"
@@ -73,7 +77,8 @@ def normal_bake(materials,uv2,output,interior,flat):
         bpy.data.images.remove(image)
 
 def main():
-    source,output,expected=sys.argv[sys.argv.index("--")+1:]
+    source,output,expected,*options=sys.argv[sys.argv.index("--")+1:]
+    require(options in ([],["--diagnose"]),"unsupported normal options")
     source=Path(source);output=Path(output);output.mkdir()
     sha=digest(source)
     low,materials,uv2,count=setup(source)
@@ -95,7 +100,7 @@ def main():
     interior=interior_mask(low.data,uv2)
     coverage=bake_channel(materials,uv2,"coverage",output,interior)
     flat=normal_bake(materials,uv2,output,interior,True)
-    actual=normal_bake(materials,uv2,output,interior,False)
+    actual=normal_bake(materials,uv2,output,interior,False,low.data if options else None)
     require(flat["interior_sha256"]!=actual["interior_sha256"],"normal detail identical to flat control")
     require(digest(source)==sha,"source changed")
     receipt={"status":"PASS","source_sha256":sha,"triangles":count,"resolution":RES,

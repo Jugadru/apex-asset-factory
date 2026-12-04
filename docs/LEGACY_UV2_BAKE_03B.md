@@ -50,3 +50,22 @@ decoded length and angle from flat, not angular error against source.
 This is a diagnostic of self transfer, not proof of correct tangent
 basis conversion, projected high/low normal fidelity, AO, material
 rebind or full PBR approval. No release; tests NOT_RUN at commit.
+
+## Normal hemisphere incident
+
+At 956b8d6936ad45bf2635a525fdd9ec8be0de1fe7, 47400045544 PASS for transfer/coverage/repeat only.
+2012 LOD0 has 20 negative-Z interior pixels, max flat angle 178.4117
+degrees. GT and endurance have zero, max angle 4.9208 degrees.
+Flat controls all 0.31775 degrees (8-bit quantization). Actual source
+angular fidelity remains unqualified; do not call 2012 homologated.
+
+New optional --normal-diagnose leaves the prior native transfer
+workflow intact. Reproduce exact same bakes, localize up to 64
+negative-Z texels against independent strict 0.25px triangle interior
+membership, record barycentric weights, face/corner normal agreement,
+UV0/UV2 tangent frames, material and source image. Record missing or
+ambiguous ownership instead of assigning silently. Joined diagnostic
+mesh IDs are not original object IDs. New independent gate rejects
+any interior negative-Z texels, preserving prior results. No pixel
+clamping, normal flips or changes to geometry. This is diagnosis,
+not a fix; tests NOT_RUN at commit.
