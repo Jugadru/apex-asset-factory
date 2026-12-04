@@ -27,3 +27,27 @@ input hashes. This is limited analytical evidence, not runtime normal
 fidelity or approval of proxy mesh. No source or texture pixel
 modification by the auditor. Original failed qualification remains.
 New tests NOT_RUN at commit.
+
+## Original geometry native normal runtime diagnostic
+
+Exact faa87b0fb2f8ffae56a1e4a3ff22bef754772699, 47431667784 job 145386252630 PASS:
+20/20 defective texels improved, zero negative after, zero changed
+unaffected interior, 158 changed outside interior, 2026000 interior
+pixels, maximum estimated proxy angular error 4.16335 degrees versus
+minimum original 179.39672. Original GLB unchanged; repeat PASS.
+Geometry winding qualification 47431667618 still FAIL and is not waived.
+
+New --normal-runtime workflow repeats proxy gate then creates a fresh
+Godot project containing ONLY the original GLB. Compare source UV0
+normal map with both original and proxy baked UV2 PNGs in three views.
+Generate UV2 tangents through a disposable SurfaceTool input with UV2
+as UV0, reject any native position, normal, UV or index remap before
+copying tangents, then verify exact readback of all non-tangent arrays.
+Replacement mesh is in memory only, never exported, no proxy indices.
+Require exact A/A for each route, exact foreground masks and flat
+normal controls. Record RGB8 normal-direction metrics for base mip and
+implicit mip sampling. Baked images generate normalized mipmaps; shader
+reconstructs positive Z from sampled XY as an explicit diagnostic
+convention, not a production lighting implementation. No post-hoc
+fidelity tolerance or claim of angular equivalence; no release.
+New native and unit tests NOT_RUN at commit.
