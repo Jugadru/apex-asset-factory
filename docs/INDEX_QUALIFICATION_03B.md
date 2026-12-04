@@ -55,3 +55,20 @@ New native and unit tests NOT_RUN at commit.
 ## Native runtime log-path correction
 
 Exact 35f2e05c3774e76a9774674216a3116099a993e4, run 47432810386 job 145390200686 FAIL before graphical capture: secure_run requires each new log directly inside its execution workspace. Import completed; capture caller passed the parent directory for the log while using the project subdirectory as work. Move only the capture log path into the project directory. Keep the bounded executor and all validation criteria unchanged. Proxy workflow 47432810268 PASS; winding geometry workflow 47432810261 FAIL as expected from topology. Native runtime fidelity remains NOT_RUN; new revision untested at commit.
+
+## Direct native tangent generation correction
+
+Exact 7e1311cb2aa47b8610f08141985b31b230681626, run 47435398547 job 145399149583 FAIL:
+reference route reached graphical capture; baseline route exited 9
+with "UV2 tangent generation reordered or changed native geometry".
+Log path correction worked. Prior implementation passed arrays through
+an additional temporary ArrayMesh and SurfaceTool.create_from; the
+precise changed slot was not logged, so extra packing is a hypothesis,
+not proven cause. New route passes native decoded positions, normals,
+UV2 and original indices directly into SurfaceTool.begin/add_vertex/
+add_index/generate_tangents. Compare each resulting input array exactly
+before extracting tangents. Log slot and size for mismatch. Keep the
+existing strict replacement readback, A/A, flat and mask gates.
+No topology, UV or normal mutation in source; no relaxation of gate.
+New revision NOT_RUN at commit. Runtime diagnostic remains blocked.
+Proxy workflow 47435398587 PASS; rejected winding workflow still FAIL.

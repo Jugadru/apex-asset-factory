@@ -38,24 +38,42 @@ func uv2_tangent_arrays(mesh: Mesh, surface: int) -> Array:
     var vertices: PackedVector3Array = original[Mesh.ARRAY_VERTEX]
     if uv2.size()!=vertices.size() or vertices.is_empty():
         return []
-    var staging := original.duplicate(true)
-    staging[Mesh.ARRAY_TEX_UV] = uv2
-    var temporary := ArrayMesh.new()
-    temporary.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,staging)
+    var normals: PackedVector3Array = original[Mesh.ARRAY_NORMAL]
+    var ids: PackedInt32Array = original[Mesh.ARRAY_INDEX]
+    if normals.size()!=vertices.size() or ids.is_empty() or ids.size()%3!=0:
+        push_error("UV2 tangent input cardinality at surface "+str(surface))
+        return []
+    # Feed the decoded native arrays directly into MikkTSpace through
+    # SurfaceTool. Avoid the extra ArrayMesh pack/unpack in the old route.
     var st := SurfaceTool.new()
-    st.create_from(temporary,0)
+    st.begin(Mesh.PRIMITIVE_TRIANGLES)
+    for i in range(vertices.size()):
+        st.set_normal(normals[i])
+        st.set_uv(uv2[i])
+        st.set_uv2(uv2[i])
+        st.add_vertex(vertices[i])
+    for index in ids:
+        if index<0 or index>=vertices.size():
+            push_error("UV2 tangent index out of bounds")
+            return []
+        st.add_index(index)
     st.generate_tangents()
     var generated := st.commit_to_arrays()
-    # Reject any vertex/index remap before transferring tangents.
+    var staging := original.duplicate(true)
+    staging[Mesh.ARRAY_TEX_UV]=uv2
+    # No vertex reorder, tolerance or substitution of a modified normal.
     for key in [Mesh.ARRAY_VERTEX,Mesh.ARRAY_NORMAL,Mesh.ARRAY_TEX_UV,Mesh.ARRAY_TEX_UV2,Mesh.ARRAY_INDEX]:
         if not same(staging[key],generated[key]):
+            push_error("direct UV2 tangent input drift slot="+str(key)+" surface="+str(surface)+" before="+str(staging[key].size())+" after="+str(generated[key].size() if generated[key]!=null else -1))
             return []
     var tangents: PackedFloat32Array = generated[Mesh.ARRAY_TANGENT]
     if tangents.size()!=4*vertices.size():
+        push_error("UV2 tangent count drift at surface "+str(surface))
         return []
     for i in range(0,tangents.size(),4):
         var t := Vector3(tangents[i],tangents[i+1],tangents[i+2])
         if not t.is_finite() or absf(t.length()-1.0)>0.002 or absf(absf(tangents[i+3])-1.0)>0.00001:
+            push_error("invalid generated UV2 tangent at surface "+str(surface)+" vertex="+str(i/4))
             return []
     original[Mesh.ARRAY_TANGENT]=tangents
     return original
