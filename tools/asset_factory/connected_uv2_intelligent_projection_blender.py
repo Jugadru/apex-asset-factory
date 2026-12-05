@@ -51,7 +51,194 @@ def alternative(tree,p,n,face_n,high,diagonal,nearest):
     result["nearest"]=[c] if c is not None else []
     return result
 
-def inspect_part(key,source,target,other_parts):
+
+# P0-02 experiments only. Original method and promotion gates remain unchanged.
+RIMS={"Rim_L_F","Rim_L_R","Rim_R_F","Rim_R_R"}
+HOLDOUT=((.5,.3,.2),(.2,.5,.3),(.3,.2,.5))
+
+def cluster(values,eps):
+    groups=[]
+    for v in sorted(values):
+        if not groups or v-groups[-1][0]>eps:groups.append([v])
+        else:groups[-1].append(v)
+    return tuple(sum(g)/len(g) for g in groups)
+
+def ring_frame(part,diagonal):
+    # Verified by wheel_detail.verify_wheel_details: GLB local axle is Y.
+    ps=part["positions"];eps=diagonal*1e-6
+    rs=cluster([math.hypot(p[0],p[2]) for p in ps],eps)
+    ys=cluster([float(p[1]) for p in ps],eps)
+    require(len(rs)==len(ys)==2 and rs[0]>eps and rs[1]-rs[0]>eps
+            and ys[1]-ys[0]>eps and abs(ys[0]+ys[1])<=eps,"unsupported rim profile")
+    polygons=[sorted(set((float(p[0]),float(p[2])) for p in ps
+                         if abs(math.hypot(p[0],p[2])-r)<=eps),
+                     key=lambda p:math.atan2(p[1],p[0])) for r in rs]
+    require(all(len(poly)>=3 for poly in polygons),"invalid rim polygon")
+    bands={};face_bands=[]
+    for fi,face in enumerate(part["faces"]):
+        points=[ps[i] for i in face]
+        labels=[label for label,ok in (
+            ("cap_low",all(abs(p[1]-ys[0])<=eps for p in points)),
+            ("cap_high",all(abs(p[1]-ys[1])<=eps for p in points)),
+            ("inner",all(abs(math.hypot(p[0],p[2])-rs[0])<=eps for p in points)),
+            ("outer",all(abs(math.hypot(p[0],p[2])-rs[1])<=eps for p in points))) if ok]
+        require(len(labels)==1,"rim triangle crosses profile band")
+        band=labels[0];face_bands.append(band);bands.setdefault(band,[]).append(fi)
+    require(set(bands)=={"cap_low","cap_high","inner","outer"},"incomplete rim bands")
+    trees={b:(ids,BVHTree.FromPolygons(ps,[part["faces"][i] for i in ids],
+                                      all_triangles=True,epsilon=0.0)) for b,ids in bands.items()}
+    return {"ys":ys,"polygons":polygons,"face_bands":face_bands,"trees":trees,"eps":eps}
+
+def cross2(a,b):return a[0]*b[1]-a[1]*b[0]
+
+def chord_radius(polygon,d,eps):
+    hits=[]
+    for a,b in zip(polygon,polygon[1:]+polygon[:1]):
+        e=(b[0]-a[0],b[1]-a[1]);den=cross2(d,e)
+        if abs(den)<=eps:continue
+        t=cross2(a,e)/den;s=cross2(a,d)/den
+        if t>0 and -1e-6<=s<=1+1e-6:hits.append(t)
+    require(bool(hits) and max(hits)-min(hits)<=eps*4,"nonunique radial intersection")
+    return min(hits)
+
+def fraction(value,lo,hi,eps):
+    require(hi-lo>eps,"collapsed profile")
+    if value<lo-eps or value>hi+eps:return None
+    return min(1.,max(0.,(value-lo)/(hi-lo))) # endpoint roundoff only
+
+def radial(p,n,fi,source,target,high,diagonal):
+    r=math.hypot(p[0],p[2])
+    if r<=source["eps"]:return [],[],{"status":"ZERO_RADIUS"}
+    d=(float(p[0])/r,float(p[2])/r);axis=Vector((d[0],0,d[1]))
+    band=target["face_bands"][fi];ids,tree=source["trees"][band]
+    rays=[]
+    for sign in (1,-1):
+        hit=tree.ray_cast(p,axis*sign,diagonal*RANGES[-1])
+        if hit[0] is not None:
+            rays.append(candidate((hit[0],hit[1],ids[hit[2]],hit[3]),high,n,diagonal,
+                                  "radial_ray:"+str(sign))|{"profile_band":band})
+    tr=[chord_radius(poly,d,target["eps"]) for poly in target["polygons"]]
+    sr=[chord_radius(poly,d,source["eps"]) for poly in source["polygons"]]
+    axial=fraction(float(p[1]),*target["ys"],target["eps"])
+    rho=fraction(r,*tr,target["eps"])
+    if axial is None or rho is None:return rays,[],{"status":"OUTSIDE_TARGET_PROFILE","band":band}
+    qr=sr[0]+rho*(sr[1]-sr[0]);qy=source["ys"][0]+axial*(source["ys"][1]-source["ys"][0])
+    if band=="inner":qr=sr[0]
+    if band=="outer":qr=sr[1]
+    if band=="cap_low":qy=source["ys"][0]
+    if band=="cap_high":qy=source["ys"][1]
+    q=Vector((qr*d[0],qy,qr*d[1]))
+    # Nearest only verifies constructed q on the exact band; never substitutes nearest to p.
+    hit=tree.find_nearest(q)
+    if hit[0] is None or hit[3]>source["eps"]:
+        return rays,[],{"status":"PROFILE_ORACLE_REJECTED","band":band}
+    c=candidate((hit[0],hit[1],ids[hit[2]],(hit[0]-p).length),high,n,diagonal,"radial_profile")
+    return rays,[c|{"profile_band":band,"oracle_error_fraction":float(hit[3])/diagonal,
+                    "radial_fraction":rho,"axial_fraction":axial}],{"status":"CONSTRUCTED","band":band}
+
+def open_edges(part):
+    # Exact position weld: UV/normal duplicates are not material seams.
+    edges={}
+    for fi,face in enumerate(part["faces"]):
+        for i,j in zip(face,face[1:]+face[:1]):
+            a,b=tuple(part["positions"][i]),tuple(part["positions"][j])
+            if a!=b:edges.setdefault(tuple(sorted((a,b))),[]).append(fi)
+    return {k:v[0] for k,v in edges.items() if len(v)==1}
+
+def shared_edges(part,others):
+    own=open_edges(part)
+    return {m:[(edge,own[edge]) for edge in sorted(own.keys() & open_edges(other).keys())]
+            for m,other in sorted(others,key=lambda x:x[0])}
+
+def segment_point(p,edge):
+    a,b=map(Vector,edge);v=b-a
+    return a+max(0.,min(1.,float((p-a).dot(v)/v.length_squared)))*v
+
+def boundary(tree,p,n,high,diagonal,source_edges,target_edges):
+    edge_hits=[];rays=[];target_dist={}
+    for m,edges in target_edges.items():
+        if edges:target_dist[m]=min((p-segment_point(p,e)).length for e,_ in edges)/diagonal
+    for m,edges in source_edges.items():
+        td=target_dist.get(m)
+        if td is None or td>RANGES[-1]:continue
+        for edge,fi in edges:
+            q=segment_point(p,edge);dist=(q-p).length
+            if dist>diagonal*RANGES[-1]:continue
+            a,b,c=(high["positions"][i] for i in high["faces"][fi])
+            gn=(b-a).cross(c-a).normalized()
+            info={"neighbor_material":m,"target_boundary_fraction":td,"source_boundary_edge":edge}
+            edge_hits.append(candidate((q,gn,fi,dist),high,n,diagonal,"boundary_edge")|info)
+            if dist<=diagonal*1e-6:continue
+            hit=tree.ray_cast(p,(q-p).normalized(),diagonal*RANGES[-1])
+            # Never query a different material for selectable hits.
+            if hit[0] is not None and hit[2]==fi and (hit[0]-q).length<=diagonal*1e-6:
+                rays.append(candidate(hit,high,n,diagonal,"boundary_ray")|info)
+    return rays,edge_hits,{"status":"SHARED_EDGE" if target_dist else "NO_SHARED_TARGET_EDGE",
+        "source_edges":{m:len(e) for m,e in source_edges.items()},
+        "target_edges":{m:len(e) for m,e in target_edges.items()},"target_boundary_fraction":target_dist}
+
+def special_select(hits,limit):
+    return select([c for c in hits if c.get("target_boundary_fraction",0.)<=limit],limit)
+
+def special_measure(context,p,n,fi,tree,high,diagonal):
+    if context is None:return None
+    if context["kind"]=="rim":
+        a,b,details=radial(p,n,fi,context["source"],context["target"],high,diagonal)
+        methods={"radial_ray":a,"radial_profile":b}
+    else:
+        a,b,details=boundary(tree,p,n,high,diagonal,context["source"],context["target"])
+        methods={"boundary_ray":a,"boundary_edge":b}
+    return {"details":details,"methods":{name:{str(limit):special_select(hits,limit)
+                for limit in RANGES} for name,hits in methods.items()}}
+
+def special_summary(records):
+    result={}
+    for name in ("radial_ray","radial_profile","boundary_ray","boundary_edge"):
+        eligible=[r for r in records if name in r["methods"]]
+        if not eligible:continue
+        result[name]={}
+        for limit in RANGES:
+            outcomes=[r["methods"][name][str(limit)] for r in eligible]
+            result[name][str(limit)]={status:sum(o["status"]==status for o in outcomes)
+                                      for status in ("CANDIDATE","AMBIGUOUS","NO_CANDIDATE")}
+            result[name][str(limit)]["candidate_geometric_opposite"]=sum(
+                o["status"]=="CANDIDATE" and o["candidate"]["geometric_dot"]<0 for o in outcomes)
+    return result
+
+def special_controls():
+    eps=1e-7
+    require(abs(chord_radius([(1.,0.),(0.,1.),(-1.,0.),(0.,-1.)],
+                             (math.sqrt(.5),math.sqrt(.5)),eps)-math.sqrt(.5))<eps,"radial chord oracle")
+    require(fraction(2.,1.,3.,eps)==.5 and fraction(.5,1.,3.,eps) is None,"no extrapolation")
+    def ring(k):
+        ps=[Vector((r*math.cos(2*math.pi*i/k),y,r*math.sin(2*math.pi*i/k)))
+            for r,y in ((1.,-.5),(2.,-.5),(2.,.5),(1.,.5)) for i in range(k)]
+        fs=[]
+        for j in range(4):
+            for i in range(k):
+                a=j*k+i;b=j*k+(i+1)%k;c=((j+1)%4)*k+(i+1)%k;d=((j+1)%4)*k+i
+                fs.extend(((a,b,c),(a,c,d)))
+        return {"positions":ps,"normals":[Vector((0,-1,0)) for _ in ps],"faces":fs}
+    high,low=ring(8),ring(4)
+    _,hits,_=radial(Vector((.75,-.5,.75)),Vector((0,-1,0)),0,
+                    ring_frame(high,6.),ring_frame(low,6.),high,6.)
+    require(len(hits)==1 and abs(hits[0]["radial_fraction"]-.5)<1e-6
+            and (Vector(hits[0]["point_fraction"])*6-Vector((1.5/math.sqrt(2),-.5,1.5/math.sqrt(2)))).length<1e-5,
+            "constructed radial profile oracle")
+    a={"positions":[(0.,0.,0.),(1.,0.,0.),(0.,1.,0.)],"faces":[(0,1,2)]}
+    b={"positions":[(1.,0.,0.),(0.,0.,0.),(0.,-1.,0.)],"faces":[(0,1,2)]}
+    c={"positions":[(0.,0.,1.),(1.,0.,1.),(0.,-1.,1.)],"faces":[(0,1,2)]}
+    shared=shared_edges(a,[("paint",b),("unrelated",c)])
+    require(len(shared["paint"])==1 and not shared["unrelated"],"material seam isolation")
+    h={**a,"positions":list(map(Vector,a["positions"])),"normals":[Vector((0,0,1))]*3}
+    tree=BVHTree.FromPolygons(h["positions"],h["faces"],all_triangles=True)
+    _,hits,_=boundary(tree,Vector((.25,-.01,0)),Vector((0,0,1)),h,1.,shared,shared)
+    require(len(hits)==1 and hits[0]["neighbor_material"]=="paint"
+            and special_select(hits,.02)["status"]=="CANDIDATE"
+            and special_select(hits,.005)["status"]=="NO_CANDIDATE","boundary range and isolation")
+    print("APEX_SPECIALIZED_PROJECTION_CONTROLS PASS",flush=True)
+
+def inspect_part(key,source,target,other_parts,target_other_parts):
     reference=audit(source,target)
     high={**source,"positions":[Vector(p) for p in source["positions"]],
           "normals":[Vector(n) for n in source["normals"]]}
@@ -60,6 +247,12 @@ def inspect_part(key,source,target,other_parts):
     diagonal=reference["source_local_diagonal"];eps=diagonal*1e-6
     other_trees=[(material,BVHTree.FromPolygons([Vector(p) for p in part["positions"]],part["faces"],
                     all_triangles=True,epsilon=0.0)) for material,part in other_parts]
+    context=None
+    if key[0] in RIMS and key[1]=="alloy":
+        context={"kind":"rim","source":ring_frame(high,diagonal),"target":ring_frame(target,diagonal)}
+    elif key[0]=="Canopy" and key[1] in ("glass","paint"):
+        context={"kind":"boundary","source":shared_edges(source,other_parts),
+                 "target":shared_edges(target,target_other_parts)}
     records=[];misses=opposites=0
     for fi,face in enumerate(target["faces"]):
         face_n=(lp[face[1]]-lp[face[0]]).cross(lp[face[2]]-lp[face[0]])
@@ -93,9 +286,36 @@ def inspect_part(key,source,target,other_parts):
                 "target_barycentric":weights,"classification":classify(miss,nearest_fraction),
                 "target_position":tuple(p),"target_normal":tuple(n),"baseline":base,
                 "nearest_fraction":nearest_fraction,"other_material_nearest":other[:1],
-                "alternatives":alternatives})
+                "alternatives":alternatives,
+                "specialized":special_measure(context,p,n,fi,tree,high,diagonal)})
     require(misses==reference["misses"] and opposites==reference["opposite_normal_hits"],"original preflight reproduction mismatch")
-    return reference,records
+    holdout=[];holdout_samples=0;holdout_misses=0;holdout_opposite=0
+    if context is not None:
+        for fi,face in enumerate(target["faces"]):
+            for wi,weights in enumerate(HOLDOUT):
+                p=blend(lp,face,weights);n=blend(ln,face,weights).normalized()
+                nearest=tree.find_nearest(p)
+                if nearest[0] is not None and nearest[3]<=eps:chosen=nearest
+                else:
+                    hits=[tree.ray_cast(p,d,diagonal*RANGES[-1]) for d in (n,-n)]
+                    valid=[h for h in hits if h[0] is not None]
+                    chosen=min(valid,key=lambda h:h[3]) if valid else None
+                miss=chosen is None
+                opposite=not miss and n.dot(chosen[1].normalized())<0
+                holdout_samples+=1;holdout_misses+=miss;holdout_opposite+=opposite
+                if miss or opposite:
+                    holdout.append({"target_face":fi,"sample":wi,"target_barycentric":weights,
+                                    "miss":miss,"opposite":opposite,
+                                    **special_measure(context,p,n,fi,tree,high,diagonal)})
+        require(len(holdout)==holdout_misses+holdout_opposite,"holdout accounting")
+    selected=[r["specialized"] for r in records if r["specialized"] is not None]
+    info={"component":key[0],"material":key[1],"kind":context["kind"],
+          "historical_problem_count":len(selected),"methods":special_summary(selected),
+          "holdout_samples":holdout_samples,"holdout_misses":holdout_misses,
+          "holdout_opposite":holdout_opposite,"holdout_methods":special_summary(holdout)} if context else None
+    if info is not None:
+        info["holdout_records"]=holdout
+    return reference,records,info
 
 def summary(records):
     groups={}
@@ -105,16 +325,24 @@ def summary(records):
     return groups
 
 def main():
+    special_controls()
     source,target,out=map(Path,sys.argv[sys.argv.index("--")+1:])
     hashes={"source":digest(source),"target":digest(target)}
     high=load(source);low=load(target)
-    keys=pair(high,low);records=[];parts=[]
+    keys=pair(high,low);records=[];parts=[];special_parts=[];holdout_records=[]
     for key in keys:
         others=[(k[1],v) for k,v in high["parts"].items() if k[0]==key[0] and k!=key]
-        ref,rows=inspect_part(key,high["parts"][key],low["parts"][key],others)
+        target_others=[(k[1],v) for k,v in low["parts"].items() if k[0]==key[0] and k!=key]
+        ref,rows,info=inspect_part(key,high["parts"][key],low["parts"][key],others,target_others)
+        if info is not None:
+            holdout_records.extend({"component":key[0],"material":key[1],**r} for r in info.pop("holdout_records"))
+            special_parts.append(info)
         records.extend(rows)
         parts.append({"component":key[0],"material":key[1],"samples":ref["samples"],
                       "misses":ref["misses"],"opposite":ref["opposite_normal_hits"]})
+    for part in parts:
+        part["specialized_holdout_records"]=[r for r in holdout_records if
+                (r["component"],r["material"])==(part["component"],part["material"])]
     misses=sum(r["misses"] for r in parts);opposite=sum(r["opposite"] for r in parts)
     require(len(records)==misses+opposite,"incomplete problem record coverage")
     require(hashes=={"source":digest(source),"target":digest(target)},"original asset mutation")
@@ -122,7 +350,10 @@ def main():
             "samples":sum(r["samples"] for r in parts),"misses":misses,"opposite":opposite,
             "source_triangles":sum(len(v["faces"]) for v in high["parts"].values()),
             "target_triangles":sum(len(v["faces"]) for v in low["parts"].values()),
-            "methods":summary(records),"components":parts,"records":records,
+            "methods":summary(records),"components":parts,
+            "specialized_components":special_parts,
+            "specialized_controls":"PASS","specialized_scope":"diagnostic only; no automatic replacement",
+            "records":records,
             "screening":{"ranges":RANGES,"min_authored_dot":MIN_AUTHORED_DOT,"cone_degrees":CONE_DEGREES},
             "nearest_only_diagnostic":True,"geometry":"UNCHANGED","vehicle_bake":"NOT_RUN","promotion":"BLOCKED"}
     out.write_text(json.dumps(result,sort_keys=True,allow_nan=False))
