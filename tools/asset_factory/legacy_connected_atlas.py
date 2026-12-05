@@ -194,7 +194,7 @@ def evaluate(args,source,w,level):
             if row["hemisphere_gate"]!="PASS":
                 row["status"]="FAIL"
                 row["error"]="negative-Z interior normal texels"
-    if args.normal_index and level==0 and row["status"]=="PASS":
+    if (args.normal_index or args.normal_index_qualify or args.normal_proxy or args.normal_runtime or args.normal_sidecar) and level==0 and row["status"]=="PASS":
         from asset_factory.connected_uv2_normal import normal_probe
         from asset_factory.connected_uv2_normal_index import index_probe
         baseline=normal_probe(args,w/"index-baseline",candidate,a["triangles"],candidate_sha,True)
@@ -203,6 +203,31 @@ def evaluate(args,source,w,level):
         if row["index_probe"]["status"] not in ("PASS","NOT_NEEDED"):
             row["status"]="FAIL"
             row["error"]="index-only winding probe not qualified"
+        if args.normal_index_qualify and row["index_probe"]["status"]=="PASS":
+            from asset_factory.connected_uv2_index_qualification import qualify
+            row["index_qualification"]=qualify(args,w/"index-qualified",candidate,w/"index-probe"/"candidate.glb",
+                editor,history,first,expected,labels,a,size,receipt,row["index_probe"])
+            if row["index_qualification"]["status"]!="PASS":
+                row["status"]="FAIL"
+                row["error"]="index candidate topology/native/visual gate"
+        if (args.normal_proxy or args.normal_runtime or args.normal_sidecar) and row["index_probe"]["status"]=="PASS":
+            from asset_factory.connected_uv2_normal_proxy import probe
+            row["normal_proxy"]=probe(args,w/"normal-proxy",candidate,w/"index-baseline",w/"index-probe",row["index_probe"])
+            if row["normal_proxy"]["status"]!="PASS":
+                row["status"]="FAIL"
+                row["error"]="bake-only proxy texture diagnostic not qualified"
+        if args.normal_runtime and row.get("normal_proxy",{}).get("status")=="PASS":
+            from asset_factory.connected_uv2_normal_runtime import measure
+            row["normal_runtime"]=measure(args,w/"normal-runtime",editor,w/"index-baseline",w/"index-probe",row["index_probe"],row["normal_proxy"],a["triangles"])
+        if args.normal_sidecar and row.get("normal_proxy",{}).get("status")=="PASS":
+            from asset_factory.connected_uv2_normal_sidecar import measure
+            row["normal_sidecar"]=measure(args,w/"normal-sidecar",editor,w/"index-baseline",w/"index-probe",row["index_probe"],row["normal_proxy"],a["triangles"])
+    if args.normal_all and row["status"]=="PASS":
+        from asset_factory.connected_uv2_normal_all import evaluate as normal_all
+        row["normal_all"]=normal_all(args,w/"normal-all",editor,candidate,a["triangles"],candidate_sha)
+        if row["normal_all"]["status"]!="PASS":
+            row["status"]="FAIL"
+            row["error"]="all-LOD normal transfer diagnostic gate"
     return row
 
 def main():
@@ -216,6 +241,12 @@ def main():
     p.add_argument("--normal-diagnose",action="store_true",help="localize negative-Z normal texels; strict hemisphere gate")
     p.add_argument("--normal-winding",action="store_true",help="controlled disposable winding intervention")
     p.add_argument("--normal-index",action="store_true",help="index-only winding causal probe")
+    p.add_argument("--normal-index-qualify",action="store_true",help="strict native and visual qualification of index candidate")
+    p.add_argument("--normal-proxy",action="store_true",help="bake-only proxy texture on original mesh diagnostic")
+    p.add_argument("--normal-runtime",action="store_true",help="Godot native normal direction diagnostic")
+    p.add_argument("--normal-sidecar",action="store_true",help="original mesh UV2 corner frames without mesh repack")
+    p.add_argument("--normal-all",action="store_true",help="strict all-level normal transfer and immutable mesh sidecar diagnostic")
+    p.add_argument("--projection-preflight",action="store_true",help="measure piece-local LOD0-to-LOD1/2 correspondence")
     for k in ("workspace","candidate-sha","blender","godot"):p.add_argument("--"+k,required=True)
     args=p.parse_args()
     require(subprocess.check_output(["git","-C",str(ROOT),"rev-parse","HEAD"],text=True).strip()==args.candidate_sha,"checkout drift")
@@ -250,8 +281,32 @@ def main():
             and (not args.normal_diagnose or row["level"]!=0 or row.get("hemisphere_gate")=="PASS")
             and (not args.normal_winding or row["level"]!=0 or row.get("winding_gate") in ("PASS","NOT_NEEDED"))
             and (not args.normal_index or row["level"]!=0 or row.get("index_probe",{}).get("status") in ("PASS","NOT_NEEDED"))
+            and (not args.normal_index_qualify or row["level"]!=0 or row.get("index_qualification",{}).get("status")=="PASS")
+            and (not (args.normal_proxy or args.normal_runtime or args.normal_sidecar) or row["level"]!=0 or row.get("normal_proxy",{}).get("status")=="PASS")
+            and (not args.normal_runtime or row["level"]!=0 or row.get("normal_runtime",{}).get("status")=="MEASURED")
+            and (not args.normal_sidecar or row["level"]!=0 or row.get("normal_sidecar",{}).get("status")=="MEASURED")
+            and (not args.normal_all or row.get("normal_all",{}).get("status")=="PASS")
             for row in result["levels"]) else "FAIL"
-    except Exception as exc:result["error"]=str(exc)
+        if args.projection_preflight:
+            require(result["status"]=="PASS","projection requires all three native atlas gates")
+            from asset_factory.connected_uv2_projection_preflight import measure as preflight
+            results=[]
+            for level in (1,2):
+                a,b=result["levels"][0],result["levels"][level]
+                source=w/"level0"/"editor"/"asset.glb"
+                target=w/f"level{level}"/"editor"/"asset.glb"
+                receipt=preflight(args,w/f"projection-0-{level}",source,target,
+                    a["standalone_glb_sha256"],b["standalone_glb_sha256"],a["triangles"],b["triangles"])
+                results.append({"target_level":level,**receipt})
+                print("APEX_PROJECTION_PAIR "+json.dumps({"family":args.family,**results[-1]},sort_keys=True,allow_nan=False),flush=True)
+            result["projection_preflight"]={"status":"MEASURED","pairs":results,"promotion":"BLOCKED"}
+        if args.normal_all:
+            result["normal_all"]={"status":"PASS" if all(r.get("normal_all",{}).get("status")=="PASS" for r in result["levels"]) and len(result["levels"])==3 else "FAIL",
+                "qualified_levels":sum(r.get("normal_all",{}).get("status")=="PASS" for r in result["levels"]),
+                "scope":"normal transfer and native diagnostic only; no lit PBR qualification"}
+    except Exception as exc:
+        result["status"]="FAIL"
+        result["error"]=str(exc)
     finally:
         (w/"connected-uv2.json").write_text(json.dumps(result,indent=2,allow_nan=False))
         print("APEX_CONNECTED_UV2_CHAIN "+json.dumps({k:v for k,v in result.items() if k!="levels"}|
