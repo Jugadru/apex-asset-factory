@@ -1,0 +1,17 @@
+{
+  "schema": 1,
+  "source_repo": "Jugadru/APEX-Simulation",
+  "source_commit": "26542ce8a36d0dfccddd70787ff335f0f597b568",
+  "source_path": "qa/endurance_e04/inputs.sha256",
+  "source_git_blob": "1ee0b79e2a2507123999ab64450d6b50632fdb32",
+  "files": {
+    "MANIFESTO.json": "78c316197f110a14511175502c7195d88fd2dc8a702b42e4b3ce2b9716fd4350",
+    "godot/assets/apex-endurance-lod0.glb": "55e1890529a7d279da2811281c19cbc2c1a97a81640e0553e965f67b343f5894",
+    "godot/assets/apex-endurance-lod1.glb": "ac2f2090b48e60cb8872d08edc11fbf65c8966aedf4dbffa09385737ff0705f3",
+    "godot/assets/apex-endurance-lod2.glb": "a49ef672bbb7cb94a77744c75674548ca17c7b3930fec312254072f132c95fd3",
+    "godot/assets/apex-endurance-lod3.glb": "b9e3ebb1be77a881dc6239809b86b2634fe475b7182eb8b2fc4adc5c25994efb",
+    "godot/legacy-endurance-contract.json": "a80b7101c7b38ff10f725e946771d774345f4a25d2ac32112688772dceebf3cf",
+    "godot/preserve_authored_mesh.gd": "d89f40dcf161fec0956d142461aad2e32317255ed5c76b522170eb3ce898b08b",
+    "textures/livery-ember.png": "f6a2193814ff63d64a492a47bfb9a6c94b87f924c13f64a7e862bb63a7826621"
+  }
+}

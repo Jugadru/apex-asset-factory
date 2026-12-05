@@ -1,0 +1,24 @@
+{
+  "schema": 1,
+  "candidate": "0.3.0.3B",
+  "baseline_version": "0.3.0.3.1",
+  "baseline_commit": "d130b0c608685f2709eb63313b540abca097a4f4",
+  "pr22_merge": "dec918307c2eead244a1f0a19ae360f318fde223",
+  "pr24": "merged",
+  "excluded_direct_prs": [
+    17,
+    18
+  ],
+  "historical_evidence_git_blobs": {
+    "evidence/next-gen-editor-import/equivalence.json": "bd05c351803c119e574c5b1228d10a4d0d311688",
+    "evidence/next-gen-endurance-e04/equivalence.json": "6ca3e8459a707aea9f3eeffe0412cf192678c9da",
+    "evidence/next-gen-editor-import/gt/godot-native.json": "e91be113461ee18b683c32fdcd77dc8c1b28a9ec",
+    "evidence/next-gen-editor-import/monoposto-2012/godot-native.json": "65b7f5909715af8d9d48da68e94cd589c898d4bd",
+    "evidence/next-gen-editor-import/monoposto-moderno/godot-native.json": "a1d55e257da48ff85c59f11ec60a162642f75276",
+    "evidence/next-gen-endurance-e04/godot-native.json": "a29c0422ce1d182304472289117c454aba7b4f52",
+    "evidence/next-gen-pbr/homologation.json": "e03bdf1f4bf11647b31f1daa3f0855486c06883d",
+    "evidence/next-gen-endurance-e04/homologation.json": "1e699d3f7f6aa0ffd027c1df3cf105a16b62e528"
+  },
+  "native_candidate": "NOT_RUN",
+  "promotion": "BLOCKED"
+}

@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.3.0.3B — candidato (não homologado)
+
+- Nova tentativa sobre main homologada, preservando #22 e #24. Congelamento e testes dos recibos históricos dos 16 LODs explícitos. Reexecução nativa do candidato pendente; sem merge automático.
+
 ## 0.3.0.3.1 — Next-Gen homologada
 
 - GT RC3, Monoposto 2012 C02 e Monoposto moderno M01 com LODs explícitos, bake PBR e equivalência visual nos 12 LODs.

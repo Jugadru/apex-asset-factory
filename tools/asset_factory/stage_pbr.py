@@ -31,7 +31,7 @@ def source_contract(source,source_sha,size):
     return req,base,asset
 
 
-def stage(source,source_sha,blender,godot,workspace,size=256,capture=False,repair_uv=False,normal_maps=False,uv_atlas=False,atlas_resolution=2048,*,atlas_layout="independent"):
+def stage(source,source_sha,blender,godot,workspace,size=256,capture=False,repair_uv=False,normal_maps=False,uv_atlas=False,atlas_resolution=2048,*,atlas_layout="independent",legacy_lod_case=None):
     source=Path(source).absolute();w=Path(workspace).absolute()
     require(not w.exists() and not w.is_symlink() and ROOT not in w.resolve().parents and w.resolve()!=ROOT and source.resolve() not in w.resolve().parents,"new external workspace required")
     w=w.resolve();w.mkdir()
@@ -83,6 +83,9 @@ def stage(source,source_sha,blender,godot,workspace,size=256,capture=False,repai
         log=run([g,"--headless","--path",str(staging),"--editor","--import"],w,w/"godot-import.log",120)
         require(not any(s in log for s in ("ERROR:","SCRIPT ERROR","Parse Error:")),"Godot import errors")
         if uv_atlas:report["godot_import_profile"]=verify_precise_import(staging)
+        if legacy_lod_case is not None:
+            from asset_factory.legacy_lod_build import install
+            install(staging,g,legacy_lod_case)
         log=run([g,"--headless","--path",str(staging),"--script","res://pbr_godot.gd","--",str(expected),str(size)]+(["--uv-clean"] if repair_uv else [])+(["--normal-maps"] if normal_maps else [])+(["--uv-atlas","--uv-audit-output",str(w/"godot-uv.json")] if uv_atlas else []),w,w/"godot-test.log",60)
         require("APEX_PBR_GODOT PASS" in log and "ERROR:" not in log,"Godot PBR fixture failed")
         if repair_uv:require(f"APEX_UV_GODOT PASS {report['asset']['triangles']}" in log.splitlines(),"Godot UV count mismatch")

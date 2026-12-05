@@ -1,3 +1,4 @@
+@tool
 extends RefCounted
 ## Diagnostic only: compare oriented corner streams and optionally restore reference order.
 var error: String = ""
