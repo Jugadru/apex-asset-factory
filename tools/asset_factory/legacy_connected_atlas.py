@@ -246,6 +246,7 @@ def main():
     p.add_argument("--normal-runtime",action="store_true",help="Godot native normal direction diagnostic")
     p.add_argument("--normal-sidecar",action="store_true",help="original mesh UV2 corner frames without mesh repack")
     p.add_argument("--normal-all",action="store_true",help="strict all-level normal transfer and immutable mesh sidecar diagnostic")
+    p.add_argument("--projection-preflight",action="store_true",help="measure piece-local LOD0-to-LOD1/2 correspondence")
     for k in ("workspace","candidate-sha","blender","godot"):p.add_argument("--"+k,required=True)
     args=p.parse_args()
     require(subprocess.check_output(["git","-C",str(ROOT),"rev-parse","HEAD"],text=True).strip()==args.candidate_sha,"checkout drift")
@@ -286,11 +287,26 @@ def main():
             and (not args.normal_sidecar or row["level"]!=0 or row.get("normal_sidecar",{}).get("status")=="MEASURED")
             and (not args.normal_all or row.get("normal_all",{}).get("status")=="PASS")
             for row in result["levels"]) else "FAIL"
+        if args.projection_preflight:
+            require(result["status"]=="PASS","projection requires all three native atlas gates")
+            from asset_factory.connected_uv2_projection_preflight import measure as preflight
+            results=[]
+            for level in (1,2):
+                a,b=result["levels"][0],result["levels"][level]
+                source=w/"level0"/"editor"/"asset.glb"
+                target=w/f"level{level}"/"editor"/"asset.glb"
+                receipt=preflight(args,w/f"projection-0-{level}",source,target,
+                    a["standalone_glb_sha256"],b["standalone_glb_sha256"],a["triangles"],b["triangles"])
+                results.append({"target_level":level,**receipt})
+                print("APEX_PROJECTION_PAIR "+json.dumps({"family":args.family,**results[-1]},sort_keys=True,allow_nan=False),flush=True)
+            result["projection_preflight"]={"status":"MEASURED","pairs":results,"promotion":"BLOCKED"}
         if args.normal_all:
             result["normal_all"]={"status":"PASS" if all(r.get("normal_all",{}).get("status")=="PASS" for r in result["levels"]) and len(result["levels"])==3 else "FAIL",
                 "qualified_levels":sum(r.get("normal_all",{}).get("status")=="PASS" for r in result["levels"]),
                 "scope":"normal transfer and native diagnostic only; no lit PBR qualification"}
-    except Exception as exc:result["error"]=str(exc)
+    except Exception as exc:
+        result["status"]="FAIL"
+        result["error"]=str(exc)
     finally:
         (w/"connected-uv2.json").write_text(json.dumps(result,indent=2,allow_nan=False))
         print("APEX_CONNECTED_UV2_CHAIN "+json.dumps({k:v for k,v in result.items() if k!="levels"}|

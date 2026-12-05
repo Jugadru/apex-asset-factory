@@ -195,3 +195,31 @@ based on RGB8 rounding (not a vehicle material fidelity threshold).
 No production asset modified. Real LOD0-to-LOD1/2 projection,
 source-part correspondence, cage tuning, Godot lighting, and
 historical regression gates remain pending. New tests NOT_RUN.
+
+## Vehicle projection correspondence preflight
+
+Exact 26e1356f50fe6a0dadab8309709f9bbc746417bf, run 47504278393 job 145624940149 PASS:
+three full 147456-pixel analytic fixtures with zero missing interior,
+zero negative Z, exact repeated PNG and raw receipts. Maximum errors
+flat 0.317751853 deg, positive 0.278668663 deg, negative 0.279051575 deg.
+Partial negative control 73728/147456 missed as expected. Three unit
+tests PASS. All-LOD normal transfer rerun 47504278365 success.
+The fixture does not establish real vehicle projection quality.
+
+New --projection-preflight uses the three already-native-qualified
+connected atlas GLBs per family and pairs LOD0 against LOD1 and LOD2.
+Validate exact named component/material membership, transforms and
+hierarchy independent of mesh order. Combine primitives only within
+the same component and material. Blender mathutils BVH on exact GLB
+local positions; sample four barycentric points per target triangle,
+use interpolated authored target normal and both ray directions,
+separately count coincident hits, misses, opposite geometric normals,
+and two-direction hits. Normalize distances by source part local
+bounding diagonal; fixed diagnostic ranges .005/.02/.05/.1, nearest
+distance also reported. Not a production cage size recommendation:
+no texel-level coverage, full world-space distance, source material
+normal texture, or actual vehicle bake measured. No arbitrary
+cross-part hits or nearest-surface substitution. Exact repeated
+receipts and original hashes, prior native atlas/visual gates remain.
+MEASURED is not PASS for projected normal fidelity. Six pair
+diagnostics requested; no release, no merge, new tests NOT_RUN.
