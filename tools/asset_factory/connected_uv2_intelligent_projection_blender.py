@@ -516,6 +516,158 @@ def revision_controls():
                             {"charts":{},"strips":{}},dst,1.)[0],"cabin interval rejects unmatched material domain")
     print("APEX_REVISION_PROJECTION_CONTROLS PASS",flush=True)
 
+
+# P0-02 copy-only experiments. Preserve original geometry, thresholds and receipts.
+def triangle_geometry(part,face):
+    a,b,c=(Vector(part["positions"][i]) for i in face)
+    cross=(b-a).cross(c-a)
+    require(cross.length>0,"degenerate experimental triangle")
+    return cross.normalized(),float(cross.length)/2
+
+def triangle_min_dot(part,face):
+    gn,_=triangle_geometry(part,face)
+    return min(float(gn.dot(Vector(part["normals"][i]).normalized())) for i in face)
+
+def quad_trial(part,fi):
+    # Only a shared oppositely directed edge and identical flat authored normals
+    # may identify a potential original quad. Do not flip individual windings.
+    face=part["faces"][fi]
+    normals={tuple(part["normals"][i]) for i in face}
+    if len(normals)!=1:return []
+    # GLB splits corners; use exact position+normal keys, not raw vertex IDs.
+    keys=[corner_key(part,i) for i in face]
+    trials=[]
+    for fj,other in enumerate(part["faces"]):
+        if fj==fi or {tuple(part["normals"][i]) for i in other}!=normals:continue
+        oks=[corner_key(part,i) for i in other]
+        if len(set(keys)&set(oks))!=2:continue
+        for k in range(3):
+            a,b,c=face[k],face[(k+1)%3],face[(k+2)%3]
+            for j in range(3):
+                if (oks[j],oks[(j+1)%3])!=(keys[(k+1)%3],keys[k]):continue
+                d=other[(j+2)%3]
+                if corner_key(part,c)==corner_key(part,d):continue
+                # Outer cycle a,d,b,c; retain all directed outer edges.
+                new=((a,d,c),(d,b,c))
+                try:
+                    metrics=[triangle_geometry(part,t) for t in new]
+                except ValueError:continue
+                old=[triangle_geometry(part,t) for t in (face,other)]
+                old_area=sum(x[1] for x in old);new_area=sum(x[1] for x in metrics)
+                # Explicitly measure changed surface area; never call a nonplanar
+                # diagonal swap identical geometry.
+                trials.append({"faces":[fi,fj],"old_min_dot":min(triangle_min_dot(part,t) for t in (face,other)),
+                    "new_min_dot":min(triangle_min_dot(part,t) for t in new),
+                    "old_area":old_area,"new_area":new_area,"area_change_fraction":abs(new_area-old_area)/old_area,
+                    "old_triangles":[face,other],"new_triangles":new,
+                    "old_triangle_normal_dot":float(old[0][0].dot(old[1][0])),
+                    "new_triangle_normal_dot":float(metrics[0][0].dot(metrics[1][0]))})
+    return trials
+
+def steering_copy_trial(part):
+    # Whole-part per-corner orientation audit, not just known failing samples.
+    original=[triangle_min_dot(part,f) for f in part["faces"]]
+    bad=[i for i,d in enumerate(original) if d<0]
+    trials=[t for i in bad for t in quad_trial(part,i)]
+    selected=[];used=set()
+    for t in sorted(trials,key=lambda t:(-t["new_min_dot"],t["area_change_fraction"],t["faces"])):
+        if t["new_min_dot"]<=0 or used.intersection(t["faces"]):continue
+        selected.append(t);used.update(t["faces"])
+    copy={**part,"faces":list(part["faces"])}
+    for t in selected:
+        for i,f in zip(t["faces"],t["new_triangles"]):copy["faces"][i]=f
+    result=[triangle_min_dot(copy,f) for f in copy["faces"]]
+    require(len(copy["faces"])==len(part["faces"]) and copy["positions"]==part["positions"]
+            and copy["normals"]==part["normals"],"copy trial mutated attributes")
+    require(all(b>=0 or a<0 for a,b in zip(original,result)),"copy trial introduced negative face")
+    # Compare all historical and holdout interpolated normals on candidate copy.
+    def scan(mesh,weights):
+        dots=[]
+        for f in mesh["faces"]:
+            gn,_=triangle_geometry(mesh,f)
+            ns=[Vector(v) for v in mesh["normals"]]
+            for w in weights:dots.append(float(gn.dot(blend(ns,f,w).normalized())))
+        return {"samples":len(dots),"opposite":sum(v<0 for v in dots),"minimum_dot":min(dots)}
+    return {"original_negative_faces":bad,"copy_negative_faces":[i for i,d in enumerate(result) if d<0],
+            "trials":trials,"selected":selected,"original_historical":scan(part,WEIGHTS),
+            "copy_historical":scan(copy,WEIGHTS),"original_holdout":scan(part,HOLDOUT),
+            "copy_holdout":scan(copy,HOLDOUT),"vertices_unchanged":True,
+            "normals_unchanged":True,"triangle_count_unchanged":True,
+            "scope":"in-memory experimental topology; no export, no UV/tangent qualification"}
+
+def cabin_adaptive(p,n,fi,weights,face_n,high,source_chart,target_chart,diagonal):
+    # Independent comparator: retain material interval ordinal and longitudinal
+    # relative depth. Sample bounded transverse offsets; no cross-strip change.
+    if source_chart is None or target_chart is None or fi not in target_chart["charts"]:
+        return [],{"status":"UNSUPPORTED_CHART"}
+    strip,uv=target_chart["charts"][fi]
+    u,z=(sum(w*v[k] for w,v in zip(weights,uv)) for k in (0,1))
+    eps=diagonal*1e-6
+    ti=intervals(line_segments(target_chart,strip,u),eps)
+    ids=[i for i,(lo,hi) in enumerate(ti) if lo+eps<z<hi-eps]
+    if len(ids)!=1:return [],{"status":"TARGET_NOT_INTERIOR"}
+    i=ids[0];lo,hi=ti[i];rho=(z-lo)/(hi-lo)
+    hits=[];rejected={"domain":0,"barycentric":0,"orientation":0,"distance":0,"authored":0}
+    for delta in (0.,-.025,.025,-.05,.05,-.1,.1):
+        su=u+delta
+        if not 0<su<1:continue
+        src=line_segments(source_chart,strip,su);si=intervals(src,eps)
+        if len(si)!=len(ti) or si[i][1]-si[i][0]<=2*eps:
+            rejected["domain"]+=1;continue
+        a,b=si[i];qz=a+rho*(b-a)
+        if not a+eps<qz<b-eps:continue
+        for slo,shi,sf,suv in src:
+            if not slo-eps<=qz<=shi+eps:continue
+            try:ws=barycentric((su,qz,0.),*((v[0],v[1],0.) for v in suv))
+            except ValueError:
+                rejected["barycentric"]+=1;continue
+            if min(ws)<-1e-6:continue
+            face=high["faces"][sf];q=blend(high["positions"],face,ws)
+            gn,_=triangle_geometry(high,face)
+            hit=candidate((q,gn,sf,(q-p).length),high,n,diagonal,"cabin_adaptive")
+            if hit["geometric_dot"]<0 or gn.dot(face_n)<0:
+                rejected["orientation"]+=1;continue
+            if hit["distance_fraction"]>RANGES[-1]:
+                rejected["distance"]+=1;continue
+            if hit["authored_dot"]<MIN_AUTHORED_DOT:
+                rejected["authored"]+=1;continue
+            hits.append(hit|{"strip":strip,"transverse":su,"target_transverse":u,
+                       "transverse_shift":delta,"interval":i,"relative_depth":rho,
+                       "source_interval":si[i],"target_interval":ti[i]})
+    return hits,{"status":"CONSTRUCTED" if hits else "NO_INTERIOR_ORIENTED_HIT","rejected":rejected}
+
+def adaptive_select(hits,limit):
+    # Smallest chart shift first; keep ambiguity screening within that shift.
+    eligible=[c for c in hits if c["distance_fraction"]<=limit]
+    if not eligible:return select([],limit)
+    shift=min(abs(c["transverse_shift"]) for c in eligible)
+    return select([c for c in eligible if abs(c["transverse_shift"])==shift],limit)
+
+def copy_controls():
+    # Convex planar quad: alternative diagonal keeps area and oriented boundary.
+    p={"positions":[(0.,0.,0.),(1.,0.,0.),(1.,1.,0.),(0.,1.,0.)],
+       "normals":[(0.,0.,1.)]*4,"faces":[(0,1,2),(0,2,3)]}
+    trial=quad_trial(p,0)
+    require(len(trial)==1 and trial[0]["new_min_dot"]>0.999 and trial[0]["area_change_fraction"]<1e-6,
+            "copy diagonal independent planar oracle")
+    bad={**p,"faces":[(0,1,2),(0,3,2)]}
+    require(not quad_trial(bad,0),"copy rejects same-directed shared edge")
+    # Interior chart transport, no relaxed distance or material domain.
+    src={"charts":{0:(0,((0.,.02),(1.,.02),(0.,1.02)))},
+         "strips":{0:[(0,((0.,.02),(1.,.02),(0.,1.02))),(1,((1.,.02),(1.,1.02),(0.,1.02)))]}}
+    dst={"charts":{0:(0,((0.,0.),(1.,0.),(0.,1.)))},
+         "strips":{0:[(0,((0.,0.),(1.,0.),(0.,1.))),(1,((1.,0.),(1.,1.),(0.,1.)))]}}
+    h={"positions":[Vector(v) for v in ((0,.02,0),(1,.02,0),(0,1.02,0),(1,1.02,0))],
+       "normals":[Vector((0,0,1))]*4,"faces":[(0,1,2),(1,3,2)]}
+    n=Vector((0,0,1))
+    hits,_=cabin_adaptive(Vector((.2,.3,0)),n,0,(.5,.2,.3),n,h,src,dst,1.)
+    outcome=adaptive_select(hits,.05)
+    require(outcome["status"]=="CANDIDATE" and outcome["candidate"]["transverse_shift"]==0
+            and adaptive_select(hits,.005)["status"]=="NO_CANDIDATE","adaptive chart zero shift priority")
+    require(not cabin_adaptive(Vector((.2,.3,0)),n,0,(.5,.2,.3),n,h,
+                            {"charts":{},"strips":{}},dst,1.)[0],"adaptive chart material isolation")
+    print("APEX_COPY_PROJECTION_CONTROLS PASS",flush=True)
+
 def inspect_part(key,source,target,other_parts,target_other_parts):
     reference=audit(source,target)
     high={**source,"positions":[Vector(p) for p in source["positions"]],
@@ -551,6 +703,9 @@ def inspect_part(key,source,target,other_parts,target_other_parts):
             hits,diagnostics=cabin_probe(p,n,fi,weights,face_n,high,cabin_source,cabin_target,diagonal)
             method="cabin_interval"
         revision={"diagnostics":diagnostics,"methods":{method:{str(limit):select(hits,limit) for limit in RANGES}}}
+        if not steering:
+            hits,detail=cabin_adaptive(p,n,fi,weights,face_n,high,cabin_source,cabin_target,diagonal)
+            revision["adaptive"]={"diagnostics":detail,"outcomes":{str(limit):adaptive_select(hits,limit) for limit in RANGES}}
         return {"component":key[0],"material":key[1],"target_face":fi,"sample":wi,**row,"revision":revision}
     records=[];misses=opposites=0
     for fi,face in enumerate(target["faces"]):
@@ -653,6 +808,20 @@ def inspect_part(key,source,target,other_parts,target_other_parts):
         if steering:
             followup_info["revision"]["identity_cases"]=[{"target_face":r["target_face"],"sample":r["sample"],
                 **r["revision"]["diagnostics"]} for r in followup]
+    if followup_info is not None:
+        if steering:
+            followup_info["copy_trial"]={"source":steering_copy_trial(source),"target":steering_copy_trial(target)}
+        else:
+            def adaptive_summary(rows):
+                return {str(limit):{status:sum(r["revision"]["adaptive"]["outcomes"][str(limit)]["status"]==status
+                            for r in rows) for status in ("CANDIDATE","AMBIGUOUS","NO_CANDIDATE")} for limit in RANGES}
+            followup_info["adaptive"]={"historical":adaptive_summary(followup),"holdout":adaptive_summary(followup_holdout),
+                "historical_cases":[{"face":r["target_face"],"sample":r["sample"],
+                    "previous":r["revision"]["methods"]["cabin_interval"]["0.1"]["status"],
+                    **r["revision"]["adaptive"]} for r in followup if r["revision"]["methods"]["cabin_interval"]["0.1"]["status"]!="CANDIDATE"],
+                "holdout_cases":[{"face":r["target_face"],"sample":r["sample"],
+                    "previous":r["revision"]["methods"]["cabin_interval"]["0.1"]["status"],
+                    **r["revision"]["adaptive"]} for r in followup_holdout if r["revision"]["methods"]["cabin_interval"]["0.1"]["status"]!="CANDIDATE"]}
     return reference,records,info,followup_info
 
 def summary(records):
@@ -666,6 +835,7 @@ def main():
     special_controls()
     followup_controls()
     revision_controls()
+    copy_controls()
     source,target,out=map(Path,sys.argv[sys.argv.index("--")+1:])
     hashes={"source":digest(source),"target":digest(target)}
     high=load(source);low=load(target)
@@ -699,7 +869,7 @@ def main():
             "source_triangles":sum(len(v["faces"]) for v in high["parts"].values()),
             "target_triangles":sum(len(v["faces"]) for v in low["parts"].values()),
             "methods":summary(records),"components":parts,
-            "specialized_components":special_parts,"followup_components":followup_parts,"followup_controls":"PASS","revision_controls":"PASS",
+            "specialized_components":special_parts,"followup_components":followup_parts,"followup_controls":"PASS","revision_controls":"PASS","copy_controls":"PASS",
             "specialized_controls":"PASS","specialized_scope":"diagnostic only; no automatic replacement",
             "records":records,
             "screening":{"ranges":RANGES,"min_authored_dot":MIN_AUTHORED_DOT,"cone_degrees":CONE_DEGREES},
