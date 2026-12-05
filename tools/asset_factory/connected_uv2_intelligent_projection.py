@@ -30,6 +30,29 @@ def measure(args,w,source,target,source_sha,target_sha,source_triangles,target_t
                 and row["samples"]==4*target_triangles,"candidate input drift")
         require((row["misses"],row["opposite"])==EXPECTED[args.family][level],"historical problem count drift")
         require(len(row["records"])==row["misses"]+row["opposite"],"incomplete failure localization")
+        require(row["specialized_controls"]=="PASS" and
+                log.splitlines().count("APEX_SPECIALIZED_PROJECTION_CONTROLS PASS")==1,
+                "missing native specialized controls")
+        components={(r["component"],r["material"]):r for r in row["components"]}
+        for part in row["specialized_components"]:
+            key=(part["component"],part["material"]);original=components[key]
+            require(part["historical_problem_count"]==original["misses"]+original["opposite"],
+                    "specialized historical coverage")
+            require(part["holdout_samples"]==original["samples"]//4*3 and
+                    len(original["specialized_holdout_records"])==part["holdout_misses"]+part["holdout_opposite"],
+                    "specialized holdout coverage")
+            for summary,count in ((part["methods"],part["historical_problem_count"]),
+                                  (part["holdout_methods"],part["holdout_misses"]+part["holdout_opposite"])):
+                expected={"radial_ray","radial_profile"} if part["kind"]=="rim" else {"boundary_ray","boundary_edge"}
+                require(set(summary)==(expected if count else set()),"specialized method coverage")
+                for method in summary.values():
+                    require(set(method)=={"0.005","0.02","0.05","0.1"},"specialized range drift")
+                    for limit in method.values():
+                        require(sum(limit[k] for k in ("CANDIDATE","AMBIGUOUS","NO_CANDIDATE"))==count
+                                and 0<=limit["candidate_geometric_opposite"]<=limit["CANDIDATE"],
+                                "specialized outcome accounting")
+        require(sum(r["historical_problem_count"] for r in row["specialized_components"])
+                ==row["misses"],"incomplete rim/canopy historical coverage")
         receipts.append(row)
     require(receipts[0]==receipts[1],"projection experiment A/A drift")
     require(digest(source)==source_sha and digest(target)==target_sha,"projection asset mutated")
@@ -37,4 +60,5 @@ def measure(args,w,source,target,source_sha,target_sha,source_triangles,target_t
     (w/"receipt.json").write_text(json.dumps(row,indent=2,allow_nan=False))
     return {k:v for k,v in row.items() if k not in ("records","components")}|{
         "repeat":"PASS","problem_records_sha256":digest(w/"receipt.json"),
-        "problem_components":[r for r in row["components"] if r["misses"] or r["opposite"]]}
+        "problem_components":[{k:v for k,v in r.items() if k!="specialized_holdout_records"}
+                              for r in row["components"] if r["misses"] or r["opposite"]]}
