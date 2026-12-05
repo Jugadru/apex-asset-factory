@@ -102,18 +102,31 @@ def investigate(args,original,work):
             "--",str(request),str(out)],work,work/(name+".log"),180))
         files[name]=describe(out,budget);paths[name]=out
     explicit=compare(files["explicit-a"],files["explicit-b"])
+    paired={}
+    for trial in ("a","b"):
+        name="explicit-"+trial
+        for suffix in ("base-a","base-b","repeat","restored"):
+            k=name+"-"+suffix;paths[k]=work/(k+".glb");files[k]=describe(paths[k],budget)
+        before=files[name+"-base-a"];after=files[name]
+        delta=compare(before,after)
+        paired[trial]={"baseline_repeat":compare(before,files[name+"-base-b"]),
+            "candidate_repeat":compare(after,files[name+"-repeat"]),
+            "restored":compare(before,files[name+"-restored"]),
+            "intervention":delta,
+            "seat_detail":seat_compare(seat_rows(paths[name+"-base-a"],budget),seat_rows(paths[name],budget))}
     reports["explicit"]={"aa":explicit,"original_a":compare(source,files["explicit-a"]),
                          "historical_sha_exact":files["explicit-a"]["sha256"]==historical,
-                         "seat_detail":seat_compare(seat,seat_rows(paths["explicit-a"],budget))}
-    require(explicit["byte_exact"] and explicit["document_contract_exact"] and explicit["triangles_exact"],
-            "explicit seat export repeat drift")
-    require(reports["explicit"]["original_a"]["document_contract_exact"] and
-            reports["explicit"]["original_a"]["triangles_exact"] and
-            set(reports["explicit"]["original_a"]["oriented_corner_drift"])<={"Cockpit_Seat/carbon"},
-            "explicit seat change escaped component")
+                         "seat_detail":seat_compare(seat,seat_rows(paths["explicit-a"],budget)),
+                         "paired":paired}
+    gate=explicit["byte_exact"] and explicit["document_contract_exact"] and explicit["triangles_exact"]
+    for v in paired.values():
+        gate=gate and all(v[k]["byte_exact"] for k in ("baseline_repeat","candidate_repeat","restored"))
+        d=v["intervention"];gate=gate and d["document_contract_exact"] and d["triangles_exact"] and set(d["oriented_corner_drift"])<={"Cockpit_Seat/carbon"}
+        gate=gate and v["seat_detail"]["position_set_exact"]
+    reports["explicit"]["qualification"]="PASS" if gate else "FAIL"
     detail=seat_compare(seat,seat_rows(paths["default-a"],budget))
     require(digest(original)==original_sha and digest(request)==request_sha,"raw export probe mutated source")
-    receipt={"status":"MEASURED","source_sha256":original_sha,"modes":reports,
+    receipt={"status":"MEASURED","explicit_qualification":"PASS" if gate else "FAIL","source_sha256":original_sha,"modes":reports,
              "default_vs_serial":compare(files["default-a"],files["serial-a"]),
              "seat_detail":detail,"historical_raw_sha256":historical,
              "historical_raw_reproduced":any(v["sha256"]==historical for v in files.values()),
