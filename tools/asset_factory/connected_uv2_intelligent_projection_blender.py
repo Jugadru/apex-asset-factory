@@ -856,7 +856,7 @@ def export_steering_copy(path):
     deg2=sum(uv_area(uv2,p)<=1e-12 for p in mesh.polygons)
     mesh.calc_tangents(uvmap="UV2")
     invalid=sum(not all(math.isfinite(x) for x in l.tangent) or l.tangent.length<.99 or
-                abs(l.tangent.dot(l.normal))>1e-5 for l in mesh.loops)
+                abs(l.tangent.dot(mesh.corner_normals[l.index].vector))>1e-5 for l in mesh.loops)
     require(deg2==0 and invalid==0,"experimental UV2 tangent failure")
     bpy.context.view_layer.update()
     bpy.ops.export_scene.gltf(filepath=str(path),export_format="GLB",export_yup=True,
