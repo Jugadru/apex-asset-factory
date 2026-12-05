@@ -5,16 +5,64 @@ from pathlib import Path
 import sys
 from mathutils import Vector
 from mathutils.bvhtree import BVHTree
+from mathutils.geometry import closest_point_on_tri
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
 from asset_factory.connected_uv2_projection_parts import load,pair
 from asset_factory.connected_uv2_steering_cross_lod_blender import EXTRA
 from asset_factory.connected_uv2_intelligent_projection_blender import (RIMS,blend,ring_frame,radial,cabin_chart,
-    cabin_anchored,curved_longitudinal)
+    cabin_anchored,curved_longitudinal,candidate,triangle_geometry)
 from asset_factory.connected_uv2_projection_policy import select,RANGES,MIN_AUTHORED_DOT
 from asset_factory.connected_uv2_projection_preflight_blender import audit
 from asset_factory import connected_uv2_projection_preflight_blender as preflight
 from asset_factory.build import digest
 from asset_factory.legacy_authored_chain import require
+
+def adjacent_chart(p,n,fi,weights,face_n,high,source_chart,target_chart,diag):
+    # Independent bounded comparator for impossible longitudinal transport.
+    # Only a neighboring source strip sharing an actual material-local edge
+    # with the original strip is eligible. No cross-material or cap search.
+    if source_chart is None or target_chart is None or fi not in target_chart["charts"]:
+        return [],{"status":"UNSUPPORTED_CHART"}
+    strip,uv=target_chart["charts"][fi]
+    z=sum(w*v[1] for w,v in zip(weights,uv))
+    source_ids=[sf for sf,_ in source_chart["strips"].get(strip,[])]
+    def edges(sf):
+        pts=[tuple(high["positions"][i]) for i in high["faces"][sf]]
+        return {tuple(sorted((a,b))) for a,b in zip(pts,pts[1:]+pts[:1])}
+    edge_set=set().union(*(edges(sf) for sf in source_ids))
+    hits=[];tested=0;rejected={"orientation":0,"distance":0,"authored":0}
+    for adjacent in ((strip-1)%16,(strip+1)%16):
+        # Restrict to the connected material-local portion of each neighbor.
+        faces=[sf for sf,_ in source_chart["strips"].get(adjacent,[])]
+        es={sf:edges(sf) for sf in faces}
+        connected={sf for sf in faces if es[sf]&edge_set}
+        while True:
+            boundary=set().union(*(es[sf] for sf in connected))
+            new={sf for sf in faces if es[sf]&boundary}
+            if new<=connected:break
+            connected|=new
+        for sf in sorted(connected):
+            ps=[high["positions"][i] for i in high["faces"][sf]]
+            if z<min(v[2] for v in ps)-diag*RANGES[-1] or z>max(v[2] for v in ps)+diag*RANGES[-1]:continue
+            tested+=1
+            # Strictly interior triangle, with a fixed barycentric inset;
+            # distance is measured in actual 3D, not parameter space.
+            center=sum(ps,Vector((0,0,0)))/3
+            inset=[v.lerp(center,3e-4) for v in ps]
+            q=closest_point_on_tri(p,*inset)
+            gn,_=triangle_geometry(high,high["faces"][sf])
+            if gn.dot(face_n)<0 or gn.dot(n)<0:
+                rejected["orientation"]+=1;continue
+            distance=(q-p).length
+            if distance>diag*RANGES[-1]:
+                rejected["distance"]+=1;continue
+            c=candidate((q,gn,sf,distance),high,n,diag,"adjacent_chart_interior")
+            if c["authored_dot"]<MIN_AUTHORED_DOT:
+                rejected["authored"]+=1;continue
+            if min(c["barycentric"])<=0:continue
+            hits.append(c|{"source_strip":adjacent,"target_strip":strip,"shared_material_edge":True})
+    return hits,{"status":"CONSTRUCTED" if hits else "NO_INTERIOR_ORIENTED_HIT","target_strip":strip,
+                 "tested":tested,"rejected":rejected}
 
 def measure(key,source,target,src_others,dst_others):
     preflight.WEIGHTS=EXTRA
@@ -28,7 +76,8 @@ def measure(key,source,target,src_others,dst_others):
     if rim:sc,tc=ring_frame(high,diag),ring_frame(target,diag)
     elif cabin:sc,tc=cabin_chart(source,src_others),cabin_chart(target,dst_others)
     else:sc=tc=None
-    failures=[];counts={str(r):{"CANDIDATE":0,"AMBIGUOUS":0,"NO_CANDIDATE":0} for r in RANGES};misses=opposite=0;maxdist=0.
+    fallbacks=[];failures=[];counts={str(r):{"CANDIDATE":0,"AMBIGUOUS":0,"NO_CANDIDATE":0} for r in RANGES};misses=opposite=0;maxdist=0.
+    base_counts={str(r):{"CANDIDATE":0,"AMBIGUOUS":0,"NO_CANDIDATE":0} for r in RANGES}
     for fi,face in enumerate(target["faces"]):
         face_n=(lp[face[1]]-lp[face[0]]).cross(lp[face[2]]-lp[face[0]]).normalized()
         for wi,weights in enumerate(EXTRA):
@@ -47,15 +96,24 @@ def measure(key,source,target,src_others,dst_others):
             elif cabin:hits,info=cabin_anchored(p,n,fi,weights,face_n,high,sc,tc,diag,tree,curved_longitudinal)
             else:info={"status":"UNSUPPORTED"}
             hits=[h for h in hits if h["geometric_dot"]>=0 and h["authored_dot"]>=MIN_AUTHORED_DOT]
+            base={str(r):select(hits,r) for r in RANGES}
+            for r in RANGES:base_counts[str(r)][base[str(r)]["status"]]+=1
+            alternative=[];detail=None
+            if cabin and base[str(RANGES[-1])]["status"]=="NO_CANDIDATE":
+                alternative,detail=adjacent_chart(p,n,fi,weights,face_n,high,sc,tc,diag)
+                fallbacks.append({"face":fi,"sample":wi,"weights":weights,"curved_diagnostics":info,
+                    "adjacent_diagnostics":detail,"outcomes":{str(r):select(alternative,r) for r in RANGES}})
             for r in RANGES:
-                outcome=select(hits,r);counts[str(r)][outcome["status"]]+=1
+                outcome=base[str(r)]
+                if alternative and outcome["status"]=="NO_CANDIDATE":outcome=select(alternative,r)
+                counts[str(r)][outcome["status"]]+=1
                 if r==RANGES[-1]:
                     if outcome["status"]=="CANDIDATE":maxdist=max(maxdist,outcome["candidate"]["distance_fraction"])
                     else:failures.append({"face":fi,"sample":wi,"weights":weights,"status":outcome["status"],"diagnostics":info})
     require(misses==ref["misses"] and opposite==ref["opposite_normal_hits"],"extra holdout baseline mismatch")
     return {"component":key[0],"material":key[1],"samples":ref["samples"],"misses":misses,"opposite":opposite,
             "method":"radial_profile" if rim else "curved_cabin" if cabin else "unsupported",
-            "outcomes":counts,"max_candidate_distance_fraction":maxdist,"failures":failures}
+            "outcomes":counts,"curved_or_radial_baseline":base_counts,"adjacent_trials":fallbacks,"max_candidate_distance_fraction":maxdist,"failures":failures}
 
 def main():
     src,dst,out=map(Path,sys.argv[sys.argv.index("--")+1:])
