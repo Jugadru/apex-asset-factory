@@ -854,6 +854,13 @@ def export_steering_copy(path):
         return abs((b-a).cross(c-a))/2
     deg0=sum(uv_area(uv,p)<=1e-12 for p in mesh.polygons)
     deg2=sum(uv_area(uv2,p)<=1e-12 for p in mesh.polygons)
+    # Use the existing aspect-preserving UV0 repair on collapsed faces only.
+    from asset_factory.uv_repair import projected
+    for poly in mesh.polygons:
+        if uv_area(uv,poly)<=1e-12:
+            coords=projected([tuple(mesh.vertices[i].co) for i in poly.vertices])
+            for idx,coord in zip(poly.loop_indices,coords):uv.data[idx].uv=coord
+    require(not any(uv_area(uv,p)<=1e-12 for p in mesh.polygons),"corrected fixture UV0 repair")
     mesh.calc_tangents(uvmap="UV2")
     invalid=sum(not all(math.isfinite(x) for x in l.tangent) or l.tangent.length<.99 or
                 abs(l.tangent.dot(mesh.corner_normals[l.index].vector))>1e-5 for l in mesh.loops)
