@@ -18,3 +18,11 @@ the historical triangle target, the plan contains both the target and the
 actual indices. Switch distances remain tied to the imported historical
 surface. Both full-detail and default-distance captures use the corrected
 import, with independent base-buffer fingerprints checked before installation.
+
+When the pinned importer generates fewer levels than the historical target,
+keep the valid native prefix if the generated suffix still reduces the index
+count by at least 8% at each step. The first switch then uses the error
+measured on the candidate mesh. Each appended level uses the higher of its
+recorded target distance and 1.5 times the preceding distance, following
+Godot’s monotonic error rule. The generator checks the entire ladder before
+accepting it. The strict native image comparison still applies.

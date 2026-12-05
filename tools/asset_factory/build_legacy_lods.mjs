@@ -67,6 +67,25 @@ for (const [name,goals] of Object.entries(targets)) {
     const fallback=selected.map((size,i)=>({distance:goals[i][0],target_triangles:goals[i][1],
         indices:Array.from(candidates.get(size))}));
     output[name] = fallback;
+    // Keep the native switch for an incomplete ladder when its valid levels
+    // can be extended by progressively coarser generated levels. Replacing
+    // the first level changes which mesh is drawn even before that switch.
+    if (surface.levels.length > 0 && surface.levels.length < goals.length) {
+        let previousCount = base.length;
+        let previousDistance = 0;
+        const extended = [];
+        for (const [i, target] of fallback.entries()) {
+            const native = surface.levels[i];
+            const indices = native ? native.indices : target.indices;
+            const distance = native ? native.distance : Math.max(target.distance, previousDistance * 1.5);
+            if (indices.length > previousCount * 0.92 || distance <= previousDistance ||
+                (native && !valid(Uint32Array.from(indices), pos, attrs))) break;
+            extended.push({...target, indices, distance});
+            previousCount = indices.length;
+            previousDistance = distance;
+        }
+        if (extended.length === goals.length) output[name] = extended;
+    }
     if (surface.levels.length === goals.length) {
         const repair = nativeRepair(surface, t => valid(Uint32Array.from(t), pos, attrs));
         const levels = surface.levels.map((native, i) => {
