@@ -238,6 +238,126 @@ def special_controls():
             and special_select(hits,.005)["status"]=="NO_CANDIDATE","boundary range and isolation")
     print("APEX_SPECIALIZED_PROJECTION_CONTROLS PASS",flush=True)
 
+
+# P0-02 follow-up: preserve a signed interior offset instead of collapsing onto a seam.
+# Existing boundary methods remain byte-for-byte unchanged; new methods are comparators.
+SEAM_ALIGNMENT=math.cos(math.radians(15))
+SEAM_TIE=.001
+
+def edge_frame(edge,fi,part):
+    a,b=map(Vector,edge);t=(b-a).normalized()
+    pts=[Vector(part["positions"][i]) for i in part["faces"][fi]]
+    third=[v for v in pts if tuple(v) not in edge]
+    require(len(third)==1,"seam edge not incident to triangle")
+    inward=third[0]-a
+    inward=(inward-t*inward.dot(t)).normalized()
+    require(inward.length>0,"degenerate seam frame")
+    return t,inward
+
+def seam_transport(p,n,high,low,tree,diagonal,source_edges,target_edges):
+    out=[];attempts=0;eps=diagonal*1e-6
+    for material,tes in target_edges.items():
+        ses=source_edges.get(material,[])
+        if not tes or not ses:continue
+        target_rows=sorted(((float((p-segment_point(p,e)).length),e,fi) for e,fi in tes),
+                           key=lambda x:(x[0],x[1],x[2]))
+        nearest=target_rows[0][0]
+        if nearest>diagonal*RANGES[-1]:continue
+        for td,te,tf in target_rows:
+            if td-nearest>SEAM_TIE*diagonal:break
+            tq=segment_point(p,te);tt,ti=edge_frame(te,tf,low)
+            # Signed target-side offset, retaining tangential/normal residual in receipt.
+            offset=p-tq
+            depth=float(offset.dot(ti))
+            if depth<=eps:continue
+            source_rows=[]
+            for se,sf in ses:
+                st,si=edge_frame(se,sf,high)
+                if abs(st.dot(tt))<SEAM_ALIGNMENT or si.dot(ti)<=0:continue
+                sq=segment_point(tq,se);sd=float((sq-tq).length)
+                if sd<=diagonal*RANGES[-1]:
+                    source_rows.append((sd,se,sf,sq,si))
+            source_rows.sort(key=lambda r:(r[0],r[1],r[2]))
+            if not source_rows:continue
+            for sd,se,sf,sq,si in source_rows:
+                if sd-source_rows[0][0]>SEAM_TIE*diagonal:break
+                attempts+=1
+                q=sq+depth*si
+                # Verify constructed interior point using only the current material.
+                hit=tree.find_nearest(q)
+                if hit[0] is None or hit[3]>eps:continue
+                # Reject collapse back to any material boundary.
+                if min((hit[0]-segment_point(hit[0],edge)).length for edge,_ in ses)<=eps:continue
+                c=candidate((hit[0],hit[1],hit[2],(hit[0]-p).length),high,n,diagonal,"boundary_transport")
+                if c["geometric_dot"]<0:continue
+                out.append(c|{"neighbor_material":material,"target_boundary_fraction":td/diagonal,
+                    "seam_displacement_fraction":sd/diagonal,"interior_depth_fraction":depth/diagonal,
+                    "oracle_error_fraction":float(hit[3])/diagonal,"source_boundary_edge":se,
+                    "target_boundary_edge":te})
+    return out,attempts
+
+def transport_select(hits,limit):
+    return special_select([c for c in hits if c["seam_displacement_fraction"]<=limit],limit)
+
+def orientation_probe(tree,p,n,face_n,high,diagonal,chosen):
+    # Enumerate nearby primitive candidates, not just the single nearest hit.
+    # Never flip normals or alter vertices/indices. A candidate must agree with
+    # BOTH target geometric and authored normals, and source winding.
+    base=candidate(chosen,high,n,diagonal,"original") if chosen is not None else None
+    raw=tree.find_nearest_range(p,diagonal*RANGES[-1])
+    hits=[]
+    for hit in raw:
+        c=candidate(hit,high,n,diagonal,"oriented_surface")
+        if c is None:continue
+        geom=hit[1].normalized()
+        if c["geometric_dot"]<0 or geom.dot(face_n)<0 or geom.dot(Vector(c["source_normal"]))<0:continue
+        hits.append(c|{"source_geometry_vs_authored":float(geom.dot(Vector(c["source_normal"]))),
+                       "source_geometry_vs_target_geometry":float(geom.dot(face_n))})
+    diagnostics={"target_geometry_vs_authored":float(face_n.dot(n)),
+                 "original":base,"nearby_primitives":len(raw),"orientation_filtered":len(hits)}
+    if base is not None:
+        geom=chosen[1].normalized()
+        diagnostics.update(source_geometry_vs_authored=float(geom.dot(Vector(base["source_normal"]))),
+                           source_geometry_vs_target_geometry=float(geom.dot(face_n)))
+    return {"diagnostics":diagnostics,"methods":{"oriented_surface":{str(limit):select(hits,limit)
+                                                        for limit in RANGES}}}
+
+def followup_controls():
+    # Translated material seam: map a strictly interior point, not the edge.
+    def tri(y,sign):
+        return {"positions":[(0.,y,0.),(1.,y,0.),(0.,y+sign,0.)],
+                "normals":[(0.,0.,1.)]*3,"faces":[(0,1,2) if sign>0 else (1,0,2)]}
+    h=tri(.02,1);l=tri(0.,1)
+    se=shared_edges(h,[("paint",tri(.02,-1))]);te=shared_edges(l,[("paint",tri(0.,-1))])
+    hv={**h,"positions":list(map(Vector,h["positions"])),"normals":list(map(Vector,h["normals"]))}
+    tree=BVHTree.FromPolygons(hv["positions"],hv["faces"],all_triangles=True,epsilon=0.0)
+    hits,_=seam_transport(Vector((.25,.01,0)),Vector((0,0,1)),hv,l,tree,1.,se,te)
+    require(len(hits)==1 and transport_select(hits,.05)["status"]=="CANDIDATE"
+            and transport_select(hits,.005)["status"]=="NO_CANDIDATE"
+            and (Vector(hits[0]["point_fraction"])-Vector((.25,.03,0))).length<1e-6,
+            "interior seam transport oracle")
+    require(not seam_transport(Vector((.25,-.01,0)),Vector((0,0,1)),hv,l,tree,1.,se,te)[0],
+            "seam transport rejects outside target side")
+    require(not seam_transport(Vector((.25,.01,0)),Vector((0,0,1)),hv,l,tree,1.,{},te)[0],
+            "seam transport rejects unmatched material")
+    # Nearer reversed winding vs farther positively oriented sheet.
+    ps=[Vector(x) for x in ((0,0,0),(0,1,0),(1,0,0),(0,0,.02),(1,0,.02),(0,1,.02))]
+    mesh={"positions":ps,"normals":[Vector((0,0,1))]*6,"faces":[(0,1,2),(3,4,5)]}
+    tree=BVHTree.FromPolygons(ps,mesh["faces"],all_triangles=True,epsilon=0.0)
+    p=Vector((.2,.2,.001));n=Vector((0,0,1))
+    result=orientation_probe(tree,p,n,n,mesh,1.,tree.find_nearest(p))
+    o=result["methods"]["oriented_surface"]["0.05"]
+    require(result["diagnostics"]["original"]["geometric_dot"]<0 and o["status"]=="CANDIDATE"
+            and o["candidate"]["face"]==1 and o["candidate"]["geometric_dot"]>0,
+            "orientation winding oracle")
+    print("APEX_FOLLOWUP_PROJECTION_CONTROLS PASS",flush=True)
+
+def followup_summary(rows):
+    return {name:{str(limit):{status:sum(r["methods"][name][str(limit)]["status"]==status
+            for r in rows if name in r["methods"]) for status in ("CANDIDATE","AMBIGUOUS","NO_CANDIDATE")}
+            for limit in RANGES} for name in ("boundary_transport","oriented_surface")
+            if any(name in r["methods"] for r in rows)}
+
 def inspect_part(key,source,target,other_parts,target_other_parts):
     reference=audit(source,target)
     high={**source,"positions":[Vector(p) for p in source["positions"]],
@@ -253,6 +373,17 @@ def inspect_part(key,source,target,other_parts,target_other_parts):
     elif key[0]=="Canopy" and key[1] in ("glass","paint"):
         context={"kind":"boundary","source":shared_edges(source,other_parts),
                  "target":shared_edges(target,target_other_parts)}
+    followup=[];followup_holdout=[];steering_holdout_samples=0
+    steering=key==("Steering_Rim","carbon")
+    def follow(p,n,fi,face_n,chosen,wi):
+        if steering:
+            row=orientation_probe(tree,p,n,face_n,high,diagonal,chosen)
+        elif context and context["kind"]=="boundary":
+            hits,attempts=seam_transport(p,n,high,target,tree,diagonal,context["source"],context["target"])
+            row={"diagnostics":{"attempts":attempts},"methods":{"boundary_transport":{
+                    str(limit):transport_select(hits,limit) for limit in RANGES}}}
+        else:return None
+        return {"component":key[0],"material":key[1],"target_face":fi,"sample":wi,**row}
     records=[];misses=opposites=0
     for fi,face in enumerate(target["faces"]):
         face_n=(lp[face[1]]-lp[face[0]]).cross(lp[face[2]]-lp[face[0]])
@@ -272,6 +403,8 @@ def inspect_part(key,source,target,other_parts,target_other_parts):
             opposite=not miss and math.degrees(math.acos(max(-1.,min(1.,n.dot(chosen[1].normalized())))))>90
             misses+=miss;opposites+=opposite
             if not (miss or opposite):continue
+            new=follow(p,n,fi,face_n,chosen,wi)
+            if new is not None:followup.append(new)
             nearest_fraction=float(nearest[3])/diagonal if nearest[0] is not None else None
             base=candidate(chosen,high,n,diagonal,"original") if chosen is not None else None
             methods=alternative(tree,p,n,face_n,high,diagonal,nearest)
@@ -308,6 +441,20 @@ def inspect_part(key,source,target,other_parts,target_other_parts):
                                     "miss":miss,"opposite":opposite,
                                     **special_measure(context,p,n,fi,tree,high,diagonal)})
         require(len(holdout)==holdout_misses+holdout_opposite,"holdout accounting")
+    if steering or (context and context["kind"]=="boundary"):
+        for fi,face in enumerate(target["faces"]):
+            face_n=(lp[face[1]]-lp[face[0]]).cross(lp[face[2]]-lp[face[0]]).normalized()
+            for wi,weights in enumerate(HOLDOUT):
+                p=blend(lp,face,weights);n=blend(ln,face,weights).normalized()
+                nearest=tree.find_nearest(p)
+                if nearest[0] is not None and nearest[3]<=eps:chosen=nearest
+                else:
+                    hits=[tree.ray_cast(p,d,diagonal*RANGES[-1]) for d in (n,-n)]
+                    valid=[h for h in hits if h[0] is not None]
+                    chosen=min(valid,key=lambda h:h[3]) if valid else None
+                if steering:steering_holdout_samples+=1
+                if chosen is None or n.dot(chosen[1].normalized())<0:
+                    followup_holdout.append(follow(p,n,fi,face_n,chosen,wi))
     selected=[r["specialized"] for r in records if r["specialized"] is not None]
     info={"component":key[0],"material":key[1],"kind":context["kind"],
           "historical_problem_count":len(selected),"methods":special_summary(selected),
@@ -315,7 +462,15 @@ def inspect_part(key,source,target,other_parts,target_other_parts):
           "holdout_opposite":holdout_opposite,"holdout_methods":special_summary(holdout)} if context else None
     if info is not None:
         info["holdout_records"]=holdout
-    return reference,records,info
+    followup_info=None
+    if steering or (context and context["kind"]=="boundary"):
+        require(len(followup)==misses+opposites,"followup historical coverage")
+        if not steering:require(len(followup_holdout)==len(holdout),"boundary holdout drift")
+        followup_info={"component":key[0],"material":key[1],"historical_count":len(followup),
+                       "holdout_count":len(followup_holdout),"holdout_samples":steering_holdout_samples if steering else holdout_samples,
+                       "methods":followup_summary(followup),"holdout_methods":followup_summary(followup_holdout),
+                       "records":followup,"holdout_records":followup_holdout}
+    return reference,records,info,followup_info
 
 def summary(records):
     groups={}
@@ -326,14 +481,21 @@ def summary(records):
 
 def main():
     special_controls()
+    followup_controls()
     source,target,out=map(Path,sys.argv[sys.argv.index("--")+1:])
     hashes={"source":digest(source),"target":digest(target)}
     high=load(source);low=load(target)
-    keys=pair(high,low);records=[];parts=[];special_parts=[];holdout_records=[]
+    keys=pair(high,low);records=[];parts=[];special_parts=[];holdout_records=[];followup_parts=[];followup_records=[]
     for key in keys:
         others=[(k[1],v) for k,v in high["parts"].items() if k[0]==key[0] and k!=key]
         target_others=[(k[1],v) for k,v in low["parts"].items() if k[0]==key[0] and k!=key]
-        ref,rows,info=inspect_part(key,high["parts"][key],low["parts"][key],others,target_others)
+        ref,rows,info,new=inspect_part(key,high["parts"][key],low["parts"][key],others,target_others)
+        if new is not None:
+            followup_records.append(new)
+            followup_parts.append({k:v for k,v in new.items() if k not in ("records","holdout_records")}|
+                ({"orientation_diagnostics":[{"target_face":r["target_face"],"sample":r["sample"],
+                    **r["diagnostics"],"outcome":r["methods"]["oriented_surface"]["0.1"]}
+                    for r in new["records"]]} if key==("Steering_Rim","carbon") else {}))
         if info is not None:
             holdout_records.extend({"component":key[0],"material":key[1],**r} for r in info.pop("holdout_records"))
             special_parts.append(info)
@@ -341,6 +503,8 @@ def main():
         parts.append({"component":key[0],"material":key[1],"samples":ref["samples"],
                       "misses":ref["misses"],"opposite":ref["opposite_normal_hits"]})
     for part in parts:
+        part["followup_records"]=[r for r in followup_records if
+                (r["component"],r["material"])==(part["component"],part["material"])]
         part["specialized_holdout_records"]=[r for r in holdout_records if
                 (r["component"],r["material"])==(part["component"],part["material"])]
     misses=sum(r["misses"] for r in parts);opposite=sum(r["opposite"] for r in parts)
@@ -351,7 +515,7 @@ def main():
             "source_triangles":sum(len(v["faces"]) for v in high["parts"].values()),
             "target_triangles":sum(len(v["faces"]) for v in low["parts"].values()),
             "methods":summary(records),"components":parts,
-            "specialized_components":special_parts,
+            "specialized_components":special_parts,"followup_components":followup_parts,"followup_controls":"PASS",
             "specialized_controls":"PASS","specialized_scope":"diagnostic only; no automatic replacement",
             "records":records,
             "screening":{"ranges":RANGES,"min_authored_dot":MIN_AUTHORED_DOT,"cone_degrees":CONE_DEGREES},
