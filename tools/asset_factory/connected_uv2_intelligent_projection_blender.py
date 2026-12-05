@@ -360,6 +360,162 @@ def followup_summary(rows):
             for limit in RANGES} for name in ("boundary_transport","oriented_surface")
             if any(name in r["methods"] for r in rows)}
 
+
+# P0-02 revision: exact immutable triangle identity and longitudinal cabin charts.
+# New comparators do not change any previous method, threshold or promotion gate.
+def corner_key(part,i):
+    return tuple(part["positions"][i]),tuple(part["normals"][i])
+
+def oriented_key(part,face):
+    corners=tuple(corner_key(part,i) for i in face)
+    return min(corners[i:]+corners[:i] for i in range(3))
+
+def identity_index(part):
+    index={}
+    for fi,face in enumerate(part["faces"]):
+        index.setdefault(oriented_key(part,face),[]).append(fi)
+    return index
+
+def identity_probe(p,n,fi,high,low,index,diagonal):
+    tf=low["faces"][fi];matches=index.get(oriented_key(low,tf),[])
+    info={"matches":matches,"status":"NO_EXACT_FACE"}
+    hits=[]
+    if len(matches)!=1:
+        info["status"]="AMBIGUOUS_IDENTITY" if matches else "NO_EXACT_FACE"
+        return hits,info
+    sf=matches[0];face=high["faces"][sf]
+    a,b,c=(high["positions"][i] for i in face)
+    gn=(b-a).cross(c-a).normalized()
+    # Evaluate the exact face even if overlapping faces tie in the spatial BVH.
+    ws=barycentric(tuple(p),tuple(a),tuple(b),tuple(c))
+    q=blend(high["positions"],face,ws)
+    hit=candidate((q,gn,sf,(q-p).length),high,n,diagonal,"exact_triangle")
+    info.update(status="EXACT_IDENTITY",face=sf,authored_dot=hit["authored_dot"],
+                geometric_dot=hit["geometric_dot"],distance_fraction=hit["distance_fraction"],
+                source_geometry_vs_authored=float(gn.dot(Vector(hit["source_normal"]))))
+    if hit["distance_fraction"]>1e-6 or hit["authored_dot"]<1-1e-6:
+        info["status"]="IDENTITY_NUMERIC_DRIFT"
+    elif hit["geometric_dot"]<0 or info["source_geometry_vs_authored"]<0:
+        # Do not count genuinely inverted authored-vs-geometric normals as recovered.
+        info["status"]="AUTHORED_GEOMETRY_CONFLICT"
+    else:hits.append(hit)
+    return hits,info
+
+def cabin_chart(part,others):
+    # advanced_body_layout.curved_cabin: 16-point cross sections at longitudinal
+    # stations. GLB (x,height,-longitudinal). The cap is intentionally unsupported.
+    rings={}
+    for mesh in [part]+[p for _,p in others]:
+        for x,y,z in mesh["positions"]:
+            rings.setdefault(float(z),set()).add((float(x),float(y)))
+    if not rings or any(len(r)!=16 for r in rings.values()):
+        return None
+    labels={}
+    for z,ring in rings.items():
+        cy=(min(y for x,y in ring)+max(y for x,y in ring))/2
+        ordered=sorted(ring,key=lambda v:math.atan2(v[1]-cy,v[0]))
+        for j,(x,y) in enumerate(ordered):labels[(x,y,z)]=j
+    charts={};strips={}
+    for fi,face in enumerate(part["faces"]):
+        pts=[tuple(float(v) for v in part["positions"][i]) for i in face]
+        js={labels[p] for p in pts};zs={p[2] for p in pts}
+        if len(zs)==1:continue
+        if len(js)!=2 or len(zs)!=2:return None
+        strip=next((j for j in sorted(js) if (j+1)%16 in js),None)
+        if strip is None:return None
+        uv=tuple((float(labels[p]!=strip),p[2]) for p in pts)
+        charts[fi]=(strip,uv);strips.setdefault(strip,[]).append((fi,uv))
+    return {"charts":charts,"strips":strips}
+
+def line_segments(chart,strip,u):
+    # A triangle on the strip has two distinct transverse labels, 0 and 1.
+    rows=[]
+    for fi,uv in chart["strips"].get(strip,[]):
+        zs=[]
+        for a,b in zip(uv,uv[1:]+uv[:1]):
+            if a[0]!=b[0]:
+                t=(u-a[0])/(b[0]-a[0])
+                if 0<=t<=1:zs.append(a[1]+t*(b[1]-a[1]))
+        if len(zs)==2 and max(zs)>min(zs):rows.append((min(zs),max(zs),fi,uv))
+    return sorted(rows,key=lambda r:(r[0],r[1],r[2]))
+
+def intervals(rows,eps):
+    result=[]
+    for lo,hi,fi,uv in rows:
+        if not result or lo>result[-1][1]+eps:result.append([lo,hi])
+        else:result[-1][1]=max(result[-1][1],hi)
+    return result
+
+def cabin_probe(p,n,fi,weights,face_n,high,source_chart,target_chart,diagonal):
+    info={"status":"UNSUPPORTED_CHART"}
+    if source_chart is None or target_chart is None or fi not in target_chart["charts"]:
+        return [],info
+    strip,uv=target_chart["charts"][fi]
+    u,z=(sum(w*v[k] for w,v in zip(weights,uv)) for k in (0,1))
+    eps=diagonal*1e-6
+    if not 0<u<1:return [],{"status":"STRIP_EDGE"}
+    src=line_segments(source_chart,strip,u);dst=line_segments(target_chart,strip,u)
+    si,ti=intervals(src,eps),intervals(dst,eps)
+    info={"status":"DOMAIN_MISMATCH","strip":strip,"transverse":u,
+          "source_intervals":si,"target_intervals":ti}
+    # Preserve material interval order; never map to a different connected interval
+    # merely because it is closer. The material-specific chart excludes other material.
+    if len(si)!=len(ti) or not si:return [],info
+    ids=[i for i,(lo,hi) in enumerate(ti) if lo+eps<z<hi-eps]
+    if len(ids)!=1:return [],info|{"status":"TARGET_NOT_INTERIOR"}
+    i=ids[0];lo,hi=ti[i];a,b=si[i]
+    if b-a<=2*eps:return [],info|{"status":"COLLAPSED_SOURCE_INTERVAL"}
+    rho=(z-lo)/(hi-lo);qz=a+rho*(b-a)
+    if not a+eps<qz<b-eps:return [],info|{"status":"SOURCE_NOT_INTERIOR"}
+    hits=[]
+    for slo,shi,sf,suv in src:
+        if not slo-eps<=qz<=shi+eps:continue
+        # Independent 2D barycentric reconstruction in strip coordinates.
+        try:ws=barycentric((u,qz,0.),*((v[0],v[1],0.) for v in suv))
+        except ValueError:continue
+        if min(ws)<-1e-6:continue
+        face=high["faces"][sf]
+        q=blend(high["positions"],face,ws)
+        a3,b3,c3=(high["positions"][j] for j in face)
+        gn=(b3-a3).cross(c3-a3).normalized()
+        hit=candidate((q,gn,sf,(q-p).length),high,n,diagonal,"cabin_interval")
+        if hit["geometric_dot"]<0 or gn.dot(face_n)<0:continue
+        if hit["distance_fraction"]>RANGES[-1]:continue
+        hits.append(hit|{"strip":strip,"transverse":u,"interval":i,
+                         "relative_depth":rho,"source_longitudinal":qz,"target_longitudinal":z,
+                         "source_interval":si[i],"target_interval":ti[i]})
+    return hits,info|{"status":"CONSTRUCTED" if hits else "NO_INTERIOR_ORIENTED_HIT",
+                     "relative_depth":rho,"source_longitudinal":qz,"target_longitudinal":z}
+
+def revision_controls():
+    # Exact directed triangle identity rejects reverse winding and keeps distinct faces.
+    h={"positions":[Vector(v) for v in ((0,0,0),(1,0,0),(0,1,0))],
+       "normals":[Vector((0,0,1))]*3,"faces":[(0,2,1),(0,1,2)]}
+    l={**h,"faces":[(0,1,2)]}
+    p=Vector((.2,.3,0));n=Vector((0,0,1))
+    hits,info=identity_probe(p,n,0,h,l,identity_index(h),1.)
+    require(len(hits)==1 and hits[0]["face"]==1 and info["status"]=="EXACT_IDENTITY",
+            "exact identity rejects reverse winding")
+    l={**h,"faces":[(0,2,1)]}
+    hits,info=identity_probe(p,n,0,h,l,identity_index(h),1.)
+    require(not hits and info["status"]=="AUTHORED_GEOMETRY_CONFLICT","identity does not hide normal conflict")
+    # Parametric patch with source longitudinal material interval shifted +.02.
+    src={"charts":{0:(0,((0.,.02),(1.,.02),(0.,1.02))),1:(0,((1.,.02),(1.,1.02),(0.,1.02)))},
+         "strips":{0:[(0,((0.,.02),(1.,.02),(0.,1.02))),(1,((1.,.02),(1.,1.02),(0.,1.02)))]}}
+    dst={"charts":{0:(0,((0.,0.),(1.,0.),(0.,1.)))},
+         "strips":{0:[(0,((0.,0.),(1.,0.),(0.,1.))),(1,((1.,0.),(1.,1.),(0.,1.)))]}}
+    h={"positions":[Vector(v) for v in ((0,.02,0),(1,.02,0),(0,1.02,0),(1,1.02,0))],
+       "normals":[Vector((0,0,1))]*4,"faces":[(0,1,2),(1,3,2)]}
+    hits,info=cabin_probe(Vector((.2,.3,0)),n,0,(.5,.2,.3),n,h,src,dst,1.)
+    require(len(hits)==1 and abs(hits[0]["relative_depth"]-.3)<1e-6
+            and (Vector(hits[0]["point_fraction"])-Vector((.2,.32,0))).length<1e-6,
+            "cabin interval independent interior oracle")
+    require(select(hits,.005)["status"]=="NO_CANDIDATE" and select(hits,.05)["status"]=="CANDIDATE",
+            "cabin interval range")
+    require(not cabin_probe(Vector((.2,.3,0)),n,0,(.5,.2,.3),n,h,
+                            {"charts":{},"strips":{}},dst,1.)[0],"cabin interval rejects unmatched material domain")
+    print("APEX_REVISION_PROJECTION_CONTROLS PASS",flush=True)
+
 def inspect_part(key,source,target,other_parts,target_other_parts):
     reference=audit(source,target)
     high={**source,"positions":[Vector(p) for p in source["positions"]],
@@ -377,7 +533,10 @@ def inspect_part(key,source,target,other_parts,target_other_parts):
                  "target":shared_edges(target,target_other_parts)}
     followup=[];followup_holdout=[];steering_holdout_samples=0
     steering=key==("Steering_Rim","carbon")
-    def follow(p,n,fi,face_n,chosen,wi):
+    identity=identity_index(high) if steering else None
+    cabin_source=cabin_chart(source,other_parts) if context and context["kind"]=="boundary" and other_parts else None
+    cabin_target=cabin_chart(target,target_other_parts) if context and context["kind"]=="boundary" and target_other_parts else None
+    def follow(p,n,fi,face_n,chosen,wi,weights):
         if steering:
             row=orientation_probe(tree,p,n,face_n,high,diagonal,chosen)
         elif context and context["kind"]=="boundary":
@@ -385,7 +544,14 @@ def inspect_part(key,source,target,other_parts,target_other_parts):
             row={"diagnostics":{"attempts":attempts},"methods":{"boundary_transport":{
                     str(limit):transport_select(hits,limit) for limit in RANGES}}}
         else:return None
-        return {"component":key[0],"material":key[1],"target_face":fi,"sample":wi,**row}
+        if steering:
+            hits,diagnostics=identity_probe(p,n,fi,high,target,identity,diagonal)
+            method="exact_triangle"
+        else:
+            hits,diagnostics=cabin_probe(p,n,fi,weights,face_n,high,cabin_source,cabin_target,diagonal)
+            method="cabin_interval"
+        revision={"diagnostics":diagnostics,"methods":{method:{str(limit):select(hits,limit) for limit in RANGES}}}
+        return {"component":key[0],"material":key[1],"target_face":fi,"sample":wi,**row,"revision":revision}
     records=[];misses=opposites=0
     for fi,face in enumerate(target["faces"]):
         face_n=(lp[face[1]]-lp[face[0]]).cross(lp[face[2]]-lp[face[0]])
@@ -405,7 +571,7 @@ def inspect_part(key,source,target,other_parts,target_other_parts):
             opposite=not miss and math.degrees(math.acos(max(-1.,min(1.,n.dot(chosen[1].normalized())))))>90
             misses+=miss;opposites+=opposite
             if not (miss or opposite):continue
-            new=follow(p,n,fi,face_n,chosen,wi)
+            new=follow(p,n,fi,face_n,chosen,wi,weights)
             if new is not None:followup.append(new)
             nearest_fraction=float(nearest[3])/diagonal if nearest[0] is not None else None
             base=candidate(chosen,high,n,diagonal,"original") if chosen is not None else None
@@ -456,7 +622,7 @@ def inspect_part(key,source,target,other_parts,target_other_parts):
                     chosen=min(valid,key=lambda h:h[3]) if valid else None
                 if steering:steering_holdout_samples+=1
                 if chosen is None or n.dot(chosen[1].normalized())<0:
-                    followup_holdout.append(follow(p,n,fi,face_n,chosen,wi))
+                    followup_holdout.append(follow(p,n,fi,face_n,chosen,wi,weights))
     selected=[r["specialized"] for r in records if r["specialized"] is not None]
     info={"component":key[0],"material":key[1],"kind":context["kind"],
           "historical_problem_count":len(selected),"methods":special_summary(selected),
@@ -472,6 +638,21 @@ def inspect_part(key,source,target,other_parts,target_other_parts):
                        "holdout_count":len(followup_holdout),"holdout_samples":steering_holdout_samples if steering else holdout_samples,
                        "methods":followup_summary(followup),"holdout_methods":followup_summary(followup_holdout),
                        "records":followup,"holdout_records":followup_holdout}
+    if followup_info is not None:
+        method="exact_triangle" if steering else "cabin_interval"
+        def rev_summary(rows):
+            return {str(limit):{status:sum(r["revision"]["methods"][method][str(limit)]["status"]==status
+                        for r in rows) for status in ("CANDIDATE","AMBIGUOUS","NO_CANDIDATE")}
+                    for limit in RANGES}
+        followup_info["revision"]={"method":method,"historical":rev_summary(followup),
+            "holdout":rev_summary(followup_holdout),
+            "historical_reasons":{status:sum(r["revision"]["diagnostics"]["status"]==status for r in followup)
+                  for status in sorted({r["revision"]["diagnostics"]["status"] for r in followup})},
+            "holdout_reasons":{status:sum(r["revision"]["diagnostics"]["status"]==status for r in followup_holdout)
+                  for status in sorted({r["revision"]["diagnostics"]["status"] for r in followup_holdout})}}
+        if steering:
+            followup_info["revision"]["identity_cases"]=[{"target_face":r["target_face"],"sample":r["sample"],
+                **r["revision"]["diagnostics"]} for r in followup]
     return reference,records,info,followup_info
 
 def summary(records):
@@ -484,6 +665,7 @@ def summary(records):
 def main():
     special_controls()
     followup_controls()
+    revision_controls()
     source,target,out=map(Path,sys.argv[sys.argv.index("--")+1:])
     hashes={"source":digest(source),"target":digest(target)}
     high=load(source);low=load(target)
@@ -517,7 +699,7 @@ def main():
             "source_triangles":sum(len(v["faces"]) for v in high["parts"].values()),
             "target_triangles":sum(len(v["faces"]) for v in low["parts"].values()),
             "methods":summary(records),"components":parts,
-            "specialized_components":special_parts,"followup_components":followup_parts,"followup_controls":"PASS",
+            "specialized_components":special_parts,"followup_components":followup_parts,"followup_controls":"PASS","revision_controls":"PASS",
             "specialized_controls":"PASS","specialized_scope":"diagnostic only; no automatic replacement",
             "records":records,
             "screening":{"ranges":RANGES,"min_authored_dot":MIN_AUTHORED_DOT,"cone_degrees":CONE_DEGREES},
