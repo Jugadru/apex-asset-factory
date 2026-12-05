@@ -1,0 +1,45 @@
+name: Asset Factory - analytic normal projection fixture
+on:
+  pull_request:
+    branches: [experiment/legacy-uv2-bake-03b]
+permissions:
+  contents: read
+concurrency:
+  group: uv2-projection-fixture-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  native:
+    if: github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref == 'experiment/legacy-index-qualification-03b'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      LIBGL_ALWAYS_SOFTWARE: '1'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+          ref: ${{ github.event.pull_request.head.sha }}
+      - name: Analytic normal projection oracle tests
+        run: python3 -I -m unittest discover -s tools/tests -p test_connected_uv2_projection_math.py
+      - name: Verify exact pinned runtime archives
+        id: runtime
+        shell: bash
+        env:
+          BLENDER_ARCHIVE_MIRROR: ${{ vars.APEX_BLENDER_PINNED_ARCHIVE_URL }}
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP"
+          python3 -I "$GITHUB_WORKSPACE/tools/acquire_pinned_blender.py" "$RUNNER_TEMP"
+          mkdir runtime-blender
+          tar -xJf blender.tar.xz --strip-components=1 -C runtime-blender
+          "$RUNNER_TEMP/runtime-blender/blender" --version
+      - name: Repeat selected-to-active analytic projection
+        shell: bash
+        env:
+          SOURCE_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          python3 -I "$GITHUB_WORKSPACE/tools/asset_factory/connected_uv2_projection.py" \
+            --candidate-sha "$SOURCE_SHA" \
+            --blender "$RUNNER_TEMP/runtime-blender/blender" \
+            --workspace "$RUNNER_TEMP/uv2-projection-fixture"

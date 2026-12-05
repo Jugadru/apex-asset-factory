@@ -169,3 +169,29 @@ controls remain. No promotion, new tests NOT_RUN.
 Sources: pinned Godot drivers/gles3/shaders/scene.glsl,
 servers/rendering/rendering_server.cpp (format offset/stride and
 native octahedral normal/tangent arrays).
+
+## All-LOD normal gate verified, projection calibration begins
+
+Exact 5465ba313c377fb37b3b0d86f58d3671f9351189, run 47458985051 PASS all three
+jobs 145479517692 (2012),145479518172 (endurance),145479518190 (gt).
+9/9 all-level diagnostics pass; 108/108 packed UV0 calibration
+comparisons exact; 50 corrected negative interior texels (20/17/13).
+Original CPU-decoded route reproduces single pixel red-channel drift
+at endurance LOD0 (340,238: 178 vs 177) and GT LOD1 (376,384:
+220 vs 221), each in four direction modes at the same view. Packed
+route exact. 8 unit tests per job PASS. Geometry immutable; native
+direction diagnostic remains distinct from lit PBR equivalence.
+Historical winding/mesh-repack failed experiments preserved.
+
+First projection milestone is a standalone analytic fixture using
+the exact pinned Blender CPU Cycles. 128-triangle planar source and
+2-triangle target, flat and positive/negative 0.25 slopes, projected
+via selected-to-active with explicit ray range. 512x512 target UV,
+independent interior mask, white emission projection coverage and
+a deliberately partial source as negative control. Exact A/A PNG
+and raw receipts, geometry fingerprints unchanged. Expected normal
+(-slope,0,1) normalized; fixed pre-test angular gate 0.5 degrees
+based on RGB8 rounding (not a vehicle material fidelity threshold).
+No production asset modified. Real LOD0-to-LOD1/2 projection,
+source-part correspondence, cage tuning, Godot lighting, and
+historical regression gates remain pending. New tests NOT_RUN.
