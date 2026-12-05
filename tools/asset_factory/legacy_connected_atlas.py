@@ -247,6 +247,7 @@ def main():
     p.add_argument("--normal-sidecar",action="store_true",help="original mesh UV2 corner frames without mesh repack")
     p.add_argument("--normal-all",action="store_true",help="strict all-level normal transfer and immutable mesh sidecar diagnostic")
     p.add_argument("--projection-preflight",action="store_true",help="measure piece-local LOD0-to-LOD1/2 correspondence")
+    p.add_argument("--intelligent-projection",action="store_true",help="compare bounded alternative correspondence methods without selecting production maps")
     for k in ("workspace","candidate-sha","blender","godot"):p.add_argument("--"+k,required=True)
     args=p.parse_args()
     require(subprocess.check_output(["git","-C",str(ROOT),"rev-parse","HEAD"],text=True).strip()==args.candidate_sha,"checkout drift")
@@ -300,6 +301,29 @@ def main():
                 results.append({"target_level":level,**receipt})
                 print("APEX_PROJECTION_PAIR "+json.dumps({"family":args.family,**results[-1]},sort_keys=True,allow_nan=False),flush=True)
             result["projection_preflight"]={"status":"MEASURED","pairs":results,"promotion":"BLOCKED"}
+        if args.intelligent_projection:
+            require(result["status"]=="PASS","intelligent projection requires three native atlas gates")
+            from asset_factory.connected_uv2_intelligent_projection import measure
+            rows=[]
+            for level in (1,2):
+                a,b=result["levels"][0],result["levels"][level]
+                receipt=measure(args,w/f"intelligent-0-{level}",w/"level0"/"editor"/"asset.glb",
+                    w/f"level{level}"/"editor"/"asset.glb",a["standalone_glb_sha256"],b["standalone_glb_sha256"],
+                    a["triangles"],b["triangles"],level)
+                rows.append({"target_level":level,**receipt})
+                print("APEX_INTELLIGENT_PAIR "+json.dumps({"family":args.family,**rows[-1]},sort_keys=True,allow_nan=False),flush=True)
+            result["intelligent_projection"]={"status":"MEASURED","pairs":rows,"promotion":"BLOCKED"}
+            require(all(r["specialized_extra_holdout"]["status"]=="PASS" for r in rows),
+                    "specialized extra holdout unresolved")
+            if args.family=="2012":
+                diagnostic=[c["raw_export_diagnostic"] for r in rows for c in r["steering_vehicle_copies"] if c["level"]==1]
+                require(len(diagnostic)==1 and diagnostic[0]["status"]=="MEASURED",
+                        "seat export determinism diagnostic failed")
+            # Delay the same strict historical receipt gate until both corrected
+            # pairs and all three visual localizations have been measured.
+            if args.family=="2012":
+                require(all(r["previous_vehicle_receipts"]=="PASS" for r in rows),
+                        "corrected vehicle previous receipt drift")
         if args.normal_all:
             result["normal_all"]={"status":"PASS" if all(r.get("normal_all",{}).get("status")=="PASS" for r in result["levels"]) and len(result["levels"])==3 else "FAIL",
                 "qualified_levels":sum(r.get("normal_all",{}).get("status")=="PASS" for r in result["levels"]),
