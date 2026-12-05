@@ -1,5 +1,7 @@
 """Native normal-direction diagnostics using the unchanged runtime GLB."""
 import shutil
+import json
+from collections import Counter
 from asset_factory.build import HERE,digest
 from asset_factory.legacy_authored_chain import require,marker,strict_log
 from asset_factory.connected_uv2_bake_fidelity import foreground_metrics
@@ -22,6 +24,24 @@ def assess(runs):
             key=f"v{v}-{mode}"
             result[key]={route:foreground_metrics(ref[key][0],runs[route][key][0],mask[0]) for route in ("baseline","proxy")}
     return result
+
+def calibration_details(reference,other,mask,width=960):
+    require(len(reference)==len(other)==len(mask)>0 and len(mask)%4==0,"calibration RGBA coverage")
+    hist=Counter()
+    samples=[]
+    outside=0
+    for i in range(0,len(mask),4):
+        delta=max(abs(reference[i+j]-other[i+j]) for j in range(3))
+        if min(mask[i:i+3])<250:
+            outside+=delta>0
+            continue
+        hist[delta]+=1
+        if delta and len(samples)<16:
+            pixel=i//4
+            samples.append({"xy":[pixel%width,pixel//width],"reference":list(reference[i:i+3]),
+                            "actual":list(other[i:i+3]),"max_delta":delta})
+    return foreground_metrics(reference,other,mask)|{"histogram":dict(sorted(hist.items())),
+        "changed_outside_foreground":outside,"examples_top_left":samples}
 
 def measure(args,w,editor,baseline_dir,index_dir,proof,proxy,triangles):
     source=editor/"asset.glb"
@@ -48,7 +68,7 @@ def measure(args,w,editor,baseline_dir,index_dir,proof,proxy,triangles):
     from asset_factory.legacy_compat_chain import verify_compatibility_profile
     verify_compatibility_profile(project/"asset.glb.import")
     results={};receipts={};surfaces=None
-    for route,path in (("reference",baseline),("calibration",baseline),("baseline",baseline),("proxy",corrected)):
+    for route,path in (("reference",baseline),("decoded-calibration",baseline),("calibration",baseline),("baseline",baseline),("proxy",corrected)):
         trials=[]
         for trial in ("a","b"):
             out=w/(route+"-"+trial)
@@ -68,12 +88,22 @@ def measure(args,w,editor,baseline_dir,index_dir,proof,proxy,triangles):
     if proof["status"]=="NOT_NEEDED":
         require(results["baseline"]==results["proxy"],"clean route identical-map control drift")
     metrics=assess(results)
-    calibration={key:foreground_metrics(results["reference"][key][0],results["calibration"][key][0],results["reference"][key.split("-")[0]+"-mask"][0]) for key in metrics}
+    controls={}
+    for route in ("decoded-calibration","calibration"):
+        controls[route]={key:calibration_details(results["reference"][key][0],results[route][key][0],
+            results["reference"][key.split("-")[0]+"-mask"][0]) for key in metrics}
+    calibration=controls["calibration"]
     calibration_exact=all(x["max_rgb8"]==0 for x in calibration.values())
-    require(calibration_exact,"UV0 sidecar shader calibration differs from native tangent path")
+    diagnostic={"status":"PASS" if calibration_exact else "FAIL","controls":controls,
+                "source_sha256":hashes[str(source)],"triangles":triangles,
+                "native_receipts":receipts,"promotion":"BLOCKED"}
+    (w/"calibration.json").write_text(json.dumps(diagnostic,indent=2,allow_nan=False))
+    print("APEX_SIDECAR_CALIBRATION "+json.dumps(diagnostic,sort_keys=True,allow_nan=False),flush=True)
+    require(calibration_exact,"UV0 packed sidecar shader calibration differs from native tangent path")
     require(hashes=={str(p):digest(p) for p in (source,baseline,corrected)} and digest(project/"asset.glb")==hashes[str(source)],"normal diagnostic source mutation")
     return {"status":"MEASURED","repeat":"PASS","mask_and_flat":"PASS","triangles":triangles,
         "calibration":"PASS","calibration_metrics":calibration,"geometry":"EXACT_ORIGINAL",
+        "calibration_route":"PACKED_NATIVE_UNORM16","decoded_calibration_exact":all(x["max_rgb8"]==0 for x in controls["decoded-calibration"].values()),
         "texture_route":"ORIGINAL_BAKE" if proof["status"]=="NOT_NEEDED" else "OFFLINE_PROXY",
         "native_receipts":receipts,"metrics":metrics,"runtime_normal_fidelity":"NOT_QUALIFIED",
         "scope":"UV0 reference uses Godot RG decode; baked UV2 measured with RG decode and signed RGB decode separately; not lit PBR",

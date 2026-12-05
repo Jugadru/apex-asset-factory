@@ -139,3 +139,33 @@ jobs in parallel, 60-minute bounded CI job limit, existing subprocess
 limits unchanged. New tests NOT_RUN at commit. A/A calibration and
 normal-direction measurement do not certify full lit PBR, AO,
 projection, physical GPU performance or release readiness.
+
+## Packed tangent calibration and failure receipts
+
+Exact a5189fdf847d05a5a504d1c0c2db75244bba6a23, run 47453092241: 7/9 PASS, 2012
+job 145459607740 all levels PASS, 50 negative interior texels
+(20/17/13) corrected to zero, original geometry unchanged.
+GT job 145459608704 LOD1 FAIL and endurance job 145459607341
+LOD0 FAIL: exact UV0 sidecar calibration. All four other GT/endurance
+levels pass. Prior exception did not retain calibration metrics.
+
+Pinned Compatibility shader decodes the original octahedral
+UNORM16 tangent directly on GPU and normalizes the signed cross
+product for its bitangent. Previous sidecar calibration used CPU
+decoded tangents and omitted the initial bitangent normalization.
+This is a concrete implementation difference, not yet proven
+causal for these two failures. New calibration reads the native
+packed tangent using RenderingServer format offset/stride, rejects
+compressed axis-angle and unsupported layouts, copies normalized
+encoded values into RGBAF sidecar, decodes on GPU and normalizes
+the bitangent before model/view transform. All cases use this same
+route; no tolerance added. Preserve former CPU-decoded calibration
+as an independent repeated diagnostic route. UV2 generation and
+bake path unchanged. Log histogram, count, maximum, bounded pixel
+coordinates and RGB values for both calibration routes before
+enforcing exact packed calibration; retain the receipt even on
+failure. Exact A/A, geometry, mask, flat, and clean identical-map
+controls remain. No promotion, new tests NOT_RUN.
+Sources: pinned Godot drivers/gles3/shaders/scene.glsl,
+servers/rendering/rendering_server.cpp (format offset/stride and
+native octahedral normal/tangent arrays).

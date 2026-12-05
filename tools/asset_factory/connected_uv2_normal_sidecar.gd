@@ -6,13 +6,27 @@ render_mode unshaded, cull_disabled, fog_disabled;
 uniform sampler2D normal_tex : filter_linear_mipmap, repeat_enable;
 uniform bool baked = false;
 uniform bool external_frame = false;
+uniform bool packed_calibration = false;
 uniform sampler2D frame_tex : filter_nearest, repeat_disable;
+// Match the native Compatibility decoder for the uncompressed-attribute
+// layout (octahedral tangent UNORM16, handedness in the second component).
+vec3 unpack_oct(vec2 p) {
+    vec3 v = vec3(p,1.0-abs(p.x)-abs(p.y));
+    v.xy -= max(-v.z,0.0)*sign(v.xy);
+    return normalize(v);
+}
 void vertex() {
     if (external_frame) {
         ivec2 sz = textureSize(frame_tex,0);
         vec4 f = texelFetch(frame_tex,ivec2(VERTEX_ID % sz.x,VERTEX_ID / sz.x),0);
-        TANGENT = f.xyz;
-        BINORMAL = cross(NORMAL,TANGENT) * f.w;
+        if (packed_calibration) {
+            vec2 oct = f.xy * 2.0 - 1.0;
+            TANGENT = unpack_oct(vec2(oct.x,abs(oct.y)*2.0-1.0));
+            BINORMAL = normalize(cross(NORMAL,TANGENT)*sign(oct.y));
+        } else {
+            TANGENT = f.xyz;
+            BINORMAL = cross(NORMAL,TANGENT) * f.w;
+        }
     }
 }
 uniform int mode = 0;
@@ -116,9 +130,38 @@ func frame_texture(frames: PackedFloat32Array) -> ImageTexture:
         return null
     return ImageTexture.create_from_image(image)
 
+func packed_frames(raw: Dictionary, arrays: Array) -> PackedFloat32Array:
+    var fmt: int = raw["format"]
+    var count: int = raw["vertex_count"]
+    var data: PackedByteArray = raw["vertex_data"]
+    # Reject unsupported packed axis/angle representation, rather than
+    # treating arbitrary bytes as separate octahedral tangent components.
+    if fmt & Mesh.ARRAY_FLAG_COMPRESS_ATTRIBUTES or count<=0 or count!=arrays[Mesh.ARRAY_VERTEX].size():
+        push_error("unsupported native tangent packing")
+        return PackedFloat32Array()
+    var stride := RenderingServer.mesh_surface_get_format_normal_tangent_stride(fmt,count)
+    var offset := RenderingServer.mesh_surface_get_format_offset(fmt,count,Mesh.ARRAY_TANGENT)
+    if stride!=8 or offset<0 or offset+(count-1)*stride+4>data.size():
+        push_error("unexpected native tangent buffer layout")
+        return PackedFloat32Array()
+    var frames := PackedFloat32Array()
+    frames.resize(count*4)
+    for i in range(count):
+        var at := offset+i*stride
+        var x := data.decode_u16(at)
+        var y := data.decode_u16(at+2)
+        if x==0 and y==65535:
+            push_error("reserved compressed tangent encoding")
+            return PackedFloat32Array()
+        frames[i*4]=float(x)/65535.0
+        frames[i*4+1]=float(y)/65535.0
+        frames[i*4+2]=0.0
+        frames[i*4+3]=1.0
+    return frames
+
 func run() -> void:
     var args := OS.get_cmdline_user_args()
-    if args.size()!=3 or args[0] not in ["reference","calibration","baseline","proxy"]:
+    if args.size()!=3 or args[0] not in ["reference","calibration","decoded-calibration","baseline","proxy"]:
         quit(2)
         return
     var baked := args[0] in ["baseline","proxy"]
@@ -178,19 +221,26 @@ func run() -> void:
             triangle_count+=int(ids.size()/3.0)
             var sidecar: ImageTexture
             if external:
-                var frames: PackedFloat32Array = corner_frames(arrays) if baked else arrays[Mesh.ARRAY_TANGENT]
+                var frames: PackedFloat32Array
+                if baked:
+                    frames=corner_frames(arrays)
+                elif args[0]=="calibration":
+                    frames=packed_frames(raw,arrays)
+                else:
+                    frames=arrays[Mesh.ARRAY_TANGENT]
                 sidecar=frame_texture(frames)
                 if sidecar==null:
                     push_error("sidecar frame generation failed: "+part.name+" surface="+str(i))
                     quit(9)
                     return
-                if not same(frames,arrays[Mesh.ARRAY_TANGENT]):
+                if baked and not same(frames,arrays[Mesh.ARRAY_TANGENT]):
                     changed_tangent_surfaces+=1
             checks.append({"mesh":original,"surface":i,"arrays":var_to_bytes(arrays),"raw":var_to_bytes(raw)})
             var mat:=ShaderMaterial.new()
             mat.shader=shader
             mat.set_shader_parameter("baked",baked)
             mat.set_shader_parameter("external_frame",external)
+            mat.set_shader_parameter("packed_calibration",args[0]=="calibration")
             if external:
                 mat.set_shader_parameter("frame_tex",sidecar)
             mat.set_shader_parameter("normal_tex",atlas if baked else src.normal_texture)
