@@ -755,7 +755,7 @@ def anchored_longitudinal(z,lo,hi,a,b,eps):
         if x0<=z<=x1:return y0+(z-x0)/(x1-x0)*(y1-y0),pairs
     raise ValueError("anchored chart extrapolation")
 
-def cabin_anchored(p,n,fi,weights,face_n,high,source_chart,target_chart,diagonal,tree):
+def cabin_anchored(p,n,fi,weights,face_n,high,source_chart,target_chart,diagonal,tree,mapper=anchored_longitudinal):
     nearest=tree.find_nearest(p)
     info={"status":"UNSUPPORTED_CHART","same_material_nearest_fraction":float(nearest[3])/diagonal if nearest[0] is not None else None}
     if source_chart is None or target_chart is None or fi not in target_chart["charts"]:return [],info
@@ -769,7 +769,7 @@ def cabin_anchored(p,n,fi,weights,face_n,high,source_chart,target_chart,diagonal
     if len(si)!=len(ti) or len(ids)!=1 or not 0<u<1:return [],info
     i=ids[0];lo,hi=ti[i];a,b=si[i]
     if b-a<=2*eps:return [],info
-    qz,anchors=anchored_longitudinal(z,lo,hi,a,b,eps)
+    qz,anchors=mapper(z,lo,hi,a,b,eps)
     linear=a+(z-lo)/(hi-lo)*(b-a)
     info.update(anchors=anchors,source_longitudinal=qz,linear_longitudinal=linear,
                 longitudinal_lower_bound_fraction=max(a-z,z-b,0.)/diagonal,
@@ -794,6 +794,85 @@ def cabin_anchored(p,n,fi,weights,face_n,high,source_chart,target_chart,diagonal
                 minimum_constructed_distance_fraction=min(distances) if distances else None)
     return hits,info
 
+
+def curved_longitudinal(z,lo,hi,a,b,eps):
+    # Fixed monotone endpoint compression, no per-sample fitting or distance
+    # relaxation. Interior shared anchors and endpoints remain invariant.
+    _,pairs=anchored_longitudinal(z,lo,hi,a,b,eps)
+    for j,((x0,y0),(x1,y1)) in enumerate(zip(pairs,pairs[1:])):
+        if x0<=z<=x1:
+            t=(z-x0)/(x1-x0)
+            if len(pairs)>2 and j==0 and y0>x0:t=t*t
+            elif len(pairs)>2 and j==len(pairs)-2 and y1<x1:t=1-(1-t)**2
+            return y0+t*(y1-y0),pairs
+    raise ValueError("curved chart extrapolation")
+
+def export_steering_copy(path):
+    # Standalone component experiment, not a production atlas or vehicle.
+    import bpy,bmesh
+    from asset_factory.detail_layout import design
+    request=json.loads((Path(__file__).resolve().parent/"demo_wheel_2012.json").read_text())
+    rim=next(p for p in design(request) if p["name"]=="Steering_Rim")
+    vs,_,fs,_=continuous_tube(rim["path"],rim["radius"])
+    bpy.ops.object.select_all(action="SELECT");bpy.ops.object.delete(use_global=False)
+    mesh=bpy.data.meshes.new("Steering_Rim")
+    mesh.from_pydata(vs,[],fs);mesh.update()
+    bm=bmesh.new()
+    try:
+        bm.from_mesh(mesh);bmesh.ops.recalc_face_normals(bm,faces=list(bm.faces));bm.to_mesh(mesh)
+    finally:bm.free()
+    mesh.update();mesh.calc_loop_triangles()
+    # Triangulate explicitly so the independent test chart corresponds exactly
+    # to the serialized triangles. UV0 mirrors the original planar convention.
+    points=[tuple(v.co) for v in mesh.vertices]
+    tris=[tuple(t.vertices) for t in mesh.loop_triangles]
+    authored=[tuple(mesh.polygons[t.polygon_index].normal) for t in mesh.loop_triangles]
+    bpy.data.meshes.remove(mesh)
+    mesh=bpy.data.meshes.new("Steering_Rim")
+    mesh.from_pydata(points,[],tris);mesh.update()
+    ob=bpy.data.objects.new("Steering_Rim",mesh);bpy.context.collection.objects.link(ob)
+    mat=bpy.data.materials.new("carbon");mat.use_nodes=True
+    bs=mat.node_tree.nodes.get("Principled BSDF")
+    bs.inputs["Base Color"].default_value=(.025,.027,.03,1)
+    bs.inputs["Metallic"].default_value=.15;bs.inputs["Roughness"].default_value=.4
+    mesh.materials.append(mat)
+    uv=mesh.uv_layers.new(name="UVMap")
+    uv2=mesh.uv_layers.new(name="UV2")
+    side=16
+    require(len(tris)<=side*side,"test atlas capacity")
+    for i,poly in enumerate(mesh.polygons):
+        for j,idx in enumerate(poly.loop_indices):
+            x,y,z=mesh.vertices[mesh.loops[idx].vertex_index].co
+            uv.data[idx].uv=((x+2)/4,(y+4)/8) if abs(authored[i][2])>.5 else ((y+4)/8,z/2)
+            a,b=((.125,.125),(.875,.125),(.125,.875))[j]
+            uv2.data[idx].uv=((i%side+a)/side,(i//side+b)/side)
+    mesh.uv_layers.active_index=0;uv.active_render=True
+    # UV0 planar projection can be degenerate on the original tube. Do not
+    # silently claim tangent qualification: measure both channels separately.
+    def uv_area(layer,poly):
+        a,b,c=(layer.data[i].uv for i in poly.loop_indices)
+        return abs((b-a).cross(c-a))/2
+    deg0=sum(uv_area(uv,p)<=1e-12 for p in mesh.polygons)
+    deg2=sum(uv_area(uv2,p)<=1e-12 for p in mesh.polygons)
+    mesh.calc_tangents(uvmap="UV2")
+    invalid=sum(not all(math.isfinite(x) for x in l.tangent) or l.tangent.length<.99 or
+                abs(l.tangent.dot(l.normal))>1e-5 for l in mesh.loops)
+    require(deg2==0 and invalid==0,"experimental UV2 tangent failure")
+    bpy.context.view_layer.update()
+    bpy.ops.export_scene.gltf(filepath=str(path),export_format="GLB",export_yup=True,
+                             export_normals=True,export_texcoords=True,export_tangents=True)
+    part=load(path)["parts"][("Steering_Rim","carbon")]
+    check=audit(part,part)
+    expected={tuple(Vector((x,z,-y))) for x,y,z in vs}
+    actual=set(tuple(p) for p in part["positions"])
+    require(expected==actual and len(part["faces"])==236 and check["misses"]==0
+            and check["opposite_normal_hits"]==0,"corrected exported component identity/projection")
+    return {"triangles":236,"unique_positions":len(actual),"historical_samples":check["samples"],
+            "historical_misses":check["misses"],"historical_opposite":check["opposite_normal_hits"],
+            "uv0_degenerate_triangles":deg0,"test_uv2_degenerate_triangles":deg2,
+            "test_uv2_invalid_loop_tangents":invalid,
+            "scope":"standalone corrected component with synthetic test UV2; production UV/tangent atlas not qualified"}
+
 def root_controls():
     path=[(math.cos(i*math.pi/6),0.,math.sin(i*math.pi/6)) for i in range(12)]
     vs,old,new,frames=continuous_tube(path,.13)
@@ -808,6 +887,9 @@ def root_controls():
             anchored_longitudinal(1.,0.,1.,.2,1.2,1e-6)[0]==1.2,
             "anchored monotone interval oracle")
     print("APEX_ROOT_PROJECTION_CONTROLS PASS",flush=True)
+    q,pairs=curved_longitudinal(.1,0.,1.,.2,1.2,1e-6)
+    linear,_=anchored_longitudinal(.1,0.,1.,.2,1.2,1e-6)
+    require(.2<q<linear and curved_longitudinal(0.,0.,1.,.2,1.2,1e-6)[0]==.2 and curved_longitudinal(1.,0.,1.,.2,1.2,1e-6)[0]==1.2,"curved mapping control")
 
 def inspect_part(key,source,target,other_parts,target_other_parts):
     reference=audit(source,target)
@@ -849,6 +931,8 @@ def inspect_part(key,source,target,other_parts,target_other_parts):
             revision["adaptive"]={"diagnostics":detail,"outcomes":{str(limit):adaptive_select(hits,limit) for limit in RANGES}}
             hits,detail=cabin_anchored(p,n,fi,weights,face_n,high,cabin_source,cabin_target,diagonal,tree)
             revision["anchored"]={"diagnostics":detail,"outcomes":{str(limit):select(hits,limit) for limit in RANGES}}
+            hits,detail=cabin_anchored(p,n,fi,weights,face_n,high,cabin_source,cabin_target,diagonal,tree,curved_longitudinal)
+            revision["curved"]={"diagnostics":detail,"outcomes":{str(limit):select(hits,limit) for limit in RANGES}}
         return {"component":key[0],"material":key[1],"target_face":fi,"sample":wi,**row,"revision":revision}
     records=[];misses=opposites=0
     for fi,face in enumerate(target["faces"]):
@@ -974,6 +1058,14 @@ def inspect_part(key,source,target,other_parts,target_other_parts):
                     for r in followup if r["revision"]["adaptive"]["outcomes"]["0.1"]["status"]!="CANDIDATE"],
                 "holdout_cases":[{"face":r["target_face"],"sample":r["sample"],**r["revision"]["anchored"]}
                     for r in followup_holdout if r["revision"]["adaptive"]["outcomes"]["0.1"]["status"]!="CANDIDATE"]}
+            def curved_summary(rows):
+                return {str(limit):{status:sum(r["revision"]["curved"]["outcomes"][str(limit)]["status"]==status
+                            for r in rows) for status in ("CANDIDATE","AMBIGUOUS","NO_CANDIDATE")} for limit in RANGES}
+            followup_info["curved"]={"historical":curved_summary(followup),"holdout":curved_summary(followup_holdout),
+                "historical_cases":[{"face":r["target_face"],"sample":r["sample"],**r["revision"]["curved"]}
+                    for r in followup if r["revision"]["anchored"]["outcomes"]["0.1"]["status"]!="CANDIDATE"],
+                "holdout_cases":[{"face":r["target_face"],"sample":r["sample"],**r["revision"]["curved"]}
+                    for r in followup_holdout if r["revision"]["anchored"]["outcomes"]["0.1"]["status"]!="CANDIDATE"]}
     return reference,records,info,followup_info
 
 def summary(records):
@@ -1027,6 +1119,8 @@ def main():
             "records":records,
             "screening":{"ranges":RANGES,"min_authored_dot":MIN_AUTHORED_DOT,"cone_degrees":CONE_DEGREES},
             "nearest_only_diagnostic":True,"geometry":"UNCHANGED","vehicle_bake":"NOT_RUN","promotion":"BLOCKED"}
+    if ("Steering_Rim","carbon") in high["parts"]:
+        result["steering_export"]=export_steering_copy(out.with_suffix(".glb"))
     out.write_text(json.dumps(result,sort_keys=True,allow_nan=False))
     print("APEX_INTELLIGENT_PROJECTION "+json.dumps({k:v for k,v in result.items() if k not in ("components","records")},sort_keys=True),flush=True)
 if __name__=="__main__":main()
