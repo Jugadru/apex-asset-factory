@@ -317,8 +317,14 @@ def main():
                     "specialized extra holdout unresolved")
             if args.family=="2012":
                 diagnostic=[c["raw_export_diagnostic"] for r in rows for c in r["steering_vehicle_copies"] if c["level"]==1]
-                require(len(diagnostic)==1 and diagnostic[0]["status"]=="MEASURED",
+                require(len(diagnostic)==1 and diagnostic[0]["status"]=="MEASURED"
+                        and diagnostic[0].get("explicit_qualification")=="PASS",
                         "seat export determinism diagnostic failed")
+                require(all(c["previous_visual_gate"]["status"]=="PASS" for r in rows
+                            for c in r["steering_vehicle_copies"]),
+                        "visual localization receipt drift")
+                require(all(r["previous_cross_lod_gate"]["status"]=="PASS" for r in rows),
+                        "cross-LOD previous measurements drift")
             # Delay the same strict historical receipt gate until both corrected
             # pairs and all three visual localizations have been measured.
             if args.family=="2012":
