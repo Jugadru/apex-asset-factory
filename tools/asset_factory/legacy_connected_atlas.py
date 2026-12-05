@@ -174,6 +174,35 @@ def evaluate(args,source,w,level):
         from asset_factory.connected_uv2_persistence import persist_atlas
         row["persisted_atlas"]=persist_atlas(args,w,editor,history,history/"capture.png",
             expected,labels,a,size,receipt,first,candidate_sha)
+    if (args.bake_all or args.bake_lod0 and level==0) and row["status"]=="PASS":
+        from asset_factory.connected_uv2_bake import bake_probe
+        row["baking"]=bake_probe(args,w/"bake",candidate,a["triangles"],candidate_sha)
+        if args.bake_all:
+            from asset_factory.connected_uv2_bake_fidelity import measure
+            row["material_fidelity"]=measure(args,editor,w/"bake",candidate_sha)
+    if (args.normal_lod0 or args.normal_diagnose or args.normal_winding) and level==0 and row["status"]=="PASS":
+        from asset_factory.connected_uv2_normal import normal_probe
+        row["normal_self"]=normal_probe(args,w/"normal",candidate,a["triangles"],candidate_sha,args.normal_diagnose,args.normal_winding)
+        if args.normal_winding:
+            row["winding_gate"]=row["normal_self"]["winding_probe"]["status"]
+            row["hemisphere_gate"]=row["normal_self"]["normal"]["hemisphere_audit"]["status"]
+            if row["winding_gate"] not in ("PASS","NOT_NEEDED"):
+                row["status"]="FAIL"
+                row["error"]="winding proxy not qualified"
+        if args.normal_diagnose:
+            row["hemisphere_gate"]=row["normal_self"]["normal"]["hemisphere_audit"]["status"]
+            if row["hemisphere_gate"]!="PASS":
+                row["status"]="FAIL"
+                row["error"]="negative-Z interior normal texels"
+    if args.normal_index and level==0 and row["status"]=="PASS":
+        from asset_factory.connected_uv2_normal import normal_probe
+        from asset_factory.connected_uv2_normal_index import index_probe
+        baseline=normal_probe(args,w/"index-baseline",candidate,a["triangles"],candidate_sha,True)
+        row["normal_self"]=baseline
+        row["index_probe"]=index_probe(args,w/"index-probe",candidate,a["triangles"],candidate_sha,baseline)
+        if row["index_probe"]["status"] not in ("PASS","NOT_NEEDED"):
+            row["status"]="FAIL"
+            row["error"]="index-only winding probe not qualified"
     return row
 
 def main():
@@ -181,6 +210,12 @@ def main():
     p.add_argument("--family",choices=FAMILIES,required=True)
     p.add_argument("--layout",choices=("connected","repair","ordered"),default="connected")
     p.add_argument("--persist",action="store_true",help="additional isolated UV2 scene roundtrip")
+    p.add_argument("--bake-lod0",action="store_true",help="isolated LOD0 texture-transfer probe")
+    p.add_argument("--bake-all",action="store_true",help="all levels plus diagnostic channel fidelity")
+    p.add_argument("--normal-lod0",action="store_true",help="self normal transfer and flat control")
+    p.add_argument("--normal-diagnose",action="store_true",help="localize negative-Z normal texels; strict hemisphere gate")
+    p.add_argument("--normal-winding",action="store_true",help="controlled disposable winding intervention")
+    p.add_argument("--normal-index",action="store_true",help="index-only winding causal probe")
     for k in ("workspace","candidate-sha","blender","godot"):p.add_argument("--"+k,required=True)
     args=p.parse_args()
     require(subprocess.check_output(["git","-C",str(ROOT),"rev-parse","HEAD"],text=True).strip()==args.candidate_sha,"checkout drift")
@@ -207,8 +242,14 @@ def main():
                     row["last_log_tail"]="\n".join(lines[-8:])[-1800:]
             result["levels"].append(row)
             print("APEX_CONNECTED_UV2_LEVEL "+json.dumps({"family":args.family,**row},sort_keys=True,allow_nan=False),flush=True)
-        result["status"]="PASS" if all(row["status"]=="PASS" and (not args.persist or
+        result["status"]="PASS" if len(result["levels"])==3 and all(row["status"]=="PASS" and (not args.persist or
             isinstance(row.get("persisted_atlas"),dict) and row["persisted_atlas"]["status"]=="PASS")
+            and (not (args.bake_all or args.bake_lod0 and row["level"]==0) or isinstance(row.get("baking"),dict) and row["baking"]["status"]=="PASS")
+            and (not args.bake_all or row.get("material_fidelity",{}).get("status")=="MEASURED")
+            and (not (args.normal_lod0 or args.normal_diagnose or args.normal_winding) or row["level"]!=0 or row.get("normal_self",{}).get("status")=="PASS")
+            and (not args.normal_diagnose or row["level"]!=0 or row.get("hemisphere_gate")=="PASS")
+            and (not args.normal_winding or row["level"]!=0 or row.get("winding_gate") in ("PASS","NOT_NEEDED"))
+            and (not args.normal_index or row["level"]!=0 or row.get("index_probe",{}).get("status") in ("PASS","NOT_NEEDED"))
             for row in result["levels"]) else "FAIL"
     except Exception as exc:result["error"]=str(exc)
     finally:
