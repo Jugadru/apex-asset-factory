@@ -24,12 +24,17 @@ def assess(runs):
     return result
 
 def measure(args,w,editor,baseline_dir,index_dir,proof,proxy,triangles):
-    require(proof["status"]==proxy["status"]=="PASS","normal proxy prerequisite")
     source=editor/"asset.glb"
-    require(digest(source)==proof["source_sha256"],"original GLB provenance")
     baseline=baseline_dir/"a"/"normal-self.png"
     corrected=index_dir/"candidate"/"a"/"normal-self.png"
-    require(digest(corrected)==proxy["proxy_normal_png_sha256"],"proxy PNG provenance")
+    require(digest(source)==proof["source_sha256"],"original GLB provenance")
+    if proof["status"]=="NOT_NEEDED":
+        require(proxy["status"]=="NOT_NEEDED" and proxy["negative_after"]==0
+                and proxy["repeat"]=="PASS","clean normal prerequisite")
+        corrected=baseline
+    else:
+        require(proof["status"]==proxy["status"]=="PASS","normal proxy prerequisite")
+    require(digest(corrected)==proxy["proxy_normal_png_sha256"],"selected normal PNG provenance")
     hashes={str(p):digest(p) for p in (source,baseline,corrected)}
     w.mkdir()
     project=w/"project"
@@ -60,6 +65,8 @@ def measure(args,w,editor,baseline_dir,index_dir,proof,proxy,triangles):
         require(trials[0]==trials[1],"native normal diagnostic A/A drift "+route)
         receipts[route],results[route]=trials[0]
     require(receipts["baseline"]|{"route":"proxy"}==receipts["proxy"],"tangent route drift")
+    if proof["status"]=="NOT_NEEDED":
+        require(results["baseline"]==results["proxy"],"clean route identical-map control drift")
     metrics=assess(results)
     calibration={key:foreground_metrics(results["reference"][key][0],results["calibration"][key][0],results["reference"][key.split("-")[0]+"-mask"][0]) for key in metrics}
     calibration_exact=all(x["max_rgb8"]==0 for x in calibration.values())
@@ -67,6 +74,7 @@ def measure(args,w,editor,baseline_dir,index_dir,proof,proxy,triangles):
     require(hashes=={str(p):digest(p) for p in (source,baseline,corrected)} and digest(project/"asset.glb")==hashes[str(source)],"normal diagnostic source mutation")
     return {"status":"MEASURED","repeat":"PASS","mask_and_flat":"PASS","triangles":triangles,
         "calibration":"PASS","calibration_metrics":calibration,"geometry":"EXACT_ORIGINAL",
+        "texture_route":"ORIGINAL_BAKE" if proof["status"]=="NOT_NEEDED" else "OFFLINE_PROXY",
         "native_receipts":receipts,"metrics":metrics,"runtime_normal_fidelity":"NOT_QUALIFIED",
         "scope":"UV0 reference uses Godot RG decode; baked UV2 measured with RG decode and signed RGB decode separately; not lit PBR",
         "promotion":"BLOCKED"}

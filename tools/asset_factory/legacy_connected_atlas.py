@@ -222,6 +222,12 @@ def evaluate(args,source,w,level):
         if args.normal_sidecar and row.get("normal_proxy",{}).get("status")=="PASS":
             from asset_factory.connected_uv2_normal_sidecar import measure
             row["normal_sidecar"]=measure(args,w/"normal-sidecar",editor,w/"index-baseline",w/"index-probe",row["index_probe"],row["normal_proxy"],a["triangles"])
+    if args.normal_all and row["status"]=="PASS":
+        from asset_factory.connected_uv2_normal_all import evaluate as normal_all
+        row["normal_all"]=normal_all(args,w/"normal-all",editor,candidate,a["triangles"],candidate_sha)
+        if row["normal_all"]["status"]!="PASS":
+            row["status"]="FAIL"
+            row["error"]="all-LOD normal transfer diagnostic gate"
     return row
 
 def main():
@@ -239,6 +245,7 @@ def main():
     p.add_argument("--normal-proxy",action="store_true",help="bake-only proxy texture on original mesh diagnostic")
     p.add_argument("--normal-runtime",action="store_true",help="Godot native normal direction diagnostic")
     p.add_argument("--normal-sidecar",action="store_true",help="original mesh UV2 corner frames without mesh repack")
+    p.add_argument("--normal-all",action="store_true",help="strict all-level normal transfer and immutable mesh sidecar diagnostic")
     for k in ("workspace","candidate-sha","blender","godot"):p.add_argument("--"+k,required=True)
     args=p.parse_args()
     require(subprocess.check_output(["git","-C",str(ROOT),"rev-parse","HEAD"],text=True).strip()==args.candidate_sha,"checkout drift")
@@ -277,7 +284,12 @@ def main():
             and (not (args.normal_proxy or args.normal_runtime or args.normal_sidecar) or row["level"]!=0 or row.get("normal_proxy",{}).get("status")=="PASS")
             and (not args.normal_runtime or row["level"]!=0 or row.get("normal_runtime",{}).get("status")=="MEASURED")
             and (not args.normal_sidecar or row["level"]!=0 or row.get("normal_sidecar",{}).get("status")=="MEASURED")
+            and (not args.normal_all or row.get("normal_all",{}).get("status")=="PASS")
             for row in result["levels"]) else "FAIL"
+        if args.normal_all:
+            result["normal_all"]={"status":"PASS" if all(r.get("normal_all",{}).get("status")=="PASS" for r in result["levels"]) and len(result["levels"])==3 else "FAIL",
+                "qualified_levels":sum(r.get("normal_all",{}).get("status")=="PASS" for r in result["levels"]),
+                "scope":"normal transfer and native diagnostic only; no lit PBR qualification"}
     except Exception as exc:result["error"]=str(exc)
     finally:
         (w/"connected-uv2.json").write_text(json.dumps(result,indent=2,allow_nan=False))

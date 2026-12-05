@@ -112,3 +112,30 @@ https://github.com/godotengine/godot/blob/ed1daf0bf/servers/rendering/rendering_
 https://github.com/godotengine/godot/blob/ed1daf0bf/drivers/gles3/shaders/scene.glsl
 https://github.com/mmikk/MikkTSpace/blob/master/mikktspace.h
 https://docs.godotengine.org/en/4.4/tutorials/shaders/shader_reference/spatial_shader.html
+
+## All-LOD immutable normal transfer
+
+Exact a62d74f92aacc4842ad94574ccdd6fbde7efd264, run 47448648931 job 145444475149 PASS.
+2012 LOD0: original buffers unchanged, 11804 triangles, 71 surfaces
+with UV2 tangent sidecar, exact A/A, exact masks and flat normals,
+12/12 exact UV0 calibration comparisons. Proxy RG/RGB directional
+diagnostic MAE 0.40049–0.53593 RGB8 per channel, maximum 11 RGB8,
+p95 max-channel 1–2. This is not angular or lit PBR equivalence.
+Proxy run 47448648841 PASS; prior geometry-changing experiments
+47448648834 and 47448648938 FAIL and remain unchanged.
+
+New independent --normal-all workflow covers three families, each
+LOD0–LOD2, requiring all nine cases. Every case repeats the self bake
+with coverage, exact A/A and strict hemisphere diagnosis. A clean map
+is selected directly only if zero negatives and matching provenance,
+coverage and receipt; sidecar runs both identical-map routes and
+requires exact output equality. A defective map must pass index-only
+causal proof and analytical proxy gate before native sidecar
+measurement. No geometry repair is applied to the runtime GLB.
+Preserve all original native structural and visual gates, no altered
+thresholds. Existing LOD0 workflows unchanged apart from the shared
+sidecar selector accepting the verified clean route. Three family
+jobs in parallel, 60-minute bounded CI job limit, existing subprocess
+limits unchanged. New tests NOT_RUN at commit. A/A calibration and
+normal-direction measurement do not certify full lit PBR, AO,
+projection, physical GPU performance or release readiness.
