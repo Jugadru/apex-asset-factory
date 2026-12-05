@@ -37,7 +37,7 @@ def audit(high,low):
             samples+=1
             p=sum((lp[i]*w for i,w in zip(face,weights)),Vector((0,0,0)))
             n=sum((ln[i]*w for i,w in zip(face,weights)),Vector((0,0,0)))
-            if not n.is_finite() or n.length<=1e-10:
+            if not all(math.isfinite(component) for component in n) or n.length<=1e-10:
                 zero+=1
                 continue
             n.normalize()
@@ -71,6 +71,17 @@ def audit(high,low):
             "miss_examples":examples}
 
 def main():
+    # Exercise the actual mathutils/BVH path before reading large assets.
+    points=[(0.,0.,0.),(1.,0.,0.),(0.,1.,0.)]
+    flat={"positions":points,"normals":[(0.,0.,1.)]*3,"faces":[(0,1,2)]}
+    check=audit(flat,flat)
+    require(check["samples"]==4 and check["misses"]==0 and check["coincident"]==4
+            and check["opposite_normal_hits"]==0,"native BVH coincident control")
+    shifted={**flat,"positions":[(x,y,z+.01) for x,y,z in points]}
+    check=audit(flat,shifted)
+    require(check["samples"]==4 and check["misses"]==0 and check["coincident"]==0
+            and check["hit_distance_fraction"]["min"]>0,"native BVH ray control")
+    print("APEX_PROJECTION_BVH_CONTROL PASS",flush=True)
     high_path,low_path,out=map(Path,sys.argv[sys.argv.index("--")+1:])
     hashes={"source":digest(high_path),"target":digest(low_path)}
     high=load(high_path);low=load(low_path)

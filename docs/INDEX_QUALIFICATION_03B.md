@@ -223,3 +223,19 @@ cross-part hits or nearest-surface substitution. Exact repeated
 receipts and original hashes, prior native atlas/visual gates remain.
 MEASURED is not PASS for projected normal fidelity. Six pair
 diagnostics requested; no release, no merge, new tests NOT_RUN.
+
+## Projection preflight execution failure
+
+Exact f31b24d18ce4eb647487d7b8908488724efce3d9, run 47505600022 FAIL in all three family jobs
+(145629040643, 145629040839, 145629040854). All nine native atlas
+levels and three Python correspondence tests per job PASS. First
+LOD0-to-LOD1 Blender subprocess exits 1 before receipt; old caller
+did not emit the native traceback. All-LOD normal run 47505599920
+and analytic projection 47505600296 PASS. Root cause not yet proven.
+Static review found the Godot-style Vector.is_finite() call in
+Blender mathutils code; replace with math.isfinite per component.
+Add actual native BVH coincident and nonzero ray-hit controls and
+require their receipt. Emit bounded native log tail (up to 16 KiB)
+with source/target hashes on subprocess failure. No changes to
+pairing, range, geometry or acceptance criteria. New tests NOT_RUN
+at commit. No vehicle projection result or promotion claimed.
