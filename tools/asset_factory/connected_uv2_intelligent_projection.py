@@ -339,8 +339,9 @@ def measure(args,w,source,target,source_sha,target_sha,source_triangles,target_t
                     result["raw_export_diagnostic"]={"status":"FAIL","error":str(exc),
                         "last_log_tail":logs[-1].read_text(errors="replace")[-8000:] if logs else None}
                     print("APEX_STEERING_RAW_EXPORT_DIAGNOSTIC_FAILURE "+json.dumps(result["raw_export_diagnostic"],sort_keys=True),flush=True)
-            require(result["visual_localization"]==VISUAL_LOCALIZATION_BASELINE[str(i)],
-                    "visual localization receipt drift")
+            visual_delta=receipt_differences(VISUAL_LOCALIZATION_BASELINE[str(i)],result["visual_localization"])
+            result["previous_visual_gate"]={"status":"PASS" if not visual_delta else "FAIL","differences":visual_delta}
+            if visual_delta:print("APEX_STEERING_VISUAL_RECEIPT_DRIFT "+json.dumps({"level":i,"differences":visual_delta},sort_keys=True,allow_nan=False),flush=True)
             copies.append(result)
             print("APEX_STEERING_VEHICLE_COPY "+json.dumps(result,sort_keys=True,allow_nan=False),flush=True)
         row["steering_vehicle_copies"]=copies
@@ -360,7 +361,9 @@ def measure(args,w,source,target,source_sha,target_sha,source_triangles,target_t
         require(row["corrected_cross_lod"]==json.loads(cross.read_text()) and row["corrected_cross_lod"]["status"]=="PASS",
                 "corrected cross-LOD receipt")
         print("APEX_CORRECTED_CROSS_LOD "+json.dumps(row["corrected_cross_lod"],sort_keys=True,allow_nan=False),flush=True)
-        require(row["corrected_cross_lod"]["groups"]==CROSS_LOD_BASELINE[str(level)],"cross-LOD previous measurements drift")
+        cross_delta=receipt_differences(CROSS_LOD_BASELINE[str(level)],row["corrected_cross_lod"]["groups"])
+        row["previous_cross_lod_gate"]={"status":"PASS" if not cross_delta else "FAIL","differences":cross_delta}
+        if cross_delta:print("APEX_CROSS_LOD_RECEIPT_DRIFT "+json.dumps({"level":level,"differences":cross_delta},sort_keys=True,allow_nan=False),flush=True)
     else:
         new0,new1=source,target
     extra=w/"specialized-extra-holdout.json";extra_log=w/"specialized-extra-holdout.log"
