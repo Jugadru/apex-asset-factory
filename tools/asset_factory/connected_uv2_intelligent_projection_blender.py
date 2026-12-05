@@ -858,15 +858,31 @@ def export_steering_copy(path):
     invalid=sum(not all(math.isfinite(x) for x in l.tangent) or l.tangent.length<.99 or
                 abs(l.tangent.dot(mesh.corner_normals[l.index].vector))>1e-5 for l in mesh.loops)
     require(deg2==0 and invalid==0,"experimental UV2 tangent failure")
+    # Separate raw component for insertion into copies of the full original
+    # vehicle. Export the test fixture and raw source independently.
     bpy.context.view_layer.update()
     bpy.ops.export_scene.gltf(filepath=str(path),export_format="GLB",export_yup=True,
                              export_normals=True,export_texcoords=True,export_tangents=True)
-    part=load(path)["parts"][("Steering_Rim","carbon")]
+    # This fixture is intentionally untextured; keep the strict PBR reader intact.
+    from asset_factory.validate_glb import read_document
+    from asset_factory.connected_uv2_projection_parts import inventory
+    doc,buf,_,_=read_document(path)
+    part=inventory(doc,buf)["parts"][("Steering_Rim","carbon")]
     check=audit(part,part)
     expected={tuple(Vector((x,z,-y))) for x,y,z in vs}
     actual=set(tuple(p) for p in part["positions"])
     require(expected==actual and len(part["faces"])==236 and check["misses"]==0
             and check["opposite_normal_hits"]==0,"corrected exported component identity/projection")
+    # Repeat the same export with only UV0 for the existing strict raw vehicle pipeline.
+    mesh.uv_layers.remove(uv2)
+    mesh.uv_layers.active_index=0
+    raw_path=path.with_name(path.stem+"-raw.glb")
+    bpy.ops.export_scene.gltf(filepath=str(raw_path),export_format="GLB",export_yup=True,
+                             export_normals=True,export_texcoords=True,export_tangents=False)
+    rd,rb,_,_=read_document(raw_path)
+    raw=inventory(rd,rb)["parts"][("Steering_Rim","carbon")]
+    require(set(tuple(p) for p in raw["positions"])==expected and len(raw["faces"])==236,
+            "raw corrected component provenance")
     return {"triangles":236,"unique_positions":len(actual),"historical_samples":check["samples"],
             "historical_misses":check["misses"],"historical_opposite":check["opposite_normal_hits"],
             "uv0_degenerate_triangles":deg0,"test_uv2_degenerate_triangles":deg2,
