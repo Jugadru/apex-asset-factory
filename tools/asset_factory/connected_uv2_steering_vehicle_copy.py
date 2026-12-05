@@ -80,6 +80,71 @@ def splice(source,component,output,budget):
     return {"source_sha256":qa["sha256"],"copy_sha256":result["sha256"],"triangles":qa["triangles"],
             "unchanged_triangles":unchanged,"corrected_triangles":236,"metadata":"EXACT"}
 
+def hidden_capture(args,editor,output,work,tag):
+    # Reuse the exact camera/light and original full-vehicle bounds. Hide only
+    # the selected component AFTER bounds were computed. Never modify GLB/import.
+    script=(HERE/"legacy_authored_capture.gd").read_text()
+    anchor='    if true:\n        var cam := Camera3D.new()'
+    require(script.count(anchor)==1,"capture camera anchor drift")
+    script=script.replace(anchor,'''    var steering := car.find_children("Steering_Rim", "MeshInstance3D", true, false)
+    if steering.size() != 1:
+        quit(6)
+        return
+    (steering[0] as MeshInstance3D).visible = false
+    if true:
+        var cam := Camera3D.new()''')
+    gd=work/"hide-steering.gd"
+    if gd.exists():require(gd.read_text()==script,"hidden capture script drift")
+    else:gd.write_text(script)
+    before=digest(editor/"asset.glb")
+    log=strict_log(run(["xvfb-run","-a",args.godot,"--path",str(editor),
+        "--rendering-method","gl_compatibility","--audio-driver","Dummy","--script",str(gd),
+        "--","editor",str(output)],work,work/(tag+".log"),90))
+    marker(log,"APEX_IMPORT ")
+    require(output.is_file() and digest(editor/"asset.glb")==before,"hidden capture source drift")
+
+def visual_localization(args,work,original,corrected):
+    from asset_factory.pixel_compare import _decode
+    loc=work/"visual-localization";loc.mkdir()
+    images={}
+    for name,path in (("original",original),("corrected",corrected)):
+        images[name]=path
+        for trial in ("a","b"):
+            hidden=loc/(name+"-hidden-"+trial+".png")
+            hidden_capture(args,path.parent,hidden,loc,name+"-hidden-"+trial)
+            images[name+"-"+trial]=hidden
+    controls={name:compare_pngs(images[name+"-a"],images[name+"-b"],960,540)
+              for name in ("original","corrected")}
+    require(all(exact(v) for v in controls.values()),"hidden visual A/A instability")
+    before,after,old_hidden,new_hidden=(_decode(images[k],960,540)[0]
+        for k in ("original","corrected","original-a","corrected-a"))
+    changed=[];old_mask=set();new_mask=set();hidden_changed=[]
+    for i in range(518400):
+        p=4*i
+        a,b,c,d=(v[p:p+4] for v in (before,after,old_hidden,new_hidden))
+        if a!=b:changed.append(i)
+        if a!=c:old_mask.add(i)
+        if b!=d:new_mask.add(i)
+        if c!=d:hidden_changed.append(i)
+    mask=old_mask|new_mask
+    outside=[i for i in changed if i not in mask]
+    def coords(ids):return [[i%960,i//960] for i in ids]
+    def bounds(ids):
+        return [min(i%960 for i in ids),min(i//960 for i in ids),
+                max(i%960 for i in ids),max(i//960 for i in ids)] if ids else None
+    report={"status":"PASS" if not outside and not hidden_changed else "FAIL",
+            "hidden_aa":controls,"hidden_original_corrected":compare_pngs(images["original-a"],images["corrected-a"],960,540),
+            "changed_pixels":len(changed),"changed_bounds_xyxy":bounds(changed),
+            "original_steering_contribution_pixels":len(old_mask),"corrected_steering_contribution_pixels":len(new_mask),
+            "union_contribution_pixels":len(mask),"outside_contribution_pixels":len(outside),
+            "outside_bounds_xyxy":bounds(outside),"hidden_changed_pixels":len(hidden_changed),
+            "changed_coordinates":coords(changed) if len(changed)<=256 else None,
+            "scope":"causal visibility ablation at the existing deterministic camera; strict original identity remains separate"}
+    (loc/"receipt.json").write_text(json.dumps(report,indent=2,allow_nan=False))
+    print("APEX_STEERING_VISUAL_LOCALIZATION "+json.dumps(report,sort_keys=True,allow_nan=False),flush=True)
+    require(report["status"]=="PASS","visual differences outside steering contribution")
+    return report
+
 def qualify(args,original,component,work,level,original_capture):
     from asset_factory.legacy_connected_atlas import plan
     work.mkdir()
@@ -146,6 +211,8 @@ def qualify(args,original,component,work,level,original_capture):
     require(all(exact(result["visual"][k]) for k in ("corrected_base_aa","corrected_atlas_aa","corrected_base_atlas")),
             "corrected atlas exact visual gate")
     require(result["native_blender"]["status"]==result["native_godot"]["status"]=="PASS","corrected native atlas status")
+    result["visual_localization"]=visual_localization(args,work,original_capture,first)
+    require(result["visual_localization"]["changed_pixels"]==result["visual"]["original_corrected"]["changed_pixels"],"visual localization count drift")
     require(digest(original)==result["splice"]["source_sha256"] and digest(raw)==result["splice"]["copy_sha256"] and
             digest(candidate)==candidate_sha and digest(ref)==a["sha256"],"corrected copy hash drift")
     result.update(status="PASS",candidate_sha256=candidate_sha,
