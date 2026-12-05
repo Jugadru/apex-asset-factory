@@ -313,6 +313,12 @@ def main():
                 rows.append({"target_level":level,**receipt})
                 print("APEX_INTELLIGENT_PAIR "+json.dumps({"family":args.family,**rows[-1]},sort_keys=True,allow_nan=False),flush=True)
             result["intelligent_projection"]={"status":"MEASURED","pairs":rows,"promotion":"BLOCKED"}
+            require(all(r["specialized_extra_holdout"]["status"]=="PASS" for r in rows),
+                    "specialized extra holdout unresolved")
+            if args.family=="2012":
+                diagnostic=[c["raw_export_diagnostic"] for r in rows for c in r["steering_vehicle_copies"] if c["level"]==1]
+                require(len(diagnostic)==1 and diagnostic[0]["status"]=="MEASURED",
+                        "seat export determinism diagnostic failed")
             # Delay the same strict historical receipt gate until both corrected
             # pairs and all three visual localizations have been measured.
             if args.family=="2012":
