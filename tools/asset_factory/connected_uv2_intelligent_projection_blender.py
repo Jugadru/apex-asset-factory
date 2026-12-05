@@ -247,7 +247,9 @@ SEAM_TIE=.001
 def edge_frame(edge,fi,part):
     a,b=map(Vector,edge);t=(b-a).normalized()
     pts=[Vector(part["positions"][i]) for i in part["faces"][fi]]
-    third=[v for v in pts if tuple(v) not in edge]
+    # Compare in the same mathutils precision domain, including synthetic double inputs.
+    endpoints=(tuple(a),tuple(b))
+    third=[v for v in pts if tuple(v) not in endpoints]
     require(len(third)==1,"seam edge not incident to triangle")
     inward=third[0]-a
     inward=(inward-t*inward.dot(t)).normalized()
