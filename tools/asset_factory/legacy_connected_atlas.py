@@ -313,6 +313,11 @@ def main():
                 rows.append({"target_level":level,**receipt})
                 print("APEX_INTELLIGENT_PAIR "+json.dumps({"family":args.family,**rows[-1]},sort_keys=True,allow_nan=False),flush=True)
             result["intelligent_projection"]={"status":"MEASURED","pairs":rows,"promotion":"BLOCKED"}
+            # Delay the same strict historical receipt gate until both corrected
+            # pairs and all three visual localizations have been measured.
+            if args.family=="2012":
+                require(all(r["previous_vehicle_receipts"]=="PASS" for r in rows),
+                        "corrected vehicle previous receipt drift")
         if args.normal_all:
             result["normal_all"]={"status":"PASS" if all(r.get("normal_all",{}).get("status")=="PASS" for r in result["levels"]) and len(result["levels"])==3 else "FAIL",
                 "qualified_levels":sum(r.get("normal_all",{}).get("status")=="PASS" for r in result["levels"]),
