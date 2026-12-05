@@ -668,6 +668,147 @@ def copy_controls():
                             {"charts":{},"strips":{}},dst,1.)[0],"adaptive chart material isolation")
     print("APEX_COPY_PROJECTION_CONTROLS PASS",flush=True)
 
+
+# Copy-only root-cause experiments. No original asset or generator is rewritten.
+def continuous_tube(path,radius,sides=10):
+    from asset_factory.detail_layout import tube_mesh,sub,unit,cross
+    vertices,faces=tube_mesh(path,radius,sides)
+    require(sides%2==0,"half-turn requires an even ring")
+    offsets=[];frames=[]
+    for i,p in enumerate(path):
+        tangent=unit(sub(path[min(i+1,len(path)-1)],path[max(i-1,0)]))
+        reference=(0,0,1) if abs(tangent[2])<.92 else (1,0,0)
+        u=unit(cross(tangent,reference))
+        require(abs(abs(u[1])-1)<1e-10,"unsupported nonplanar tube frame")
+        offsets.append(0 if u[1]>0 else sides//2)
+        frames.append({"ring":i,"reference":reference,"u":u,"offset":offsets[-1]})
+    # Reindex the exact existing vertices, rather than synthesizing a new rim.
+    remap=[i*sides+(j+offsets[i])%sides for i in range(len(path)) for j in range(sides)]
+    repaired=[tuple(remap[j] for j in face) for face in faces]
+    return vertices,faces,repaired,frames
+
+def native_tube_metrics(vertices,faces):
+    import bpy,bmesh
+    mesh=bpy.data.meshes.new("APEX_copy_only_tube")
+    try:
+        mesh.from_pydata(vertices,[],faces);mesh.update()
+        bm=bmesh.new()
+        try:
+            bm.from_mesh(mesh)
+            bmesh.ops.recalc_face_normals(bm,faces=list(bm.faces))
+            bm.to_mesh(mesh)
+        finally:bm.free()
+        mesh.update();mesh.calc_loop_triangles()
+        ps=[v.co.copy() for v in mesh.vertices]
+        triangles=[tuple(t.vertices) for t in mesh.loop_triangles]
+        dots=[];negative=[];area=0.
+        for i,t in enumerate(mesh.loop_triangles):
+            a,b,c=(ps[j] for j in t.vertices)
+            cross=(b-a).cross(c-a)
+            require(cross.length>0,"degenerate tube triangle")
+            d=float(cross.normalized().dot(mesh.polygons[t.polygon_index].normal))
+            dots.append(d);area+=float(cross.length)/2
+            if d<0:negative.append(i)
+        edges={}
+        for f in triangles:
+            for a,b in zip(f,f[1:]+f[:1]):
+                edges.setdefault(tuple(sorted((a,b))),[]).append((a,b))
+        manifold=all(len(v)==2 and v[0]==v[1][::-1] for v in edges.values())
+        volume=sum(float(ps[a].dot(ps[b].cross(ps[c])))/6 for a,b,c in triangles)
+        tree=BVHTree.FromPolygons(ps,triangles,all_triangles=True,epsilon=0.0)
+        intersections=sorted((a,b) for a,b in tree.overlap(tree) if a<b and not set(triangles[a])&set(triangles[b]))
+        return {"vertices":len(ps),"triangles":len(triangles),"negative_triangles":negative,
+                "minimum_dot":min(dots),"area_m2":area,"signed_volume_m3":volume,
+                "closed_oriented_manifold":manifold,"nonadjacent_bvh_overlaps":intersections}
+    finally:bpy.data.meshes.remove(mesh)
+
+def steering_frame_trial(part):
+    from asset_factory.detail_layout import design
+    request=json.loads((Path(__file__).resolve().parent/"demo_wheel_2012.json").read_text())
+    rim=next(p for p in design(request) if p["name"]=="Steering_Rim")
+    vertices,original,repaired,frames=continuous_tube(rim["path"],rim["radius"])
+    # Match original native GLB vertex positions in both directions; GLB Y-up.
+    expected=[Vector((x,z,-y)) for x,y,z in vertices]
+    actual=[Vector(v) for v in sorted(set(tuple(v) for v in part["positions"]))]
+    error=max(max(min((p-q).length for q in actual) for p in expected),
+              max(min((p-q).length for q in expected) for p in actual))
+    require(error<=1e-6 and len(expected)==len(actual),"steering procedural provenance mismatch")
+    before=native_tube_metrics(vertices,original);after=native_tube_metrics(vertices,repaired)
+    require(before["triangles"]==after["triangles"]==len(part["faces"])
+            and before["vertices"]==after["vertices"]==len(actual),"frame copy topology count drift")
+    return {"frames":frames,"half_turn_transitions":sum(a["offset"]!=b["offset"] for a,b in zip(frames,frames[1:])),
+            "original_vertex_set_error_m":error,"original":before,"copy":after,
+            "area_change_fraction":abs(after["area_m2"]-before["area_m2"])/before["area_m2"],
+            "scope":"native Blender mesh copy only; UV, tangents, exported GLB, Godot and render not qualified"}
+
+def anchored_longitudinal(z,lo,hi,a,b,eps):
+    # A single monotone mapping for the whole material interval. Keep two common
+    # interior physical anchors where possible, not a sample-dependent clamp.
+    left=max(lo,a);right=min(hi,b)
+    pairs=[(lo,a)]
+    if right-left>8*eps:
+        pairs.extend((x,x) for x in (left+.25*(right-left),left+.75*(right-left))
+                     if lo+eps<x<hi-eps and a+eps<x<b-eps)
+    pairs.append((hi,b))
+    require(all(x1>x0 and y1>y0 for (x0,y0),(x1,y1) in zip(pairs,pairs[1:])),"nonmonotone anchored chart")
+    for (x0,y0),(x1,y1) in zip(pairs,pairs[1:]):
+        if x0<=z<=x1:return y0+(z-x0)/(x1-x0)*(y1-y0),pairs
+    raise ValueError("anchored chart extrapolation")
+
+def cabin_anchored(p,n,fi,weights,face_n,high,source_chart,target_chart,diagonal,tree):
+    nearest=tree.find_nearest(p)
+    info={"status":"UNSUPPORTED_CHART","same_material_nearest_fraction":float(nearest[3])/diagonal if nearest[0] is not None else None}
+    if source_chart is None or target_chart is None or fi not in target_chart["charts"]:return [],info
+    strip,uv=target_chart["charts"][fi]
+    u,z=(sum(w*v[k] for w,v in zip(weights,uv)) for k in (0,1))
+    eps=diagonal*1e-6
+    src=line_segments(source_chart,strip,u);dst=line_segments(target_chart,strip,u)
+    si,ti=intervals(src,eps),intervals(dst,eps)
+    ids=[i for i,(lo,hi) in enumerate(ti) if lo+eps<z<hi-eps]
+    info.update(strip=strip,transverse=u,target_longitudinal=z,source_intervals=si,target_intervals=ti,status="DOMAIN_MISMATCH")
+    if len(si)!=len(ti) or len(ids)!=1 or not 0<u<1:return [],info
+    i=ids[0];lo,hi=ti[i];a,b=si[i]
+    if b-a<=2*eps:return [],info
+    qz,anchors=anchored_longitudinal(z,lo,hi,a,b,eps)
+    linear=a+(z-lo)/(hi-lo)*(b-a)
+    info.update(anchors=anchors,source_longitudinal=qz,linear_longitudinal=linear,
+                longitudinal_lower_bound_fraction=max(a-z,z-b,0.)/diagonal,
+                status="NO_INTERIOR_ORIENTED_HIT")
+    if not a+eps<qz<b-eps:return [],info
+    hits=[];distances=[]
+    for slo,shi,sf,suv in src:
+        if not slo-eps<=qz<=shi+eps:continue
+        try:ws=barycentric((u,qz,0.),*((v[0],v[1],0.) for v in suv))
+        except ValueError:continue
+        if min(ws)<-1e-6:continue
+        face=high["faces"][sf];q=blend(high["positions"],face,ws)
+        gn,_=triangle_geometry(high,face)
+        c=candidate((q,gn,sf,(q-p).length),high,n,diagonal,"cabin_anchored")
+        distances.append(c["distance_fraction"])
+        if c["geometric_dot"]<0 or gn.dot(face_n)<0 or c["authored_dot"]<MIN_AUTHORED_DOT:continue
+        if c["distance_fraction"]>RANGES[-1]:continue
+        hits.append(c|{"strip":strip,"transverse":u,"interval":i,"source_longitudinal":qz,
+                       "target_longitudinal":z,"source_interval":si[i],"target_interval":ti[i],
+                       "anchors":anchors})
+    info.update(status="CONSTRUCTED" if hits else "NO_INTERIOR_ORIENTED_HIT",
+                minimum_constructed_distance_fraction=min(distances) if distances else None)
+    return hits,info
+
+def root_controls():
+    path=[(math.cos(i*math.pi/6),0.,math.sin(i*math.pi/6)) for i in range(12)]
+    vs,old,new,frames=continuous_tube(path,.13)
+    require(any(f["offset"] for f in frames) and any(not f["offset"] for f in frames),"tube frame control lacks transitions")
+    a=native_tube_metrics(vs,old);b=native_tube_metrics(vs,new)
+    require(a["vertices"]==b["vertices"] and a["triangles"]==b["triangles"] and
+            b["closed_oriented_manifold"] and not b["negative_triangles"] and b["signed_volume_m3"]>0,
+            "continuous frame synthetic native oracle")
+    q,pairs=anchored_longitudinal(.5,0.,1.,.2,1.2,1e-6)
+    require(abs(q-.5)<1e-10 and len(pairs)==4 and
+            anchored_longitudinal(0.,0.,1.,.2,1.2,1e-6)[0]==.2 and
+            anchored_longitudinal(1.,0.,1.,.2,1.2,1e-6)[0]==1.2,
+            "anchored monotone interval oracle")
+    print("APEX_ROOT_PROJECTION_CONTROLS PASS",flush=True)
+
 def inspect_part(key,source,target,other_parts,target_other_parts):
     reference=audit(source,target)
     high={**source,"positions":[Vector(p) for p in source["positions"]],
@@ -706,6 +847,8 @@ def inspect_part(key,source,target,other_parts,target_other_parts):
         if not steering:
             hits,detail=cabin_adaptive(p,n,fi,weights,face_n,high,cabin_source,cabin_target,diagonal)
             revision["adaptive"]={"diagnostics":detail,"outcomes":{str(limit):adaptive_select(hits,limit) for limit in RANGES}}
+            hits,detail=cabin_anchored(p,n,fi,weights,face_n,high,cabin_source,cabin_target,diagonal,tree)
+            revision["anchored"]={"diagnostics":detail,"outcomes":{str(limit):select(hits,limit) for limit in RANGES}}
         return {"component":key[0],"material":key[1],"target_face":fi,"sample":wi,**row,"revision":revision}
     records=[];misses=opposites=0
     for fi,face in enumerate(target["faces"]):
@@ -811,6 +954,7 @@ def inspect_part(key,source,target,other_parts,target_other_parts):
     if followup_info is not None:
         if steering:
             followup_info["copy_trial"]={"source":steering_copy_trial(source),"target":steering_copy_trial(target)}
+            followup_info["frame_trial"]={"source":steering_frame_trial(source),"target":steering_frame_trial(target)}
         else:
             def adaptive_summary(rows):
                 return {str(limit):{status:sum(r["revision"]["adaptive"]["outcomes"][str(limit)]["status"]==status
@@ -822,6 +966,14 @@ def inspect_part(key,source,target,other_parts,target_other_parts):
                 "holdout_cases":[{"face":r["target_face"],"sample":r["sample"],
                     "previous":r["revision"]["methods"]["cabin_interval"]["0.1"]["status"],
                     **r["revision"]["adaptive"]} for r in followup_holdout if r["revision"]["methods"]["cabin_interval"]["0.1"]["status"]!="CANDIDATE"]}
+            def anchored_summary(rows):
+                return {str(limit):{status:sum(r["revision"]["anchored"]["outcomes"][str(limit)]["status"]==status
+                            for r in rows) for status in ("CANDIDATE","AMBIGUOUS","NO_CANDIDATE")} for limit in RANGES}
+            followup_info["anchored"]={"historical":anchored_summary(followup),"holdout":anchored_summary(followup_holdout),
+                "historical_cases":[{"face":r["target_face"],"sample":r["sample"],**r["revision"]["anchored"]}
+                    for r in followup if r["revision"]["adaptive"]["outcomes"]["0.1"]["status"]!="CANDIDATE"],
+                "holdout_cases":[{"face":r["target_face"],"sample":r["sample"],**r["revision"]["anchored"]}
+                    for r in followup_holdout if r["revision"]["adaptive"]["outcomes"]["0.1"]["status"]!="CANDIDATE"]}
     return reference,records,info,followup_info
 
 def summary(records):
@@ -836,6 +988,7 @@ def main():
     followup_controls()
     revision_controls()
     copy_controls()
+    root_controls()
     source,target,out=map(Path,sys.argv[sys.argv.index("--")+1:])
     hashes={"source":digest(source),"target":digest(target)}
     high=load(source);low=load(target)
@@ -869,7 +1022,7 @@ def main():
             "source_triangles":sum(len(v["faces"]) for v in high["parts"].values()),
             "target_triangles":sum(len(v["faces"]) for v in low["parts"].values()),
             "methods":summary(records),"components":parts,
-            "specialized_components":special_parts,"followup_components":followup_parts,"followup_controls":"PASS","revision_controls":"PASS","copy_controls":"PASS",
+            "specialized_components":special_parts,"followup_components":followup_parts,"followup_controls":"PASS","revision_controls":"PASS","copy_controls":"PASS","root_controls":"PASS",
             "specialized_controls":"PASS","specialized_scope":"diagnostic only; no automatic replacement",
             "records":records,
             "screening":{"ranges":RANGES,"min_authored_dot":MIN_AUTHORED_DOT,"cone_degrees":CONE_DEGREES},
