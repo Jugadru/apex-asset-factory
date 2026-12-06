@@ -25,3 +25,37 @@ class UVHistoryTests(unittest.TestCase):
             self.assertNotIn(a+d+a,generated)
     def test_empty_variation(self):
         self.assertEqual(grouped_choices([("a",None,b"1234",{})],[],{},"component"),[])
+
+class HistoricalLockTests(unittest.TestCase):
+    def test_manifest_observed_values_and_scope(self):
+        import json
+        from asset_factory.connected_uv2_historical_uv0_lock import LOCK,HISTORICAL
+        m=json.loads(LOCK.read_text())
+        self.assertEqual(m["expected_sha256"],HISTORICAL)
+        self.assertEqual(len(m["words"]),120)
+        self.assertEqual(len({w["offset"] for w in m["words"]}),120)
+        self.assertEqual(len({w["corner"][0] for w in m["words"]}),8)
+        for w in m["words"]:
+            self.assertIn(w["historical"],w["observed"])
+            self.assertTrue(all(len(bytes.fromhex(v))==4 for v in w["observed"]))
+
+    def test_fail_closed_reconstruction(self):
+        import hashlib
+        from unittest.mock import patch
+        from asset_factory import connected_uv2_historical_uv0_lock as h
+        raw=b"HEAD"+bytes.fromhex("01020304")+b"TAIL"
+        expected=b"HEAD"+bytes.fromhex("05060708")+b"TAIL"
+        mapping={4:("box",0,0,0)}
+        sha=hashlib.sha256(expected).hexdigest()
+        lock={"schema":1,"expected_sha256":sha,
+              "masked_layout_sha256":hashlib.sha256(b"HEAD"+b"\0"*4+b"TAIL").hexdigest(),
+              "words":[{"offset":4,"corner":["box",0,0,0],"observed":["01020304","05060708"],
+                        "historical":"05060708"}]}
+        with patch.object(h,"HISTORICAL",sha):
+            actual,changes=h.reconstruct(raw,mapping,lock)
+            self.assertEqual(actual,expected)
+            self.assertEqual(len(changes),1)
+            self.assertEqual(h.reconstruct(expected,mapping,lock),(expected,[]))
+            with self.assertRaises(ValueError):h.reconstruct(b"HEAD"+b"ABCD"+b"TAIL",mapping,lock)
+            with self.assertRaises(ValueError):h.reconstruct(b"FAIL"+raw[4:],mapping,lock)
+            with self.assertRaises(ValueError):h.reconstruct(raw,{4:("other",0,0,0)},lock)
