@@ -73,7 +73,7 @@ def adjacent_controls():
     h={"positions":ps,"normals":[n.copy() for _ in ps],"faces":[(0,1,2),(1,3,2),(4,5,6)]}
     src={"strips":{0:[(0,((0.,0.),(1.,0.),(0.,1.)))],
                    1:[(1,((0.,0.),(1.,0.),(0.,1.))),(2,((0.,0.),(1.,0.),(0.,1.)))]}}
-    dst={"charts":{0:(0,((0.,0.),(1.,0.),(0.,1.)))}}
+    dst={"charts":{0:(0,((0.,0.),(1.,0.),(0.,0.)))}}
     p=Vector((.7,.7,.01));weights=(.2,.4,.4)
     hits,info=adjacent_chart(p,n,0,weights,n,h,src,dst,1.)
     require(len(hits)==1 and hits[0]["face"]==1 and select(hits,.02)["status"]=="CANDIDATE",
