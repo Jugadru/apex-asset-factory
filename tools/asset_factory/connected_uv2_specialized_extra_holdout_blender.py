@@ -64,6 +64,31 @@ def adjacent_chart(p,n,fi,weights,face_n,high,source_chart,target_chart,diag):
     return hits,{"status":"CONSTRUCTED" if hits else "NO_INTERIOR_ORIENTED_HIT","target_strip":strip,
                  "tested":tested,"rejected":rejected}
 
+def adjacent_controls():
+    # Two planar triangles with a genuine shared edge. The target strip
+    # and neighbor are distinct; a nearby disconnected patch is forbidden.
+    ps=[Vector(v) for v in ((0,0,0),(1,0,0),(0,1,0),(1,1,0),
+                            (1.01,0,0),(2,0,0),(1.01,1,0))]
+    n=Vector((0,0,1))
+    h={"positions":ps,"normals":[n.copy() for _ in ps],"faces":[(0,1,2),(1,3,2),(4,5,6)]}
+    src={"strips":{0:[(0,((0.,0.),(1.,0.),(0.,1.)))],
+                   1:[(1,((0.,0.),(1.,0.),(0.,1.))),(2,((0.,0.),(1.,0.),(0.,1.)))]}}
+    dst={"charts":{0:(0,((0.,0.),(1.,0.),(0.,1.)))}}
+    p=Vector((.7,.7,.01));weights=(.2,.4,.4)
+    hits,info=adjacent_chart(p,n,0,weights,n,h,src,dst,1.)
+    require(len(hits)==1 and hits[0]["face"]==1 and select(hits,.02)["status"]=="CANDIDATE",
+            "connected adjacent interior positive control")
+    require(select(hits,.005)["status"]=="NO_CANDIDATE","adjacent distance control")
+    disconnected={"strips":{0:src["strips"][0],1:[src["strips"][1][1]]}}
+    require(not adjacent_chart(p,n,0,weights,n,h,disconnected,dst,1.)[0],
+            "adjacent disconnected material patch rejected")
+    inverted={**h,"faces":[(0,1,2),(1,2,3),(4,5,6)]}
+    require(not adjacent_chart(p,n,0,weights,n,inverted,src,dst,1.)[0],
+            "adjacent inverted winding rejected")
+    require(not adjacent_chart(p,-n,0,weights,n,h,src,dst,1.)[0],
+            "adjacent opposite authored normal rejected")
+    print("APEX_ADJACENT_CHART_CONTROLS PASS",flush=True)
+
 def measure(key,source,target,src_others,dst_others):
     preflight.WEIGHTS=EXTRA
     ref=audit(source,target)
@@ -116,6 +141,7 @@ def measure(key,source,target,src_others,dst_others):
             "outcomes":counts,"curved_or_radial_baseline":base_counts,"adjacent_trials":fallbacks,"max_candidate_distance_fraction":maxdist,"failures":failures}
 
 def main():
+    adjacent_controls()
     src,dst,out=map(Path,sys.argv[sys.argv.index("--")+1:])
     hashes=[digest(src),digest(dst)];a,b=load(src),load(dst);keys=pair(a,b)
     rows=[]
