@@ -84,13 +84,14 @@ def plan(args,w,source,budget):
     require(digest(source)==qa["sha256"],"atlas source changed")
     return target,expected,labels,structural
 
-def evaluate(args,source,w,level):
+def evaluate(args,source,w,level,*,recovered_raw=None):
     row={"level":level,"status":"FAIL","promotion":"BLOCKED","native_blender":"NOT_RUN",
          "native_godot":"NOT_RUN","visual":"NOT_RUN","baking":"NOT_RUN","persisted_atlas":"NOT_RUN"}
     pbr=w/"baseline"
     original=source/"staging/asset.glb";original_sha=digest(original)
     size=FAMILIES[args.family]
-    base=stage(source,original_sha,args.blender,args.godot,pbr,size,False,True,True)
+    base=stage(source,original_sha,args.blender,args.godot,pbr,size,False,True,True,recovered_raw=recovered_raw)
+    if recovered_raw is not None:row["recovered_source"]=base.get("recovered_source")
     require(base["status"]=="PASS","baseline stage: "+str(base.get("error")))
     a=base["asset"];row["triangles"]=a["triangles"]
     require(a["triangles"]==HISTORICAL[args.family].get(level,a["triangles"]),"historical triangle count drift")
@@ -313,6 +314,13 @@ def main():
                 rows.append({"target_level":level,**receipt})
                 print("APEX_INTELLIGENT_PAIR "+json.dumps({"family":args.family,**rows[-1]},sort_keys=True,allow_nan=False),flush=True)
             result["intelligent_projection"]={"status":"MEASURED","pairs":rows,"promotion":"BLOCKED"}
+            if args.family=="2012":
+                from asset_factory.connected_uv2_historical_native import qualify_historical
+                try:
+                    result["historical_native"]=qualify_historical(args,w,rows)
+                except Exception as exc:
+                    result["historical_native"]={"status":"FAIL","error":str(exc),"promotion":"BLOCKED"}
+                    print("APEX_HISTORICAL_NATIVE_FAILURE "+json.dumps(result["historical_native"],sort_keys=True),flush=True)
             require(all(r["specialized_extra_holdout"]["status"]=="PASS" for r in rows),
                     "specialized extra holdout unresolved")
             require(all(r["extra_holdout_regression"]["status"]=="PASS" for r in rows),
@@ -326,6 +334,8 @@ def main():
                         "bevel stage diagnosis incomplete")
                 require(diagnostic[0].get("uv0_stage_probe",{}).get("status")=="MEASURED",
                         "UV0 stage provenance diagnosis incomplete")
+                require(result.get("historical_native",{}).get("status")=="PASS",
+                        "exact recovered historical copy native qualification incomplete")
                 require(all(c["previous_visual_gate"]["status"]=="PASS" for r in rows
                             for c in r["steering_vehicle_copies"]),
                         "visual localization receipt drift")
