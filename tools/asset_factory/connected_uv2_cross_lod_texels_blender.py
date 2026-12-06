@@ -191,7 +191,7 @@ def cabin_allowed(high,source_chart,target_chart):
         out[strip]=allowed
     return out
 
-def project_part(key,h,l,others_h,others_l,owner,uv_map,interior):
+def project_part(key,h,l,others_h,others_l,owner,uv_map,interior,transport=None):
     high={**h,"positions":[Vector(p) for p in h["positions"]],"normals":[Vector(n) for n in h["normals"]]}
     hp=high["positions"];diag=float(np.linalg.norm(np.ptp(np.asarray(h["positions"]),axis=0)))
     require(diag>0,"source extent")
@@ -213,7 +213,7 @@ def project_part(key,h,l,others_h,others_l,owner,uv_map,interior):
         cs=tuple(corner(h,i) for i in f)
         for shift in range(3):
             k=cs[shift:]+cs[:shift]
-            exact.setdefault(k,[]).append(tuple(h["uv2"][f[(shift+j)%3]] for j in range(3)))
+            exact.setdefault(k,[]).append((fi,shift,tuple(h["uv2"][f[(shift+j)%3]] for j in range(3))))
     counts=Counter();examples=[];maxdist=0.
     for fi,face in enumerate(l["faces"]):
         y,x,weights,inside=raster([l["uv2"][i] for i in face])
@@ -225,11 +225,16 @@ def project_part(key,h,l,others_h,others_l,owner,uv_map,interior):
         owner[y,x]=True
         counts["texels"]+=len(x);counts["interior"]+=int(inside.sum())
         matches=exact.get(tuple(corner(l,i) for i in face),[])
-        if matches and all(m==matches[0] for m in matches):
-            uv_map[y,x]=weights@np.asarray(matches[0])
+        if matches and all(m[2]==matches[0][2] for m in matches):
+            sf,shift,coords=matches[0]
+            uv_map[y,x]=weights@np.asarray(coords)
+            if transport is not None:
+                transport(fi,y,x,weights,np.full(len(x),sf,dtype=np.int32),np.roll(weights,shift,axis=1),uv_map[y,x])
             counts["exact"]+=len(x);continue
         pos=np.asarray([l["positions"][i] for i in face]);ns=np.asarray([l["normals"][i] for i in face])
         pts=weights@pos;norms=weights@ns
+        source_faces=np.full(len(x),-1,dtype=np.int32) if transport is not None else None
+        source_weights=np.zeros((len(x),3),dtype=np.float64) if transport is not None else None
         face_n=Vector(pos[1]-pos[0]).cross(Vector(pos[2]-pos[0])).normalized()
         for i,(point,normal) in enumerate(zip(pts,norms)):
             p=Vector(point);n=Vector(normal).normalized()
@@ -280,6 +285,11 @@ def project_part(key,h,l,others_h,others_l,owner,uv_map,interior):
             c=out["candidate"];f=h["faces"][c["face"]]
             uv_map[y[i],x[i]]=np.asarray(c["barycentric"])@np.asarray([h["uv2"][j] for j in f])
             counts[c["direction"]]+=1;maxdist=max(maxdist,c["distance_fraction"])
+            if transport is not None:
+                source_faces[i]=c["face"];source_weights[i]=c["barycentric"]
+        if transport is not None:
+            ok=source_faces>=0
+            transport(fi,y[ok],x[ok],weights[ok],source_faces[ok],source_weights[ok],uv_map[y[ok],x[ok]])
     return {"component":key[0],"material":key[1],"counts":dict(counts),"max_distance_fraction":maxdist,"examples":examples}
 
 def controls():
