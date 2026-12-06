@@ -92,13 +92,37 @@ def save_map(output,name,data):
         return {"sha256":digest(path),"bytes":path.stat().st_size}
     finally:bpy.data.images.remove(im)
 
-def oriented_recovery(tree,p,n,face_n,high,diag):
+def planar_patches(high):
+    # UV splits are not geometric boundaries. Merge only edge-connected,
+    # coplanar faces with matching authored corner normals on the shared edge.
+    faces=high["faces"];ps=high["positions"];ns=high["normals"]
+    parent=list(range(len(faces)));edges={};normals=[]
+    def root(i):
+        while parent[i]!=i:
+            parent[i]=parent[parent[i]];i=parent[i]
+        return i
+    for fi,f in enumerate(faces):
+        a,b,c=(ps[i] for i in f)
+        normals.append((b-a).cross(c-a).normalized())
+        corners=[tuple(ps[i])+tuple(ns[i]) for i in f]
+        for a,b in zip(corners,corners[1:]+corners[:1]):
+            edges.setdefault(tuple(sorted((a,b))),[]).append(fi)
+    for ids in edges.values():
+        if len(ids)!=2:continue
+        a,b=ids
+        if normals[a].dot(normals[b])>=1-1e-6:
+            x,y=root(a),root(b)
+            if x!=y:parent[max(x,y)]=min(x,y)
+    return [root(i) for i in range(len(faces))]
+
+def oriented_recovery(tree,p,n,face_n,high,diag,patches,allowed=None):
     # A sharp low-LOD edge need not intersect the rounded high-LOD face along
     # its normal. Search actual closest points on the same component/material.
     # Keep the original distance and authored-normal limits. Favor the target
     # geometric plane only among spatially nearby admissible candidates.
     hits=[]
     for hit in tree.find_nearest_range(p,diag*RANGES[-1]):
+        if allowed is not None and hit[2] not in allowed:continue
         try:c=candidate(hit,high,n,diag,"oriented_closest")
         except ValueError:continue
         if c["geometric_dot"]<0 or c["authored_dot"]<MIN_AUTHORED_DOT:continue
@@ -111,7 +135,40 @@ def oriented_recovery(tree,p,n,face_n,high,diag):
     # neighborhood, rather than choosing a remote parallel surface.
     local=[(c,a) for c,a in hits if c["distance_fraction"]<=near+RANGES[0]]
     best=max(a for _,a in local)
-    return select([c for c,a in local if a>=best-1e-5],RANGES[-1])
+    representatives={}
+    for c,a in local:
+        if a<best-1e-5:continue
+        k=patches[c["face"]]
+        old=representatives.get(k)
+        if old is None or (c["distance_fraction"],-c["authored_dot"],c["face"])<(old["distance_fraction"],-old["authored_dot"],old["face"]):
+            representatives[k]=c
+    # A nearest point on a connected planar patch is a single surface
+    # projection, even when the BVH returns several incident triangles.
+    # Disconnected or nonplanar contenders still go through ambiguity checks.
+    return select(list(representatives.values()),RANGES[-1])
+
+def cabin_allowed(high,source_chart,target_chart):
+    if source_chart is None or target_chart is None:return {}
+    def edges(fi):
+        p=[tuple(high["positions"][i]) for i in high["faces"][fi]]
+        return {tuple(sorted((a,b))) for a,b in zip(p,p[1:]+p[:1])}
+    cache={i:edges(i) for i in range(len(high["faces"]))}
+    out={}
+    for strip in target_chart["strips"]:
+        ids={i for i,_ in source_chart["strips"].get(strip,[])}
+        base=set().union(*(cache[i] for i in ids))
+        allowed=set(ids)
+        for neighbor in ((strip-1)%16,(strip+1)%16):
+            candidates={i for i,_ in source_chart["strips"].get(neighbor,[])}
+            connected={i for i in candidates if cache[i]&base}
+            while connected:
+                boundary=set().union(*(cache[i] for i in connected))
+                new={i for i in candidates if cache[i]&boundary}
+                if new<=connected:break
+                connected|=new
+            allowed|=connected
+        out[strip]=allowed
+    return out
 
 def project_part(key,h,l,others_h,others_l,owner,uv_map,interior):
     high={**h,"positions":[Vector(p) for p in h["positions"]],"normals":[Vector(n) for n in h["normals"]]}
@@ -123,6 +180,10 @@ def project_part(key,h,l,others_h,others_l,owner,uv_map,interior):
     if rim:sc,tc=ring_frame(high,diag),ring_frame(l,diag)
     elif cabin:sc,tc=cabin_chart(h,others_h),cabin_chart(l,others_l)
     else:sc=tc=None
+    patches=planar_patches(high)
+    cabin_faces=cabin_allowed(high,sc,tc) if cabin else {}
+    rim_faces={k:set(v[0]) for k,v in sc["trees"].items()} if rim else {}
+    caps=set(range(len(h["faces"])))-set(sc["charts"]) if cabin and sc is not None else None
     # Exact oriented triangle match is a vectorized fast path; only identical
     # positions AND authored normals qualify, irrespective of vertex ordering.
     def corner(part,i):return tuple(part["positions"][i])+tuple(part["normals"][i])
@@ -175,7 +236,11 @@ def project_part(key,h,l,others_h,others_l,owner,uv_map,interior):
                     if specialized["status"]=="CANDIDATE":out=specialized
                 except ValueError:pass
                 if out["status"]!="CANDIDATE":
-                    alternative=oriented_recovery(tree,p,n,face_n,high,diag)
+                    allowed=None
+                    if rim:allowed=rim_faces[tc["face_bands"][fi]]
+                    elif cabin and tc is not None:
+                        allowed=cabin_faces.get(tc["charts"][fi][0],set()) if fi in tc["charts"] else caps
+                    alternative=oriented_recovery(tree,p,n,face_n,high,diag,patches,allowed)
                     if alternative["status"]=="CANDIDATE":out=alternative
                     elif alternative["status"]=="AMBIGUOUS":out=alternative
                 if out["status"]=="CANDIDATE":counts["recovered_"+initial]+=1
