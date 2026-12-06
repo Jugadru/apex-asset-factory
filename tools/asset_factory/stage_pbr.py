@@ -31,7 +31,7 @@ def source_contract(source,source_sha,size):
     return req,base,asset
 
 
-def stage(source,source_sha,blender,godot,workspace,size=256,capture=False,repair_uv=False,normal_maps=False,uv_atlas=False,atlas_resolution=2048,*,atlas_layout="independent",legacy_lod_case=None):
+def stage(source,source_sha,blender,godot,workspace,size=256,capture=False,repair_uv=False,normal_maps=False,uv_atlas=False,atlas_resolution=2048,*,atlas_layout="independent",legacy_lod_case=None,recovered_raw=None):
     source=Path(source).absolute();w=Path(workspace).absolute()
     require(not w.exists() and not w.is_symlink() and ROOT not in w.resolve().parents and w.resolve()!=ROOT and source.resolve() not in w.resolve().parents,"new external workspace required")
     w=w.resolve();w.mkdir()
@@ -46,6 +46,16 @@ def stage(source,source_sha,blender,godot,workspace,size=256,capture=False,repai
         require(not normal_maps or repair_uv,"normal maps require explicit UV repair")
         req,base,asset=source_contract(source,source_sha,size)
         report.update(source_id=req["id"],source_version=req["version"],source_lod=base["derived_lod"],source_report_sha256=digest(source/"report.json"));report["stages"]["source"]="PASS"
+        generated_asset=asset;generated_sha=source_sha
+        if recovered_raw is not None:
+            from asset_factory.connected_uv2_historical_uv0_lock import verify_pair,HISTORICAL
+            require(req["schema"]==8 and base["derived_lod"]==1,"historical LOD1 recovery scope")
+            asset=Path(recovered_raw).absolute()
+            verify_pair(generated_asset,asset,req["triangle_budget"])
+            source_sha=HISTORICAL
+            report["recovered_source"]={"mode":"HISTORICAL_EXACT_COPY",
+                "generated_sha256":generated_sha,"historical_sha256":source_sha,
+                "promotion":"BLOCKED"}
         staging=w/"staging";staging.mkdir();target=staging/"asset.glb"
         material_source,material_sha=asset,source_sha
         if repair_uv:
@@ -103,6 +113,7 @@ def stage(source,source_sha,blender,godot,workspace,size=256,capture=False,repai
             log=run((["xvfb-run","-a"] if shutil.which("xvfb-run") else [])+[g,"--path",str(staging),"--rendering-method","gl_compatibility","--audio-driver","Dummy","--script","res://staging.gd","--","--capture"],w,w/"godot-capture.log",60)
             require("ERROR:" not in log,"capture error");report["capture"]=inspect_png(staging/"capture.png",960,540);report["stages"]["capture"]="PASS"
         require(digest(target)==report["asset"]["sha256"] and digest(asset)==source_sha and digest(material_source)==material_sha,"asset changed during staging")
+        require(digest(generated_asset)==generated_sha,"generated original changed during staging")
         report["status"]="PASS"
     except (ValueError,OSError,KeyError,TypeError,subprocess.SubprocessError) as exc:
         report["error"]=str(exc)
