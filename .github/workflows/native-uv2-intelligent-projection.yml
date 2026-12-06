@@ -26,6 +26,7 @@ jobs:
       - name: Projection correspondence unit tests
         run: |
           python3 -I -m unittest discover -s tools/tests -p test_connected_uv2_projection_policy.py
+          python3 -I -m unittest discover -s tools/tests -p test_connected_uv2_uv0_history.py
       - name: Verify exact pinned runtime archives
         id: runtime
         shell: bash
@@ -55,3 +56,15 @@ jobs:
             --blender "$RUNNER_TEMP/runtime-blender/blender" \
             --godot "$RUNNER_TEMP/runtime-godot/Godot_v4.7.2-stable_linux.x86_64" \
             --workspace "$RUNNER_TEMP/uv2-intelligent-projection-$FAMILY"
+
+      - name: Retain UV0 historical provenance and observed copies
+        if: always() && matrix.family == '2012'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: uv0-historical-provenance-${{ github.event.pull_request.head.sha }}
+          path: |
+            ${{ runner.temp }}/uv2-intelligent-projection-2012/intelligent-0-1/vehicle-copy-lod1/export-drift/**/*.glb
+            ${{ runner.temp }}/uv2-intelligent-projection-2012/intelligent-0-1/vehicle-copy-lod1/export-drift/**/receipt.json
+            ${{ runner.temp }}/uv2-intelligent-projection-2012/source/lod1/staging/asset.glb
+          retention-days: 30
+          if-no-files-found: warn
