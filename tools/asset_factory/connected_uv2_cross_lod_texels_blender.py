@@ -268,6 +268,32 @@ def controls():
     image[0,0]=(.25,.5,.75,1)
     data,ok=sample(image,np.asarray(((.5/RES,.5/RES),(10.5/RES,10.5/RES))))
     require(ok.tolist()==[True,False] and np.allclose(data[0],(.25,.5,.75,1)),"source sampling validity control")
+    # Sharp corner outside a flat patch: the normal ray cannot hit but
+    # closest-surface projection has a unique, oriented solution.
+    ps=[Vector(v) for v in ((0,0,0),(1,0,0),(0,1,0),(1,1,0))]
+    n=Vector((0,0,1))
+    h={"positions":ps,"normals":[n.copy() for _ in ps],"faces":[(0,1,2),(1,3,2)]}
+    tree=BVHTree.FromPolygons(ps,h["faces"],all_triangles=True,epsilon=0)
+    patches=planar_patches(h)
+    require(patches==[0,0],"coplanar shared-edge patch control")
+    p=Vector((1.01,.5,.001))
+    require(tree.ray_cast(p,-n,.1)[0] is None,"sharp-edge no-ray control")
+    hit=oriented_recovery(tree,p,n,n,h,1.,patches)
+    require(hit["status"]=="CANDIDATE" and hit["candidate"]["distance_fraction"]<.02,
+            "oriented closest edge recovery control")
+    require(oriented_recovery(tree,p,-n,-n,h,1.,patches)["status"]=="NO_CANDIDATE",
+            "opposite orientation rejection control")
+    require(oriented_recovery(tree,Vector((1.2,.5,0)),n,n,h,1.,patches)["status"]=="NO_CANDIDATE",
+            "distance rejection control")
+    require(oriented_recovery(tree,p,n,n,h,1.,patches,set())["status"]=="NO_CANDIDATE",
+            "semantic domain exclusion control")
+    # Two disconnected parallel faces at equal distance are not one surface.
+    ps=[Vector((x,y,z)) for z in (-.002,.002) for x,y in ((0,0),(1,0),(0,1))]
+    h={"positions":ps,"normals":[n.copy() for _ in ps],"faces":[(0,1,2),(3,4,5)]}
+    tree=BVHTree.FromPolygons(ps,h["faces"],all_triangles=True,epsilon=0)
+    patches=planar_patches(h)
+    require(patches==[0,1] and oriented_recovery(tree,Vector((.2,.2,0)),n,n,h,1.,patches)["status"]=="AMBIGUOUS",
+            "disconnected parallel surface ambiguity control")
     print("APEX_CROSS_LOD_TEXEL_CONTROLS PASS",flush=True)
 
 def main():
@@ -291,7 +317,20 @@ def main():
         channels[c]=save_map(out,c,result)|{"unresolved_source_samples":int((~ok).sum()),
             "missing_interior_samples":int((~ok & interior[y,x]).sum())}
     missing=int((interior & ~valid).sum())
-    result={"status":"PASS" if missing==0 and all(v["missing_interior_samples"]==0 for v in channels.values()) else "FAIL",
+    unresolved=int((owner & ~valid).sum())
+    require(sum(p["counts"].get("texels",0) for p in parts)==int(owner.sum()),"component raster accounting")
+    require(sum(p["counts"].get("NO_CANDIDATE",0)+p["counts"].get("AMBIGUOUS",0) for p in parts)==unresolved,
+            "component unresolved accounting")
+    # Coverage is now required on every owned pixel, not only interior pixels.
+    # Padding is a later stage; it must not hide failed geometric correspondence.
+    coverage=np.zeros((RES,RES,4),np.float32)
+    coverage[:,:,0]=owner & ~valid
+    coverage[:,:,1]=valid
+    coverage[:,:,2]=interior & ~valid
+    coverage[:,:,3]=owner
+    coverage_receipt=save_map(out,"projection-coverage",coverage)
+    result={"status":"PASS" if unresolved==0 and missing==0 and all(v["unresolved_source_samples"]==0 for v in channels.values()) else "FAIL",
+        "coverage_diagnostic":coverage_receipt,"coverage_policy":"all owned pixel centers",
         "source_target_hashes":hashes,"input_maps":input_hashes,"resolution":RES,"texels":int(owner.sum()),
         "interior_texels":int(interior.sum()),"mapped_texels":int(valid.sum()),"unresolved_texels":int((owner & ~valid).sum()),
         "unresolved_interior":missing,"components":parts,"channels":channels,
