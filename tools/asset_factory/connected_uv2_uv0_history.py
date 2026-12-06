@@ -137,11 +137,27 @@ def investigate(args,work,request,budget,original,observed,expected):
              "b":b.get(k,{}).get(phase)} for k in sorted(set(a)|set(b))
              for phase in sorted(set(a.get(k,{}))|set(b.get(k,{})))
              if a.get(k,{}).get(phase)!=b.get(k,{}).get(phase)]
+    # Minimal cache-only intervention: two independently launched processes
+    # for each thread setting. Never use the results as a substitute baseline.
+    cache_modes={}
+    for mode in ("warm_triangles","warm_normals","warm_both"):
+        exports={}
+        for threads in ("default","serial"):
+            for trial in ("a","b"):
+                name=mode+"-"+threads+"-"+trial
+                out=sub/(name+".glb")
+                flags=[] if threads=="default" else ["--threads","1"]
+                strict_log(run([args.blender,"--background","--factory-startup",*flags,
+                    "--python-exit-code","1","--python",str(HERE/"connected_uv2_uv0_stage_probe_blender.py"),
+                    "--",str(request),str(out),mode],sub,sub/(name+".log"),180))
+                paths[name]=out;exports[threads+"-"+trial]=digest(out)
+        cache_modes[mode]={"hashes":exports,"repeat_exact":len(set(exports.values()))==1,
+                           "historical_exact":all(v==expected for v in exports.values())}
     before={k:digest(v) for k,v in paths.items()}
     recovery=recover(paths,budget,expected,sub/"historical-exact.glb")
     require(before=={k:digest(v) for k,v in paths.items()},"UV probe mutated observed assets")
     result={"status":"MEASURED","hashes":before,"stage_deltas":stage_deltas,
-            "historical_recovery":recovery,"promotion":"BLOCKED"}
+            "historical_recovery":recovery,"cache_interventions":cache_modes,"promotion":"BLOCKED"}
     (sub/"receipt.json").write_text(json.dumps(result,sort_keys=True,allow_nan=False))
     print("APEX_UV0_STAGE_PROBE "+json.dumps(result,sort_keys=True,allow_nan=False),flush=True)
     return result
