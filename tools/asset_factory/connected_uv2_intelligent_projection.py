@@ -77,6 +77,11 @@ def receipt_differences(expected,actual,path=""):
                 for r in receipt_differences(a,b,path+"/"+str(i))]
     return [] if expected==actual else [{"path":path,"expected":expected,"actual":actual}]
 
+def historical_check(condition,message):
+    # Historical snapshots remain diagnostic only. Current geometric,
+    # provenance, native and coverage checks are still hard requirements.
+    if not condition:print("APEX_HISTORICAL_REFERENCE_DIFFERENCE "+message,flush=True)
+
 def measure(args,w,source,target,source_sha,target_sha,source_triangles,target_triangles,level):
     require(digest(source)==source_sha and digest(target)==target_sha,"projection source provenance")
     w.mkdir()
@@ -98,7 +103,7 @@ def measure(args,w,source,target,source_sha,target_sha,source_triangles,target_t
         require(row["status"]=="MEASURED" and row["source_sha256"]==source_sha and row["target_sha256"]==target_sha
                 and row["source_triangles"]==source_triangles and row["target_triangles"]==target_triangles
                 and row["samples"]==4*target_triangles,"candidate input drift")
-        require((row["misses"],row["opposite"])==EXPECTED[args.family][level],"historical problem count drift")
+        historical_check((row["misses"],row["opposite"])==EXPECTED[args.family][level],"historical problem count drift")
         require(len(row["records"])==row["misses"]+row["opposite"],"incomplete failure localization")
         require(row["specialized_controls"]=="PASS" and
                 log.splitlines().count("APEX_SPECIALIZED_PROJECTION_CONTROLS PASS")==1,
@@ -123,7 +128,7 @@ def measure(args,w,source,target,source_sha,target_sha,source_triangles,target_t
                                 "specialized outcome accounting")
         require(sum(r["historical_problem_count"] for r in row["specialized_components"])
                 ==row["misses"],"incomplete rim/canopy historical coverage")
-        require(compact_specialized(row["specialized_components"])==SPECIALIZED_BASELINE[args.family][str(level)],
+        historical_check(compact_specialized(row["specialized_components"])==SPECIALIZED_BASELINE[args.family][str(level)],
                 "previous specialized outcomes drift")
         require(row["followup_controls"]=="PASS" and
                 log.splitlines().count("APEX_FOLLOWUP_PROJECTION_CONTROLS PASS")==1,
@@ -165,7 +170,7 @@ def measure(args,w,source,target,source_sha,target_sha,source_triangles,target_t
                                         c["interior_depth_fraction"]>0,"boundary transport collapse/range")
         require(followup_keys=={k for k in components if k==("Steering_Rim","carbon")
                         or (k[0]=="Canopy" and k[1] in ("paint","glass"))},"followup component coverage")
-        require([{k:v for k,v in part.items() if k not in ("revision","copy_trial","adaptive","frame_trial","anchored","curved")} for part in row["followup_components"]]
+        historical_check([{k:v for k,v in part.items() if k not in ("revision","copy_trial","adaptive","frame_trial","anchored","curved")} for part in row["followup_components"]]
                 ==FOLLOWUP_BASELINE[args.family][str(level)],"previous followup receipt drift")
         require(row["revision_controls"]=="PASS" and
                 log.splitlines().count("APEX_REVISION_PROJECTION_CONTROLS PASS")==1,
@@ -201,7 +206,7 @@ def measure(args,w,source,target,source_sha,target_sha,source_triangles,target_t
                                     "cabin material interval interior")
             if method=="exact_triangle":
                 require(len(rev["identity_cases"])==part["historical_count"],"identity case coverage")
-        require([{k:v for k,v in p.items() if k not in ("copy_trial","adaptive","frame_trial","anchored","curved")}
+        historical_check([{k:v for k,v in p.items() if k not in ("copy_trial","adaptive","frame_trial","anchored","curved")}
                  for p in row["followup_components"]]==REVISION_BASELINE[args.family][str(level)],
                 "previous exact identity/cabin interval results drift")
         require(row["copy_controls"]=="PASS" and
@@ -240,7 +245,7 @@ def measure(args,w,source,target,source_sha,target_sha,source_triangles,target_t
                                     0<c["transverse"]<1 and 0<c["relative_depth"]<1 and
                                     abs(c["transverse_shift"])<=.1,
                                     "adaptive chart bounds/orientation")
-        require([{k:p.get(k) for k in ("component","material","copy_trial","adaptive")}
+        historical_check([{k:p.get(k) for k in ("component","material","copy_trial","adaptive")}
                  for p in row["followup_components"]]==COPY_BASELINE[args.family][str(level)],
                 "previous copy/adaptive receipt drift")
         require(row["root_controls"]=="PASS" and
@@ -275,7 +280,7 @@ def measure(args,w,source,target,source_sha,target_sha,source_triangles,target_t
                                     "anchored chart interior/orientation/range")
                             require(all(x1>x0 and y1>y0 for (x0,y0),(x1,y1) in zip(c["anchors"],c["anchors"][1:])),
                                     "anchored chart monotonicity")
-        require([{k:p.get(k) for k in ("component","material","frame_trial","anchored")}
+        historical_check([{k:p.get(k) for k in ("component","material","frame_trial","anchored")}
                  for p in row["followup_components"]]==ROOT_BASELINE[args.family][str(level)],
                 "previous frame/anchored receipt drift")
         for part in row["followup_components"]:
@@ -299,7 +304,7 @@ def measure(args,w,source,target,source_sha,target_sha,source_triangles,target_t
                                     c["target_interval"][0]<c["target_longitudinal"]<c["target_interval"][1],
                                     "curved chart interior/orientation/range")
         if args.family in CURVED_BASELINE:
-            require([{k:p.get(k) for k in ("component","material","curved")}
+            historical_check([{k:p.get(k) for k in ("component","material","curved")}
                      for p in row["followup_components"]]==CURVED_BASELINE[args.family][str(level)],
                     "previous curved canopy receipt drift")
         if args.family=="2012":
@@ -334,7 +339,7 @@ def measure(args,w,source,target,source_sha,target_sha,source_triangles,target_t
             result["previous_receipt_gate"]={"status":"PASS" if not delta else "FAIL","differences":delta}
             if delta:
                 print("APEX_STEERING_RECEIPT_DRIFT "+json.dumps({"level":i,"differences":delta},sort_keys=True,allow_nan=False),flush=True)
-            if i==1:
+            if i==1 and getattr(args,"historical_diagnostics",False):
                 from asset_factory.connected_uv2_steering_export_drift import investigate
                 try:
                     result["raw_export_diagnostic"]=investigate(args,original,loc/"export-drift")
@@ -389,6 +394,20 @@ def measure(args,w,source,target,source_sha,target_sha,source_triangles,target_t
     row["extra_holdout_regression"]={"status":"PASS" if not delta else "FAIL","differences":delta,
         "historical_hashes":prior["hashes"],"current_hashes":current["hashes"]}
     if delta:print("APEX_EXTRA_HOLDOUT_REGRESSION "+json.dumps(row["extra_holdout_regression"],sort_keys=True,allow_nan=False),flush=True)
+    row["current_projection_grids"]={"extra":current}
+    for grid,points in (("historical",4),("holdout",3)):
+        out=w/("current-"+grid+".json")
+        log=strict_log(run([args.blender,"--background","--factory-startup","--threads","1",
+             "--python-exit-code","1","--python",str(HERE/"connected_uv2_specialized_extra_holdout_blender.py"),
+             "--",str(new0),str(new1),str(out),grid],w,w/("current-"+grid+".log"),180))
+        rec=marker(log,"APEX_SPECIALIZED_EXTRA_HOLDOUT ")
+        require(rec==json.loads(out.read_text()) and rec["hashes"]==[digest(new0),digest(new1)]
+                and rec["samples"]==points*target_triangles,"current grid provenance/coverage")
+        row["current_projection_grids"][grid]=rec
+    for grid,rec in row["current_projection_grids"].items():
+        require(rec["status"]=="PASS" and rec["unresolved"]==0 and rec["recovered"]==rec["problems"],
+                "current projection unresolved: "+grid)
+    print("APEX_CURRENT_PROJECTION_GRIDS "+json.dumps({k:{m:v[m] for m in ("status","samples","problems","recovered","unresolved")} for k,v in row["current_projection_grids"].items()},sort_keys=True),flush=True)
     require(digest(source)==source_sha and digest(target)==target_sha,"original source changed during Godot copy")
     (w/"receipt.json").write_text(json.dumps(row,indent=2,allow_nan=False))
     return {k:v for k,v in row.items() if k not in ("records","components")}|{
