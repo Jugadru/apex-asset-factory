@@ -25,6 +25,12 @@ def uv_snapshot(name,stage,mesh):
         rows.append(min(cs[j:]+cs[:j] for j in range(len(cs))))
     STAGES.setdefault(name,{})[stage]=sorted(rows)
 
+def warm(mesh):
+    if MODE in ("warm_triangles","warm_both"):mesh.calc_loop_triangles()
+    if MODE in ("warm_normals","warm_both"):
+        # Materialize the lazy corner-normal cache without writing attributes.
+        tuple(tuple(n.vector) for n in mesh.corner_normals)
+
 def stage(name,phase,mesh):
     if MODE=="both" or MODE==phase:uv_snapshot(name,phase,mesh)
 
@@ -41,13 +47,15 @@ def emit(out):
 def main():
     global MODE
     request,out,MODE=sys.argv[sys.argv.index("--")+1:]
-    if MODE not in ("none","scaled_box","post_bevel","both","pre_export"):raise ValueError("probe mode")
+    if MODE not in ("none","scaled_box","post_bevel","both","pre_export","warm_triangles","warm_normals","warm_both"):raise ValueError("probe mode")
     generator=HERE/"openwheel_detail_vehicle.py"
     code=generator.read_text()
     def replace(a,b):
         nonlocal code
         if code.count(a)!=1:raise ValueError("generator hook drift: "+a)
         code=code.replace(a,b)
+    if MODE.startswith("warm_"):
+        replace('            if part["bevel"]:', '            if part["bevel"]:\n                warm(ob.data)')
     if MODE in ("scaled_box","both"):
         replace('            if part["bevel"]:', '            stage(part["name"],"scaled_box",ob.data)\n            if part["bevel"]:')
     if MODE in ("post_bevel","both"):
@@ -56,6 +64,6 @@ def main():
     replace('    bpy.ops.export_scene.gltf(filepath=str(a.output),export_format="GLB",export_yup=True,\n                             export_normals=True,export_texcoords=True)','    emit(a.output)')
     sys.argv=[str(generator),"--","--request",request,"--output",out,"--derived-lod","1"]
     exec(compile(code,str(generator),"exec"),{"__name__":"__main__","__file__":str(generator),
-        "stage":stage,"emit":emit})
+        "stage":stage,"emit":emit,"warm":warm})
 
 if __name__=="__main__":main()
