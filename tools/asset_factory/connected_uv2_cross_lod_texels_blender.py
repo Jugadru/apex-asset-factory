@@ -92,6 +92,27 @@ def save_map(output,name,data):
         return {"sha256":digest(path),"bytes":path.stat().st_size}
     finally:bpy.data.images.remove(im)
 
+def oriented_recovery(tree,p,n,face_n,high,diag):
+    # A sharp low-LOD edge need not intersect the rounded high-LOD face along
+    # its normal. Search actual closest points on the same component/material.
+    # Keep the original distance and authored-normal limits. Favor the target
+    # geometric plane only among spatially nearby admissible candidates.
+    hits=[]
+    for hit in tree.find_nearest_range(p,diag*RANGES[-1]):
+        try:c=candidate(hit,high,n,diag,"oriented_closest")
+        except ValueError:continue
+        if c["geometric_dot"]<0 or c["authored_dot"]<MIN_AUTHORED_DOT:continue
+        alignment=float(face_n.dot(hit[1].normalized()))
+        if alignment<.5:continue
+        hits.append((c,alignment))
+    if not hits:return {"status":"NO_CANDIDATE","candidate":None}
+    near=min(c["distance_fraction"] for c,_ in hits)
+    # 0.5% of the local diagonal limits orientation preference to the local
+    # neighborhood, rather than choosing a remote parallel surface.
+    local=[(c,a) for c,a in hits if c["distance_fraction"]<=near+RANGES[0]]
+    best=max(a for _,a in local)
+    return select([c for c,a in local if a>=best-1e-5],RANGES[-1])
+
 def project_part(key,h,l,others_h,others_l,owner,uv_map,interior):
     high={**h,"positions":[Vector(p) for p in h["positions"]],"normals":[Vector(n) for n in h["normals"]]}
     hp=high["positions"];diag=float(np.linalg.norm(np.ptp(np.asarray(h["positions"]),axis=0)))
@@ -141,18 +162,30 @@ def project_part(key,h,l,others_h,others_l,owner,uv_map,interior):
                 except ValueError:continue
                 if c["geometric_dot"]>=0 and c["authored_dot"]>=MIN_AUTHORED_DOT:hits.append(c)
             out=select(hits,RANGES[-1])
-            if out["status"]=="NO_CANDIDATE":
+            initial=out["status"]
+            if initial!="CANDIDATE":
+                counts["initial_"+initial]+=1
                 try:
                     if rim:_,hits,_=radial(p,n,fi,sc,tc,high,diag)
                     elif cabin:
                         hits,_=cabin_anchored(p,n,fi,weights[i],face_n,high,sc,tc,diag,tree,curved_longitudinal)
                         if not hits:hits,_=adjacent_chart(p,n,fi,weights[i],face_n,high,sc,tc,diag)
                     else:hits=[]
-                    out=select([c for c in hits if c["geometric_dot"]>=0],RANGES[-1])
-                except ValueError:out={"status":"NO_CANDIDATE"}
+                    specialized=select([c for c in hits if c["geometric_dot"]>=0],RANGES[-1])
+                    if specialized["status"]=="CANDIDATE":out=specialized
+                except ValueError:pass
+                if out["status"]!="CANDIDATE":
+                    alternative=oriented_recovery(tree,p,n,face_n,high,diag)
+                    if alternative["status"]=="CANDIDATE":out=alternative
+                    elif alternative["status"]=="AMBIGUOUS":out=alternative
+                if out["status"]=="CANDIDATE":counts["recovered_"+initial]+=1
             if out["status"]!="CANDIDATE":
                 counts[out["status"]]+=1;counts["interior_unresolved"]+=int(inside[i])
-                if len(examples)<8:examples.append({"face":fi,"pixel":[int(x[i]),int(y[i])],"reason":out["status"]})
+                if len(examples)<16:
+                    examples.append({"face":fi,"pixel":[int(x[i]),int(y[i])],"reason":out["status"],
+                        "interior":bool(inside[i]),"point":tuple(p),"normal":tuple(n),"face_normal":tuple(face_n),
+                        "nearest_fraction":None if nearest[0] is None else float(nearest[3])/diag,
+                        "nearest_geometric_dot":None if nearest[0] is None else float(n.dot(nearest[1].normalized()))})
                 continue
             c=out["candidate"];f=h["faces"][c["face"]]
             uv_map[y[i],x[i]]=np.asarray(c["barycentric"])@np.asarray([h["uv2"][j] for j in f])
