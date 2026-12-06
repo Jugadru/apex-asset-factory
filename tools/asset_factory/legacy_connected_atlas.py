@@ -249,6 +249,7 @@ def main():
     p.add_argument("--normal-all",action="store_true",help="strict all-level normal transfer and immutable mesh sidecar diagnostic")
     p.add_argument("--projection-preflight",action="store_true",help="measure piece-local LOD0-to-LOD1/2 correspondence")
     p.add_argument("--intelligent-projection",action="store_true",help="compare bounded alternative correspondence methods without selecting production maps")
+    p.add_argument("--historical-diagnostics",action="store_true",help="optional archival byte recovery and historical native diagnostics; not acceptance gates")
     for k in ("workspace","candidate-sha","blender","godot"):p.add_argument("--"+k,required=True)
     args=p.parse_args()
     require(subprocess.check_output(["git","-C",str(ROOT),"rev-parse","HEAD"],text=True).strip()==args.candidate_sha,"checkout drift")
@@ -314,38 +315,17 @@ def main():
                 rows.append({"target_level":level,**receipt})
                 print("APEX_INTELLIGENT_PAIR "+json.dumps({"family":args.family,**rows[-1]},sort_keys=True,allow_nan=False),flush=True)
             result["intelligent_projection"]={"status":"MEASURED","pairs":rows,"promotion":"BLOCKED"}
-            if args.family=="2012":
+            if args.family=="2012" and args.historical_diagnostics:
                 from asset_factory.connected_uv2_historical_native import qualify_historical
                 try:
                     result["historical_native"]=qualify_historical(args,w,rows)
                 except Exception as exc:
                     result["historical_native"]={"status":"FAIL","error":str(exc),"promotion":"BLOCKED"}
                     print("APEX_HISTORICAL_NATIVE_FAILURE "+json.dumps(result["historical_native"],sort_keys=True),flush=True)
-            require(all(r["specialized_extra_holdout"]["status"]=="PASS" for r in rows),
-                    "specialized extra holdout unresolved")
-            require(all(r["extra_holdout_regression"]["status"]=="PASS" for r in rows),
-                    "specialized extra holdout historical measurement drift")
-            if args.family=="2012":
-                diagnostic=[c["raw_export_diagnostic"] for r in rows for c in r["steering_vehicle_copies"] if c["level"]==1]
-                require(len(diagnostic)==1 and diagnostic[0]["status"]=="MEASURED"
-                        and diagnostic[0].get("explicit_qualification")=="PASS",
-                        "seat export determinism diagnostic failed")
-                require(diagnostic[0].get("bevel_experiment",{}).get("status")=="MEASURED",
-                        "bevel stage diagnosis incomplete")
-                require(diagnostic[0].get("uv0_stage_probe",{}).get("status")=="MEASURED",
-                        "UV0 stage provenance diagnosis incomplete")
-                require(result.get("historical_native",{}).get("status")=="PASS",
-                        "exact recovered historical copy native qualification incomplete")
-                require(all(c["previous_visual_gate"]["status"]=="PASS" for r in rows
-                            for c in r["steering_vehicle_copies"]),
-                        "visual localization receipt drift")
-                require(all(r["previous_cross_lod_gate"]["status"]=="PASS" for r in rows),
-                        "cross-LOD previous measurements drift")
-            # Delay the same strict historical receipt gate until both corrected
-            # pairs and all three visual localizations have been measured.
-            if args.family=="2012":
-                require(all(r["previous_vehicle_receipts"]=="PASS" for r in rows),
-                        "corrected vehicle previous receipt drift")
+            from asset_factory.connected_uv2_current_quality import assess
+            result["current_quality"]=assess(args.family,result["levels"],rows)
+            print("APEX_CURRENT_QUALITY "+json.dumps(result["current_quality"],sort_keys=True),flush=True)
+            require(result["current_quality"]["status"]=="PASS","current asset quality gate failed")
         if args.normal_all:
             result["normal_all"]={"status":"PASS" if all(r.get("normal_all",{}).get("status")=="PASS" for r in result["levels"]) and len(result["levels"])==3 else "FAIL",
                 "qualified_levels":sum(r.get("normal_all",{}).get("status")=="PASS" for r in result["levels"]),
