@@ -29,6 +29,7 @@ jobs:
           python3 -I -m unittest discover -s tools/tests -p test_connected_uv2_uv0_history.py
           python3 -I -m unittest discover -s tools/tests -p test_connected_uv2_current_quality.py
           python3 -I -m unittest discover -s tools/tests -p test_connected_uv2_current_baking.py
+          python3 -I -m unittest discover -s tools/tests -p test_connected_uv2_material_seam.py
       - name: Verify exact pinned runtime archives
         id: runtime
         shell: bash
