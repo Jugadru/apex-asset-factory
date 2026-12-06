@@ -8,7 +8,7 @@ from mathutils.bvhtree import BVHTree
 from mathutils.geometry import closest_point_on_tri
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
 from asset_factory.connected_uv2_projection_parts import load,pair
-from asset_factory.connected_uv2_steering_cross_lod_blender import EXTRA
+from asset_factory.connected_uv2_steering_cross_lod_blender import HISTORICAL,HOLDOUT,EXTRA
 from asset_factory.connected_uv2_intelligent_projection_blender import (RIMS,blend,ring_frame,radial,cabin_chart,
     cabin_anchored,curved_longitudinal,candidate,triangle_geometry)
 from asset_factory.connected_uv2_projection_policy import select,RANGES,MIN_AUTHORED_DOT
@@ -89,8 +89,8 @@ def adjacent_controls():
             "adjacent opposite authored normal rejected")
     print("APEX_ADJACENT_CHART_CONTROLS PASS",flush=True)
 
-def measure(key,source,target,src_others,dst_others):
-    preflight.WEIGHTS=EXTRA
+def measure(key,source,target,src_others,dst_others,grid=EXTRA):
+    preflight.WEIGHTS=grid
     ref=audit(source,target)
     high={**source,"positions":[Vector(p) for p in source["positions"]],"normals":[Vector(n) for n in source["normals"]]}
     lp=[Vector(p) for p in target["positions"]];ln=[Vector(n) for n in target["normals"]]
@@ -105,7 +105,7 @@ def measure(key,source,target,src_others,dst_others):
     base_counts={str(r):{"CANDIDATE":0,"AMBIGUOUS":0,"NO_CANDIDATE":0} for r in RANGES}
     for fi,face in enumerate(target["faces"]):
         face_n=(lp[face[1]]-lp[face[0]]).cross(lp[face[2]]-lp[face[0]]).normalized()
-        for wi,weights in enumerate(EXTRA):
+        for wi,weights in enumerate(grid):
             p=blend(lp,face,weights);n=blend(ln,face,weights).normalized()
             nearest=tree.find_nearest(p)
             if nearest[0] is not None and nearest[3]<=eps:chosen=nearest
@@ -142,18 +142,23 @@ def measure(key,source,target,src_others,dst_others):
 
 def main():
     adjacent_controls()
-    src,dst,out=map(Path,sys.argv[sys.argv.index("--")+1:])
+    argv=sys.argv[sys.argv.index("--")+1:]
+    src,dst,out=map(Path,argv[:3])
+    mode=argv[3] if len(argv)==4 else "extra"
+    grid={"historical":HISTORICAL,"holdout":HOLDOUT,"extra":EXTRA}[mode]
+    require(len(argv) in (3,4),"projection grid arguments")
     hashes=[digest(src),digest(dst)];a,b=load(src),load(dst);keys=pair(a,b)
     rows=[]
     for k in keys:
         others=lambda asset:[(j[1],v) for j,v in asset["parts"].items() if j[0]==k[0] and j!=k]
-        rows.append(measure(k,a["parts"][k],b["parts"][k],others(a),others(b)))
+        rows.append(measure(k,a["parts"][k],b["parts"][k],others(a),others(b),grid))
     require(hashes==[digest(src),digest(dst)],"extra holdout source drift")
     problems=sum(r["misses"]+r["opposite"] for r in rows);failures=sum(len(r["failures"]) for r in rows)
     result={"status":"PASS" if failures==0 else "FAIL","hashes":hashes,"samples":sum(r["samples"] for r in rows),
             "problems":problems,"recovered":problems-failures,"unresolved":failures,
             "components":[r for r in rows if r["misses"] or r["opposite"]],
             "scope":"six new barycentric samples per triangle; no texel baking","promotion":"BLOCKED"}
+    if mode!="extra":result["scope"]=mode+" barycentric grid; no texel baking"
     out.write_text(json.dumps(result,sort_keys=True,allow_nan=False))
     print("APEX_SPECIALIZED_EXTRA_HOLDOUT "+json.dumps(result,sort_keys=True,allow_nan=False),flush=True)
 
