@@ -257,10 +257,12 @@ def main():
     p.add_argument("--historical-diagnostics",action="store_true",help="optional archival byte recovery and historical native diagnostics; not acceptance gates")
     p.add_argument("--current-bake-all",action="store_true",help="bake all current qualified LODs after current quality gate")
     p.add_argument("--current-detail-transfer",action="store_true",help="native AO and full-resolution cross-LOD scalar/color projection after self bake")
+    p.add_argument("--current-normal-transfer",action="store_true",help="gated cross-LOD normal, padding, mip and lit diagnostic")
     for k in ("workspace","candidate-sha","blender","godot"):p.add_argument("--"+k,required=True)
     args=p.parse_args()
     require(not args.current_bake_all or args.intelligent_projection,"current bake requires intelligent projection gate")
     require(not args.current_detail_transfer or args.current_bake_all,"detail transfer requires current self baking")
+    require(not args.current_normal_transfer or args.current_detail_transfer,"normal transfer requires current detail transfer")
     require(subprocess.check_output(["git","-C",str(ROOT),"rev-parse","HEAD"],text=True).strip()==args.candidate_sha,"checkout drift")
     w=Path(args.workspace).absolute()
     require(w.resolve()==w and not w.exists() and ROOT not in w.parents and w!=ROOT,"new external workspace")
@@ -344,6 +346,10 @@ def main():
                     from asset_factory.connected_uv2_current_detail_transfer import run_all as run_detail
                     result["current_detail_transfer"]=run_detail(args,w,result["levels"],rows,result["current_baking"])
                     require(result["current_detail_transfer"]["status"]=="PASS","current detail transfer/AO gate failed")
+                    if args.current_normal_transfer:
+                        from asset_factory.connected_uv2_current_normal_transfer import run_all as run_normals
+                        result["current_normal_transfer"]=run_normals(args,w,result["levels"],rows,result["current_baking"],result["current_detail_transfer"])
+                        require(result["current_normal_transfer"]["status"]=="PASS","current normal transfer/lit gate failed")
         if args.normal_all:
             result["normal_all"]={"status":"PASS" if all(r.get("normal_all",{}).get("status")=="PASS" for r in result["levels"]) and len(result["levels"])==3 else "FAIL",
                 "qualified_levels":sum(r.get("normal_all",{}).get("status")=="PASS" for r in result["levels"]),
