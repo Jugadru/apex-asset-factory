@@ -66,5 +66,10 @@ jobs:
             ${{ runner.temp }}/uv2-intelligent-projection-2012/intelligent-0-1/vehicle-copy-lod1/export-drift/**/*.glb
             ${{ runner.temp }}/uv2-intelligent-projection-2012/intelligent-0-1/vehicle-copy-lod1/export-drift/**/receipt.json
             ${{ runner.temp }}/uv2-intelligent-projection-2012/source/lod1/staging/asset.glb
+            ${{ runner.temp }}/uv2-intelligent-projection-2012/historical-native/reference/staging/asset.glb
+            ${{ runner.temp }}/uv2-intelligent-projection-2012/historical-native/original-atlas/editor/asset.glb
+            ${{ runner.temp }}/uv2-intelligent-projection-2012/historical-native/corrected-atlas/editor/asset.glb
+            ${{ runner.temp }}/uv2-intelligent-projection-2012/historical-native/**/receipt.json
+            ${{ runner.temp }}/uv2-intelligent-projection-2012/historical-native/*.json
           retention-days: 30
           if-no-files-found: warn
