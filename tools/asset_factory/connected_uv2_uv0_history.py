@@ -37,6 +37,25 @@ def uv_offsets(path,budget):
                     mapping[off]=key
     return raw,mapping
 
+def grouped_choices(items,choices,mapping,method):
+    """Construct whole observed UV subvectors; do not split correlated copies."""
+    groups={}
+    for off,values in choices:
+        if method=="component":
+            key=mapping[off][0]
+        elif method=="correlation":
+            # Partition by which actual export labels share the same value.
+            # Equality partitions ignore the numerical direction of the change.
+            key=tuple(sorted(tuple(i for i,(_,_,raw,_) in enumerate(items)
+                              if raw[off:off+4]==v) for v in values))
+        elif method=="component_correlation":
+            key=(mapping[off][0],tuple(sorted(tuple(i for i,(_,_,raw,_) in enumerate(items)
+                              if raw[off:off+4]==v) for v in values)))
+        else:raise ValueError("unknown grouping")
+        groups.setdefault(key,[]).append(off)
+    return [(offsets,sorted({tuple(raw[o:o+4] for o in offsets) for _,_,raw,_ in items}))
+            for offsets in groups.values()]
+
 def recover(paths,budget,expected,out):
     # Partition by exact byte layout after zeroing only UV0 float words.
     groups={}
@@ -62,20 +81,36 @@ def recover(paths,budget,expected,out):
         for _,v in choices:total*=len(v)
         row={"layout":fingerprint,"sources":[x[0] for x in items],"variable_words":detail,
              "combinations":total,"attempted":0,"status":"NO_MATCH"}
-        if len(choices)>MAX_VARIABLE_WORDS or total>MAX_COMBINATIONS:
-            row["status"]="BOUNDED_SKIP";rows.append(row);continue
-        for vals in itertools.product(*(v for _,v in choices)):
-            data=bytearray(raw)
-            for (i,_),val in zip(choices,vals):data[i:i+4]=val
-            row["attempted"]+=1
-            if hashlib.sha256(data).hexdigest()!=expected:continue
-            require(not out.exists(),"historical recovery destination exists")
-            out.write_bytes(data)
-            qa,_,_=inspect(out,budget)
-            require(qa["sha256"]==expected and digest(out)==expected,"historical hash recovery mismatch")
-            row["status"]="EXACT_HISTORICAL_MATCH"
-            row["selected"]=[{"offset":i,"bits":v.hex()} for (i,_),v in zip(choices,vals)]
-            matches.append(str(out.name));break
+        strategies=[(m,grouped_choices(items,choices,mapping,m)) for m in
+                    ("component","correlation","component_correlation")]
+        if len(choices)<=MAX_VARIABLE_WORDS and total<=MAX_COMBINATIONS:
+            strategies.append(("independent",[([o],[(v,) for v in vs]) for o,vs in choices]))
+        row["strategies"]=[]
+        # Keep the original hard bound on actual hashing work per layout.
+        # Search whole observed component variants before finer correlation.
+        for method,blocks in strategies:
+            combinations=1
+            for _,vs in blocks:combinations*=len(vs)
+            trial={"method":method,"blocks":len(blocks),"combinations":combinations,
+                   "attempted":0,"status":"NO_MATCH"}
+            row["strategies"].append(trial)
+            if len(blocks)>MAX_VARIABLE_WORDS or combinations>MAX_COMBINATIONS-row["attempted"]:
+                trial["status"]="BOUNDED_SKIP";continue
+            for vals in itertools.product(*(v for _,v in blocks)):
+                data=bytearray(raw)
+                for (offsets,_),vector in zip(blocks,vals):
+                    for i,val in zip(offsets,vector):data[i:i+4]=val
+                row["attempted"]+=1;trial["attempted"]+=1
+                if hashlib.sha256(data).hexdigest()!=expected:continue
+                require(not out.exists(),"historical recovery destination exists")
+                out.write_bytes(data)
+                qa,_,_=inspect(out,budget)
+                require(qa["sha256"]==expected and digest(out)==expected,"historical hash recovery mismatch")
+                row["status"]=trial["status"]="EXACT_HISTORICAL_MATCH"
+                row["selected"]=[{"offset":i,"bits":data[i:i+4].hex()} for i,_ in choices]
+                matches.append(str(out.name));break
+            if matches:break
+        if not row["attempted"]:row["status"]="BOUNDED_SKIP"
         rows.append(row)
         if matches:break
     return {"status":"PASS" if matches else "NOT_RECOVERED","expected_sha256":expected,
