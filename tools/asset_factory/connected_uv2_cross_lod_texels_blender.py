@@ -1,0 +1,191 @@
+"""Native per-texel cross-LOD projection; no arbitrary cross-material fallback.
+
+Rasterize pixel centers in the target UV2 atlas, project in component-local
+space, sample qualified LOD0 baked maps. Boundary samples are counted separately.
+Unresolved pixels stay transparent, not silently replaced by self-bake data.
+"""
+import json
+import math
+import sys
+from pathlib import Path
+from collections import Counter
+import bpy
+import numpy as np
+from mathutils import Vector
+from mathutils.bvhtree import BVHTree
+sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
+from asset_factory.authored_mesh_contract import unpack,rows
+from asset_factory.connected_uv2_projection_parts import inventory,pair
+from asset_factory.connected_uv2_intelligent_projection_blender import (RIMS,ring_frame,radial,cabin_chart,
+    cabin_anchored,curved_longitudinal,candidate)
+from asset_factory.connected_uv2_specialized_extra_holdout_blender import adjacent_chart
+from asset_factory.connected_uv2_projection_policy import select,RANGES,MIN_AUTHORED_DOT
+from asset_factory.legacy_authored_chain import require
+from asset_factory.build import digest
+
+RES=2048
+CHANNELS=("albedo","roughness","metallic","ao")
+
+def load_uv(path):
+    doc,buf=unpack(path.read_bytes())
+    a=inventory(doc,buf)
+    for node in doc["nodes"]:
+        for prim in doc["meshes"][node["mesh"]]["primitives"]:
+            key=(node["name"],doc["materials"][prim["material"]]["name"])
+            part=a["parts"][key]
+            uv=rows(doc,buf,prim["attributes"]["TEXCOORD_1"],2)
+            part.setdefault("uv2",[]).extend((u,1-v) for u,v in uv)
+    for part in a["parts"].values():
+        require(len(part["uv2"])==len(part["positions"]),"UV2 vertex count")
+    return a
+
+def raster(uv):
+    points=np.asarray(uv,dtype=np.float64)*RES
+    lo=np.maximum(0,np.floor(points.min(axis=0)).astype(int))
+    hi=np.minimum(RES-1,np.ceil(points.max(axis=0)).astype(int))
+    x,y=np.meshgrid(np.arange(lo[0],hi[0]+1)+.5,np.arange(lo[1],hi[1]+1)+.5)
+    a,b,c=points;u=b-a;v=c-a
+    det=u[0]*v[1]-u[1]*v[0]
+    require(abs(det)>1e-10,"degenerate target UV2")
+    qx=x-a[0];qy=y-a[1]
+    wb=(qx*v[1]-qy*v[0])/det;wc=(u[0]*qy-u[1]*qx)/det;wa=1-wb-wc
+    inside=(wa>=0)&(wb>=0)&(wc>=0)
+    interior=inside.copy()
+    for weight,edge in ((wa,c-b),(wb,c-a),(wc,b-a)):
+        interior &= weight*abs(det)>.25*np.linalg.norm(edge)
+    iy,ix=np.nonzero(inside)
+    return iy+lo[1],ix+lo[0],np.stack((wa[iy,ix],wb[iy,ix],wc[iy,ix]),axis=1),interior[iy,ix]
+
+def read_map(path,color):
+    im=bpy.data.images.load(str(path),check_existing=False)
+    try:
+        im.colorspace_settings.name="sRGB" if color else "Non-Color"
+        require(tuple(im.size)==(RES,RES),"LOD0 texture dimensions")
+        pixels=np.empty(RES*RES*4,dtype=np.float32);im.pixels.foreach_get(pixels)
+        require(np.isfinite(pixels).all(),"nonfinite source map")
+        return pixels.reshape(RES,RES,4)
+    finally:bpy.data.images.remove(im)
+
+def sample(image,uv):
+    # Bilinear interpolation in linear data, respecting validity of source
+    # texels. Renormalize only valid taps; reject missing source neighborhoods.
+    x,y=np.asarray(uv).T*RES-.5
+    x=np.clip(x,0,RES-1);y=np.clip(y,0,RES-1)
+    ix=x.astype(int);iy=y.astype(int);dx=x-ix;dy=y-iy
+    acc=np.zeros((len(x),4),np.float32);total=np.zeros(len(x),np.float32)
+    for ox,oy,w in ((0,0,(1-dx)*(1-dy)),(1,0,dx*(1-dy)),(0,1,(1-dx)*dy),(1,1,dx*dy)):
+        p=image[np.minimum(iy+oy,RES-1),np.minimum(ix+ox,RES-1)]
+        w=w*(p[:,3]>.5)
+        acc+=p*w[:,None];total+=w
+    valid=total>1e-8
+    acc[valid]/=total[valid,None];acc[:,3]=valid
+    return acc,valid
+
+def save_map(output,name,data):
+    im=bpy.data.images.new(name,width=RES,height=RES,alpha=True)
+    try:
+        im.colorspace_settings.name="sRGB" if name=="albedo" else "Non-Color"
+        im.pixels.foreach_set(data.ravel())
+        im.filepath_raw=str(output/(name+".png"));im.file_format="PNG";im.save()
+        path=output/(name+".png")
+        require(path.is_file() and path.stat().st_size>0,"missing projected map")
+        return {"sha256":digest(path),"bytes":path.stat().st_size}
+    finally:bpy.data.images.remove(im)
+
+def project_part(key,h,l,others_h,others_l,owner,uv_map,interior):
+    high={**h,"positions":[Vector(p) for p in h["positions"]],"normals":[Vector(n) for n in h["normals"]]}
+    hp=high["positions"];diag=float(np.linalg.norm(np.ptp(np.asarray(h["positions"]),axis=0)))
+    require(diag>0,"source extent")
+    tree=BVHTree.FromPolygons(hp,h["faces"],all_triangles=True,epsilon=0)
+    rim=key[0] in RIMS and key[1]=="alloy"
+    cabin=key[0]=="Canopy" and key[1] in ("paint","glass") and bool(others_h) and bool(others_l)
+    if rim:sc,tc=ring_frame(high,diag),ring_frame(l,diag)
+    elif cabin:sc,tc=cabin_chart(h,others_h),cabin_chart(l,others_l)
+    else:sc=tc=None
+    # Exact oriented triangle match is a vectorized fast path; only identical
+    # positions AND authored normals qualify, irrespective of vertex ordering.
+    def corner(part,i):return tuple(part["positions"][i])+tuple(part["normals"][i])
+    exact={}
+    for fi,f in enumerate(h["faces"]):
+        cs=tuple(corner(h,i) for i in f)
+        for shift in range(3):
+            k=cs[shift:]+cs[:shift]
+            exact.setdefault(k,[]).append(tuple(h["uv2"][f[(shift+j)%3]] for j in range(3)))
+    counts=Counter();examples=[];maxdist=0.
+    for fi,face in enumerate(l["faces"]):
+        y,x,weights,inside=raster([l["uv2"][i] for i in face])
+        # Adjacent triangles can share a pixel center exactly on their edge;
+        # an interior collision is never acceptable.
+        require(not np.any(inside & interior[y,x]),"overlapping interior texels")
+        interior[y,x]|=inside
+        free=~owner[y,x];y,x,weights,inside=y[free],x[free],weights[free],inside[free]
+        owner[y,x]=True
+        counts["texels"]+=len(x);counts["interior"]+=int(inside.sum())
+        matches=exact.get(tuple(corner(l,i) for i in face),[])
+        if matches and all(m==matches[0] for m in matches):
+            uv_map[y,x]=weights@np.asarray(matches[0])
+            counts["exact"]+=len(x);continue
+        pos=np.asarray([l["positions"][i] for i in face]);ns=np.asarray([l["normals"][i] for i in face])
+        pts=weights@pos;norms=weights@ns
+        face_n=Vector(pos[1]-pos[0]).cross(Vector(pos[2]-pos[0])).normalized()
+        for i,(point,normal) in enumerate(zip(pts,norms)):
+            p=Vector(point);n=Vector(normal).normalized()
+            nearest=tree.find_nearest(p)
+            hits=[]
+            if nearest[0] is not None and nearest[3]<=diag*1e-6:
+                raw=[(nearest,"coincident")]
+            else:raw=[(tree.ray_cast(p,d,diag*RANGES[-1]),tag) for d,tag in ((n,"ray+"),(-n,"ray-"))]
+            for hit,tag in raw:
+                if hit[0] is None:continue
+                try:c=candidate(hit,high,n,diag,tag)
+                except ValueError:continue
+                if c["geometric_dot"]>=0 and c["authored_dot"]>=MIN_AUTHORED_DOT:hits.append(c)
+            out=select(hits,RANGES[-1])
+            if out["status"]=="NO_CANDIDATE":
+                try:
+                    if rim:_,hits,_=radial(p,n,fi,sc,tc,high,diag)
+                    elif cabin:
+                        hits,_=cabin_anchored(p,n,fi,weights[i],face_n,high,sc,tc,diag,tree,curved_longitudinal)
+                        if not hits:hits,_=adjacent_chart(p,n,fi,weights[i],face_n,high,sc,tc,diag)
+                    else:hits=[]
+                    out=select([c for c in hits if c["geometric_dot"]>=0],RANGES[-1])
+                except ValueError:out={"status":"NO_CANDIDATE"}
+            if out["status"]!="CANDIDATE":
+                counts[out["status"]]+=1;counts["interior_unresolved"]+=int(inside[i])
+                if len(examples)<8:examples.append({"face":fi,"pixel":[int(x[i]),int(y[i])],"reason":out["status"]})
+                continue
+            c=out["candidate"];f=h["faces"][c["face"]]
+            uv_map[y[i],x[i]]=np.asarray(c["barycentric"])@np.asarray([h["uv2"][j] for j in f])
+            counts[c["direction"]]+=1;maxdist=max(maxdist,c["distance_fraction"])
+    return {"component":key[0],"material":key[1],"counts":dict(counts),"max_distance_fraction":maxdist,"examples":examples}
+
+def main():
+    src,dst,maps,ao,out=map(Path,sys.argv[sys.argv.index("--")+1:]);out.mkdir()
+    a,b=load_uv(src),load_uv(dst);keys=pair(a,b);hashes=[digest(src),digest(dst)]
+    owner=np.zeros((RES,RES),bool);interior=owner.copy()
+    uv_map=np.full((RES,RES,2),np.nan,np.float32);parts=[]
+    for k in keys:
+        others=lambda asset:[(j[1],v) for j,v in asset["parts"].items() if j[0]==k[0] and j!=k]
+        parts.append(project_part(k,a["parts"][k],b["parts"][k],others(a),others(b),owner,uv_map,interior))
+    valid=np.isfinite(uv_map).all(axis=2)
+    require(not np.any(valid & ~owner),"projection outside target")
+    y,x=np.nonzero(valid);channels={}
+    input_maps={c:ao if c=="ao" else maps/(c+".png") for c in CHANNELS}
+    input_hashes={k:digest(v) for k,v in input_maps.items()}
+    for c,path in input_maps.items():
+        image=read_map(path,c=="albedo")
+        data,ok=sample(image,uv_map[y,x])
+        result=np.zeros((RES,RES,4),np.float32);result[y,x]=data
+        channels[c]=save_map(out,c,result)|{"unresolved_source_samples":int((~ok).sum()),
+            "missing_interior_samples":int((~ok & interior[y,x]).sum())}
+    missing=int((interior & ~valid).sum())
+    result={"status":"PASS" if missing==0 and all(v["missing_interior_samples"]==0 for v in channels.values()) else "FAIL",
+        "source_target_hashes":hashes,"input_maps":input_hashes,"resolution":RES,"texels":int(owner.sum()),
+        "interior_texels":int(interior.sum()),"mapped_texels":int(valid.sum()),"unresolved_texels":int((owner & ~valid).sum()),
+        "unresolved_interior":missing,"components":parts,"channels":channels,
+        "normal_transfer":"NOT_RUN","padding":"NOT_RUN","scope":"LOD0 scalar/color/occlusion per-pixel experimental transfer"}
+    require(hashes==[digest(src),digest(dst)] and input_hashes=={k:digest(v) for k,v in input_maps.items()},"cross-LOD input mutation")
+    (out/"receipt.json").write_text(json.dumps(result,sort_keys=True,allow_nan=False))
+    print("APEX_CROSS_LOD_TEXELS "+json.dumps(result,sort_keys=True,allow_nan=False),flush=True)
+
+if __name__=="__main__":main()
