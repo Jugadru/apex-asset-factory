@@ -315,11 +315,15 @@ def main():
             result["intelligent_projection"]={"status":"MEASURED","pairs":rows,"promotion":"BLOCKED"}
             require(all(r["specialized_extra_holdout"]["status"]=="PASS" for r in rows),
                     "specialized extra holdout unresolved")
+            require(all(r["extra_holdout_regression"]["status"]=="PASS" for r in rows),
+                    "specialized extra holdout historical measurement drift")
             if args.family=="2012":
                 diagnostic=[c["raw_export_diagnostic"] for r in rows for c in r["steering_vehicle_copies"] if c["level"]==1]
                 require(len(diagnostic)==1 and diagnostic[0]["status"]=="MEASURED"
                         and diagnostic[0].get("explicit_qualification")=="PASS",
                         "seat export determinism diagnostic failed")
+                require(diagnostic[0].get("bevel_experiment",{}).get("status")=="MEASURED",
+                        "bevel stage diagnosis incomplete")
                 require(all(c["previous_visual_gate"]["status"]=="PASS" for r in rows
                             for c in r["steering_vehicle_copies"]),
                         "visual localization receipt drift")
