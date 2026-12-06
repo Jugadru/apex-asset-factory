@@ -189,10 +189,16 @@ def investigate(args,original,work):
     detail=seat_compare(seat,seat_rows(paths["default-a"],budget))
     all_components=component_differences(files["default-a"],files["serial-a"],paths["default-a"],paths["serial-a"],budget)
     bevel=bevel_experiment(args,work,request,budget)
+    from asset_factory.connected_uv2_uv0_history import investigate as uv_probe
+    observed={k:v for k,v in paths.items() if k.startswith(("default-","serial-"))}
+    observed.update({"bevel-"+k:work/"bevel-stages"/(k+".glb")
+                     for k in ("default-a","default-b","serial-a","serial-b")})
+    observed.update({"paired-"+k:paths[k] for k in ("explicit-a-base-a","explicit-b-base-a")})
+    uv=uv_probe(args,work,request,budget,original,observed,historical)
     require(digest(original)==original_sha and digest(request)==request_sha,"raw export probe mutated source")
     receipt={"status":"MEASURED","explicit_qualification":"PASS" if gate else "FAIL","source_sha256":original_sha,"modes":reports,
              "default_vs_serial":compare(files["default-a"],files["serial-a"]),
-             "seat_detail":detail,"all_component_drift":all_components,"bevel_experiment":bevel,
+             "seat_detail":detail,"all_component_drift":all_components,"bevel_experiment":bevel,"uv0_stage_probe":uv,
              "historical_raw_sha256":historical,
              "historical_raw_reproduced":any(v["sha256"]==historical for v in files.values()),
              "promotion":"BLOCKED","scope":"raw exporter diagnosis only; no baseline replacement"}
