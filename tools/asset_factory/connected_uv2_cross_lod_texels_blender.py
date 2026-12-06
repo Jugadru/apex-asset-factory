@@ -159,7 +159,21 @@ def project_part(key,h,l,others_h,others_l,owner,uv_map,interior):
             counts[c["direction"]]+=1;maxdist=max(maxdist,c["distance_fraction"])
     return {"component":key[0],"material":key[1],"counts":dict(counts),"max_distance_fraction":maxdist,"examples":examples}
 
+def controls():
+    # A single pixel-sized chart checks coordinate convention, interpolation,
+    # and coverage without relying on any vehicle or baked image.
+    uv=np.asarray(((0,0),(4/RES,0),(0,4/RES)))
+    y,x,w,inside=raster(uv)
+    require(len(x)>0 and np.allclose(w.sum(axis=1),1) and np.all(w>=0),"raster control")
+    require(np.allclose(w@uv,np.stack(((x+.5)/RES,(y+.5)/RES),axis=1)),"pixel-center reconstruction")
+    image=np.zeros((RES,RES,4),np.float32)
+    image[0,0]=(.25,.5,.75,1)
+    data,ok=sample(image,np.asarray(((.5/RES,.5/RES),(10.5/RES,10.5/RES))))
+    require(ok.tolist()==[True,False] and np.allclose(data[0],(.25,.5,.75,1)),"source sampling validity control")
+    print("APEX_CROSS_LOD_TEXEL_CONTROLS PASS",flush=True)
+
 def main():
+    controls()
     src,dst,maps,ao,out=map(Path,sys.argv[sys.argv.index("--")+1:]);out.mkdir()
     a,b=load_uv(src),load_uv(dst);keys=pair(a,b);hashes=[digest(src),digest(dst)]
     owner=np.zeros((RES,RES),bool);interior=owner.copy()
