@@ -1,6 +1,7 @@
 """Investigate raw Blender export byte drift without changing original assets."""
 import json
 import hashlib
+from pathlib import Path
 from collections import Counter
 from asset_factory.build import HERE,digest
 from asset_factory.validate_glb import inspect
@@ -43,13 +44,15 @@ def compare(a,b):
             "ordered_corner_drift":order,"triangles_exact":a["triangles"]==b["triangles"]}
 
 
-def seat_rows(path,budget):
+def component_rows(path,budget,name):
     _,doc,decoded=inspect(path,budget)
-    node=next(n for n in doc["nodes"] if n["name"]=="Cockpit_Seat")
+    node=next(n for n in doc["nodes"] if n["name"]==name)
     prim,=doc["meshes"][node["mesh"]]["primitives"]
     pos,norm,uv=(decoded[prim["attributes"][k]] for k in ATTRS)
     ids=[r[0] for r in decoded[prim["indices"]]]
     return [tuple((pos[i],norm[i],uv[i]) for i in ids[j:j+3]) for j in range(0,len(ids),3)]
+
+def seat_rows(path,budget):return component_rows(path,budget,"Cockpit_Seat")
 
 def seat_compare(a,b):
     def canonical(tri):return min(tri[i:]+tri[:i] for i in range(3))
@@ -75,6 +78,65 @@ def seat_compare(a,b):
             "removed_edges":[[k,v] for k,v in sorted((ea-eb).items())],
             "added_edges":[[k,v] for k,v in sorted((eb-ea).items())],
             "attribute_set_exact":pa==pb}
+
+def component_differences(a,b,pa,pb,budget):
+    delta=compare(a,b)
+    detail={}
+    for key in delta["oriented_corner_drift"]:
+        name=key.rsplit("/",1)[0]
+        detail[key]=seat_compare(component_rows(pa,budget,name),component_rows(pb,budget,name))
+    return delta|{"component_details":detail}
+
+def bevel_experiment(args,work,request,budget):
+    import os
+    import platform
+    sub=work/"bevel-stages";sub.mkdir()
+    source_hash=digest(request)
+    modes={}
+    for name,threads in (("default",[]),("serial",["--threads","1"])):
+        for trial in ("a","b"):
+            k=name+"-"+trial;out=sub/(k+".glb")
+            strict_log(run([args.blender,"--background","--factory-startup",*threads,
+                "--python-exit-code","1","--python",str(HERE/"connected_uv2_bevel_determinism_blender.py"),
+                "--",str(request),str(out)],sub,sub/(k+".log"),180))
+            paths={suffix:sub/(k+suffix+".glb") for suffix in ("","-repeat","-candidate","-candidate-repeat","-restored")}
+            docs={suffix:describe(p,budget) for suffix,p in paths.items()}
+            receipt=json.loads(out.with_suffix(".json").read_text())
+            base=docs[""];candidate=docs["-candidate"]
+            delta=component_differences(base,candidate,paths[""],paths["-candidate"],budget)
+            modes[k]={"paths":paths,"docs":docs,"stages":receipt["stages"],
+                "policies":receipt["policies"],"intervention":delta,
+                "original_repeat":compare(base,docs["-repeat"]),
+                "candidate_repeat":compare(candidate,docs["-candidate-repeat"]),
+                "restored":compare(base,docs["-restored"])}
+    def stage_compare(x,y):
+        out={}
+        for name in sorted(set(x)|set(y)):
+            for stage in sorted(set(x.get(name,{}))|set(y.get(name,{}))):
+                a=x.get(name,{}).get(stage,{});b=y.get(name,{}).get(stage,{})
+                delta=[k for k in sorted(set(a)|set(b)) if a.get(k)!=b.get(k)]
+                if delta:out.setdefault(name,{})[stage]=delta
+        return out
+    comparisons={}
+    for x,y in (("default-a","default-b"),("serial-a","serial-b"),("default-a","serial-a")):
+        a,b=modes[x],modes[y]
+        comparisons[x+"/"+y]={
+            "stages":stage_compare(a["stages"],b["stages"]),
+            "original":component_differences(a["docs"][""],b["docs"][""],a["paths"][""],b["paths"][""],budget),
+            "candidate":component_differences(a["docs"]["-candidate"],b["docs"]["-candidate"],a["paths"]["-candidate"],b["paths"]["-candidate"],budget)}
+    rows={k:{a:b for a,b in v.items() if a not in ("paths","docs","stages")} for k,v in modes.items()}
+    # Candidate identity is deliberately a separate diagnostic, not a new
+    # historical baseline. Exact corner differences are never normalized away.
+    require(digest(request)==source_hash,"bevel probe request mutated")
+    cpu=Path("/proc/cpuinfo").read_text(errors="replace").split("\n\n")[0]
+    receipt={"status":"MEASURED","cpu":{k:v.strip() for l in cpu.splitlines() if ":" in l
+               for k,v in [l.split(":",1)] if k.strip() in ("vendor_id","model name","flags")},
+        "platform":platform.platform(),"affinity":sorted(os.sched_getaffinity(0)),
+        "comparisons":comparisons,"runs":rows,"promotion":"BLOCKED"}
+    (sub/"receipt.json").write_text(json.dumps(receipt,sort_keys=True,allow_nan=False))
+    # Bound log size: print exact deltas for any changed component.
+    print("APEX_BEVEL_DETERMINISM "+json.dumps(receipt,sort_keys=True,allow_nan=False),flush=True)
+    return receipt
 
 def investigate(args,original,work):
     work.mkdir()
@@ -125,10 +187,13 @@ def investigate(args,original,work):
         gate=gate and v["seat_detail"]["position_set_exact"]
     reports["explicit"]["qualification"]="PASS" if gate else "FAIL"
     detail=seat_compare(seat,seat_rows(paths["default-a"],budget))
+    all_components=component_differences(files["default-a"],files["serial-a"],paths["default-a"],paths["serial-a"],budget)
+    bevel=bevel_experiment(args,work,request,budget)
     require(digest(original)==original_sha and digest(request)==request_sha,"raw export probe mutated source")
     receipt={"status":"MEASURED","explicit_qualification":"PASS" if gate else "FAIL","source_sha256":original_sha,"modes":reports,
              "default_vs_serial":compare(files["default-a"],files["serial-a"]),
-             "seat_detail":detail,"historical_raw_sha256":historical,
+             "seat_detail":detail,"all_component_drift":all_components,"bevel_experiment":bevel,
+             "historical_raw_sha256":historical,
              "historical_raw_reproduced":any(v["sha256"]==historical for v in files.values()),
              "promotion":"BLOCKED","scope":"raw exporter diagnosis only; no baseline replacement"}
     (work/"receipt.json").write_text(json.dumps(receipt,indent=2,allow_nan=False))
