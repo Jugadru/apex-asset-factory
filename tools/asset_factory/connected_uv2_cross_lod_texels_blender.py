@@ -147,6 +147,27 @@ def oriented_recovery(tree,p,n,face_n,high,diag,patches,allowed=None):
     # Disconnected or nonplanar contenders still go through ambiguity checks.
     return select(list(representatives.values()),RANGES[-1])
 
+def support_plane_recovery(tree,p,n,face_n,high,diag,patches,allowed=None):
+    # A removed bevel leaves the original box support plane unchanged.
+    # Require the source triangle to lie on that same oriented plane.
+    # Unlike a nearest-bevel tie-break, this identifies the actual face
+    # being simplified and rejects a parallel face displaced in depth.
+    representatives={}
+    eps=diag*1e-6
+    for hit in tree.find_nearest_range(p,diag*RANGES[-1]):
+        fi=hit[2]
+        if allowed is not None and fi not in allowed:continue
+        if face_n.dot(hit[1].normalized())<1-1e-6:continue
+        if any(abs(face_n.dot(high["positions"][i]-p))>eps for i in high["faces"][fi]):continue
+        try:c=candidate(hit,high,n,diag,"support_plane")
+        except ValueError:continue
+        if c["geometric_dot"]<0 or c["authored_dot"]<MIN_AUTHORED_DOT:continue
+        key=patches[fi];old=representatives.get(key)
+        if old is None or (c["distance_fraction"],-c["authored_dot"],c["face"])<(old["distance_fraction"],-old["authored_dot"],old["face"]):
+            representatives[key]=c
+    out=select(list(representatives.values()),RANGES[-1])
+    return out|{"support_patches":len(representatives)}
+
 def cabin_allowed(high,source_chart,target_chart):
     if source_chart is None or target_chart is None:return {}
     def edges(fi):
@@ -243,6 +264,10 @@ def project_part(key,h,l,others_h,others_l,owner,uv_map,interior):
                     alternative=oriented_recovery(tree,p,n,face_n,high,diag,patches,allowed)
                     if alternative["status"]=="CANDIDATE":out=alternative
                     elif alternative["status"]=="AMBIGUOUS":out=alternative
+                    if out["status"]!="CANDIDATE" and not rim and not cabin:
+                        support=support_plane_recovery(tree,p,n,face_n,high,diag,patches,allowed)
+                        counts["support_plane_trials"]+=1
+                        if support["status"]=="CANDIDATE":out=support
                 if out["status"]=="CANDIDATE":counts["recovered_"+initial]+=1
             if out["status"]!="CANDIDATE":
                 counts[out["status"]]+=1;counts["interior_unresolved"]+=int(inside[i])
@@ -294,6 +319,21 @@ def controls():
     patches=planar_patches(h)
     require(patches==[0,1] and oriented_recovery(tree,Vector((.2,.2,0)),n,n,h,1.,patches)["status"]=="AMBIGUOUS",
             "disconnected parallel surface ambiguity control")
+    # Coplanar support identifies the original face, not nearby bevel or
+    # another parallel sheet. The point is beyond the shortened face edge.
+    ps=[Vector(v) for v in ((0,0,0),(1,0,0),(0,1,0),(0,0,-.001),(1,0,-.001),(0,1,-.001))]
+    h={"positions":ps,"normals":[n.copy() for _ in ps],"faces":[(0,1,2),(3,4,5)]}
+    tree=BVHTree.FromPolygons(ps,h["faces"],all_triangles=True,epsilon=0)
+    patches=planar_patches(h);p=Vector((.51,.51,0))
+    proof=support_plane_recovery(tree,p,n,n,h,1.,patches)
+    require(proof["status"]=="CANDIDATE" and proof["candidate"]["face"]==0 and proof["support_patches"]==1,
+            "exact support-plane control")
+    require(support_plane_recovery(tree,p,n,n,h,1.,patches,{1})["status"]=="NO_CANDIDATE",
+            "parallel displaced face rejection")
+    require(support_plane_recovery(tree,p,-n,-n,h,1.,patches)["status"]=="NO_CANDIDATE",
+            "support-plane reverse orientation rejection")
+    require(support_plane_recovery(tree,Vector((.8,.8,0)),n,n,h,1.,patches)["status"]=="NO_CANDIDATE",
+            "support-plane distance rejection")
     print("APEX_CROSS_LOD_TEXEL_CONTROLS PASS",flush=True)
 
 def main():
