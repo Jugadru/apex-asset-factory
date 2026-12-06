@@ -324,6 +324,8 @@ def main():
                         "seat export determinism diagnostic failed")
                 require(diagnostic[0].get("bevel_experiment",{}).get("status")=="MEASURED",
                         "bevel stage diagnosis incomplete")
+                require(diagnostic[0].get("uv0_stage_probe",{}).get("status")=="MEASURED",
+                        "UV0 stage provenance diagnosis incomplete")
                 require(all(c["previous_visual_gate"]["status"]=="PASS" for r in rows
                             for c in r["steering_vehicle_copies"]),
                         "visual localization receipt drift")
