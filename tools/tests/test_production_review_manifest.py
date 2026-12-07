@@ -1,9 +1,10 @@
 import sys
 import struct
+import copy
 import unittest
 from pathlib import Path
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
-from asset_factory.production_review_manifest import validate_levels,validate_material_uv0,inspect_review_glb
+from asset_factory.production_review_manifest import validate_levels,validate_material_uv0,inspect_review_glb,articulation,verify_articulation,CORNERS,SPIN
 from asset_factory.material_factory import glb,png
 from asset_factory.authored_mesh_contract import unpack
 
@@ -75,3 +76,35 @@ class FinalGLBTests(unittest.TestCase):
             if case=="uv":d["materials"][0]["normalTexture"]["texCoord"]=1
             with self.subTest(case=case),self.assertRaises(ValueError):
                 inspect_review_glb(glb(d,b),budget)
+
+class ArticulationTests(unittest.TestCase):
+    def fixture(self):
+        parts={"transforms":{},"roots":[],"parts":{}}
+        for corner in CORNERS:
+            for prefix in SPIN+("Caliper",):
+                name=prefix+"_"+corner
+                parts["roots"].append(name)
+                parts["transforms"][name]={"matrix":None,"scale":[1,1,1],"children":[],
+                    "translation":[1 if corner.startswith("R") else -1,.3,2 if corner.endswith("_F") else -2],
+                    "rotation":[0,0,-2**-.5,2**-.5]}
+                parts["parts"][(name,"rubber")]={"positions":[(.3,0,0)]}
+        return parts
+    def test_independent_spin_and_steering(self):
+        result=articulation(self.fixture())
+        self.assertEqual(len(result),4)
+        for key,r in result.items():
+            self.assertEqual(len(r["spin"]),6)
+            self.assertNotIn(r["caliper"],r["spin"])
+            self.assertEqual(len(r["steering"]),7 if key.endswith("_F") else 0)
+            self.assertEqual(len(r["suspension"]),7)
+        verify_articulation(result,copy.deepcopy(result))
+    def test_reject_pivot_axis_missing_and_radius(self):
+        for case in ("pivot","axis","missing"):
+            p=self.fixture()
+            if case=="pivot":p["transforms"]["Caliper_L_F"]["translation"][0]+=.01
+            if case=="axis":p["transforms"]["Rim_L_F"]["rotation"]=[0,0,0,1]
+            if case=="missing":p["roots"].remove("Hub_L_F")
+            with self.subTest(case=case),self.assertRaises(ValueError):articulation(p)
+        original=articulation(self.fixture());p=self.fixture()
+        p["parts"][("Wheel_L_F","rubber")]["positions"]=[(.31,0,0)]
+        with self.assertRaises(ValueError):verify_articulation(original,articulation(p))
