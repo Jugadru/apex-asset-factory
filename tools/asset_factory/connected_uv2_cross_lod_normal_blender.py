@@ -8,8 +8,10 @@ sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
 from asset_factory.connected_uv2_cross_lod_texels_blender import (RES,load_uv,pair,project_part,
     read_map,sample,save_map,raster)
 from asset_factory.connected_uv2_cross_lod_normal_frames import basis,transport,controls as frame_controls
+from asset_factory.connected_uv2_frame_audit import blender_comparison
 from asset_factory.connected_uv2_exact_mikk import frames
 from asset_factory.connected_uv2_chart_mips import chart_ids,padding_plan,pad,mip_step,controls as mip_controls
+from asset_factory.connected_uv2_mip_footprints import audit_pyramid,controls as footprint_controls
 from asset_factory.build import digest
 from asset_factory.legacy_authored_chain import require
 
@@ -24,7 +26,7 @@ def save_level(out,name,data):
     finally:bpy.data.images.remove(im)
 
 def main():
-    frame_controls();mip_controls()
+    frame_controls();mip_controls();footprint_controls()
     print("APEX_NORMAL_MIP_CONTROLS PASS",flush=True)
     src,dst,normal_path,scalar_dir,library,out=map(Path,sys.argv[sys.argv.index("--")+1:])
     out.mkdir();a,b=load_uv(src),load_uv(dst);keys=pair(a,b)
@@ -36,10 +38,11 @@ def main():
     uv_map=np.full((RES,RES,2),np.nan,np.float32)
     normal=np.zeros((RES,RES,4),np.float32)
     errors=np.zeros((RES,RES),np.float32);negative=owner.copy()
-    labels=np.zeros((RES,RES),np.int32);offset=0;rows=[]
+    labels=np.zeros((RES,RES),np.int32);offset=0;rows=[];frame_audit=[]
     for k in keys:
         h,l=a["parts"][k],b["parts"][k]
         hf,lf=frames(h,library),frames(l,library)
+        frame_audit.append({"component":list(k),"source":blender_comparison(h,hf),"target":blender_comparison(l,lf)})
         charts=chart_ids(l)
         def callback(fi,y,x,weights,source_faces,source_weights,uv):
             if not len(x):return
@@ -63,11 +66,18 @@ def main():
             "frame_backend":"reference-mikktspace-3e895b4","normal":normal_receipt,"texels":int(owner.sum()),"negative_z":neg_count,
             "negative_z_interior":int((negative&interior).sum()),"max_roundtrip_deg":float(errors[owner].max()),
             "p95_roundtrip_deg":float(np.percentile(errors[owner],95)),
-            "chart_count":offset,"padding":"NOT_RUN","mipmaps":"NOT_RUN","promotion":"BLOCKED"}
+            "blender_frame_audit":frame_audit,"chart_count":offset,"padding":"NOT_RUN","mipmaps":"NOT_RUN","promotion":"BLOCKED"}
     # Signed vectors below the target hemisphere cannot be silently encoded
     # into Godot's standard positive-Z RG normal decode.
     if not neg_count and result["max_roundtrip_deg"]<=1.5:
         dest,sy,sx,stats=padding_plan(labels)
+        footprint=audit_pyramid(labels,dest)
+        # Candidate radius 4: measured only, never replace radius 2 for existing gate.
+        alt,alt_y,alt_x,alt_stats=padding_plan(labels,radius=4)
+        alternative=audit_pyramid(labels,alt)
+        del alt,alt_y,alt_x
+        result["filter_footprints"]={"status":"MEASURED","radius2":footprint,"radius4":alternative,
+            "radius4_padding":alt_stats,"runtime_qualification":"NOT_RUN"}
         padded=out/"padded";padded.mkdir()
         result["padding"]=stats|{"status":"PASS","channels":{}}
         result["mipmaps"]={"status":"MEASURED","channels":{},"runtime_safe_levels":"NOT_QUALIFIED"}

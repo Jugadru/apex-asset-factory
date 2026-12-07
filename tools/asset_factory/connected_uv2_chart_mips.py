@@ -60,10 +60,10 @@ def mip_step(image,labels,normal=False):
     p=image.reshape(h//2,2,w//2,2,4).transpose(0,2,1,3,4).reshape(h//2,w//2,4,4)
     valid=l>0
     lo=np.min(np.where(valid,l,np.iinfo(np.int32).max),axis=2);hi=l.max(axis=2)
-    mixed=(hi>0)&(lo!=hi)
-    out_labels=np.where(mixed,0,hi).astype(np.int32)
+    mixed=np.any(l==-1,axis=2)|((hi>0)&(lo!=hi))
+    out_labels=np.where(mixed,-1,np.maximum(hi,0)).astype(np.int32)
     out=np.sum(p*valid[...,None],axis=2)/np.maximum(valid.sum(axis=2),1)[...,None]
-    out[out_labels==0]=0
+    out[out_labels<=0]=0
     if normal:
         good=out_labels>0
         vec=out[good,:3]*2-1;length=np.linalg.norm(vec,axis=1)
@@ -80,4 +80,6 @@ def controls():
     require(np.all(p[dest==1]==image[2,1]) and np.all(p[dest==2]==image[2,5]),"padding bleed control")
     l=np.array([[1,2],[1,2]],np.int32)
     _,labels,r=mip_step(np.ones((2,2,4),np.float32),l)
-    require(labels[0,0]==0 and r["mixed_chart_blocks"]==1,"mip mixed chart rejection")
+    require(labels[0,0]==-1 and r["mixed_chart_blocks"]==1,"mip mixed chart rejection")
+    _,labels,r=mip_step(np.ones((2,2,4),np.float32),np.array([[-1,3],[3,3]],np.int32))
+    require(labels[0,0]==-1 and r["mixed_chart_blocks"]==1,"inherited mip conflict rejection")

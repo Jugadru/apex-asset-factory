@@ -10,6 +10,7 @@ from asset_factory.connected_uv2_current_detail_transfer import native
 from asset_factory.connected_uv2_bake_fidelity import foreground_metrics
 from asset_factory.pixel_compare import _decode
 from asset_factory.connected_uv2_exact_mikk import build_library
+from asset_factory.connected_uv2_godot_frame_audit import audit as godot_frame_audit
 
 CHANNELS=("albedo","roughness","metallic","ao","normal")
 
@@ -33,7 +34,7 @@ def verify_maps(out,r):
             for m in chain:
                 require(m["size"]==[2048>>m["level"]]*2 and digest(out/f"mip{m['level']}"/(c+".png"))==m["sha256"],"mip PNG provenance")
 
-def lit(args,loc,editor,triangles,reference,cross):
+def lit(args,loc,editor,triangles,reference,cross,library):
     loc.mkdir()
     project=loc/"project";project.mkdir()
     for n in ("asset.glb","project.godot","asset.glb.import"):
@@ -49,13 +50,14 @@ def lit(args,loc,editor,triangles,reference,cross):
             out=loc/(route+"-"+trial);out.mkdir()
             log=strict_log(run(["xvfb-run","-a",args.godot,"--path",str(project),"--rendering-method","gl_compatibility",
                 "--audio-driver","Dummy","--script","res://connected_uv2_cross_lod_lit.gd","--",*map(str,paths),str(out)],
-                project,loc/(route+"-"+trial+".log"),120))
+                project,project/(route+"-"+trial+".log"),120))
             r=marker(log,"APEX_CROSS_LOD_LIT ")
             require(r["status"]=="PASS" and r["triangles"]==triangles and r["views"]==3 and r["mip"]==0,"lit native receipt")
             images={f"v{v}-{m}":_decode(out/f"v{v}-{m}.png",960,540) for v in range(3) for m in ("mask","lit")}
             trials.append((r,images))
         require(trials[0]==trials[1],"lit A/A drift")
         captures[route]=trials[0][1]
+    frame_audit=godot_frame_audit(loc/"self-a/frame-audit.json",library)
     metrics={}
     for v in range(3):
         key=f"v{v}-mask";mask=captures["self"][key]
@@ -66,7 +68,7 @@ def lit(args,loc,editor,triangles,reference,cross):
     # Initial experimental acceptance on identical target geometry. Cross-LOD
     # detail can intentionally differ from self-bake, so report separately.
     return {"status":"PASS" if all(m["mae_rgb8"]<=8 and m["p95_max_rgb8"]<=32 for m in metrics.values()) else "FAIL",
-            "metrics":metrics,"repeat":"PASS","mae_limit_rgb8":8,"p95_limit_rgb8":32,
+            "metrics":metrics,"godot_frame_audit":frame_audit,"repeat":"PASS","mae_limit_rgb8":8,"p95_limit_rgb8":32,
             "scope":"three lit views, fixed geometry and lights, base mip only","production_promotion":"BLOCKED"}
 
 def run_all(args,w,levels,pairs,baking,detail):
@@ -98,7 +100,7 @@ def run_all(args,w,levels,pairs,baking,detail):
                 reference=[base/(c+".png") for c in CHANNELS[:3]]+[
                     w/f"current-detail-transfer/ao-lod{level}/a/ao.png",selected_normal(w,baking["levels"][level])]
                 cross=[loc/"a/output/padded"/(c+".png") for c in CHANNELS]
-                row["lit"]=lit(args,loc/"lit",target,n,reference,cross)
+                row["lit"]=lit(args,loc/"lit",target,n,reference,cross,library)
                 if row["lit"]["status"]=="PASS":row["status"]="PASS"
         except Exception as exc:
             logs=sorted(loc.rglob("*.log"),key=lambda x:x.stat().st_mtime)

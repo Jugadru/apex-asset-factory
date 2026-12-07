@@ -55,6 +55,7 @@ func run() -> void:
     var surfaces:=0
     var triangles:=0
     var checks:Array=[]
+    var frame_rows:Array=[]
     shader.code=PBR_CODE
     for item in car.find_children("*","MeshInstance3D",true,false):
         var part:=item as MeshInstance3D
@@ -67,10 +68,22 @@ func run() -> void:
         first=false
         for i in range(mesh.get_surface_count()):
             var arrays:=mesh.surface_get_arrays(i)
-            var f:=frame_texture(corner_frames(arrays))
+            var tangent_frames:=corner_frames(arrays)
+            var f:=frame_texture(tangent_frames)
             if f==null:
                 quit(6)
                 return
+            if args[5].get_file()=="self-a":
+                var pos:Array=[]
+                var ns:Array=[]
+                var uv_data:Array=[]
+                for v:Vector3 in arrays[Mesh.ARRAY_VERTEX]:
+                    pos.append_array([v.x,v.y,v.z])
+                for v:Vector3 in arrays[Mesh.ARRAY_NORMAL]:
+                    ns.append_array([v.x,v.y,v.z])
+                for v:Vector2 in arrays[Mesh.ARRAY_TEX_UV2]:
+                    uv_data.append_array([v.x,v.y])
+                frame_rows.append({"component":str(part.name),"surface":i,"p":pos,"n":ns,"uv":uv_data,"ids":Array(arrays[Mesh.ARRAY_INDEX]),"frames":Array(tangent_frames)})
             var mat:=ShaderMaterial.new()
             mat.shader=shader
             mat.set_shader_parameter("frame_tex",f)
@@ -123,5 +136,12 @@ func run() -> void:
         if var_to_bytes(check[0].surface_get_arrays(check[1]))!=check[2]:
             quit(9)
             return
+    if args[5].get_file()=="self-a":
+        var file:=FileAccess.open(args[5].path_join("frame-audit.json"),FileAccess.WRITE)
+        if file==null:
+            quit(10)
+            return
+        file.store_string(JSON.stringify(frame_rows,"",true,true))
+        file.close()
     print("APEX_CROSS_LOD_LIT ",JSON.stringify({"status":"PASS","triangles":triangles,"surfaces":surfaces,"views":3,"mip":0}))
     quit(0)
