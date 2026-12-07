@@ -9,6 +9,7 @@ from asset_factory.connected_uv2_current_baking import select_sources
 from asset_factory.connected_uv2_current_detail_transfer import native
 from asset_factory.connected_uv2_bake_fidelity import foreground_metrics
 from asset_factory.pixel_compare import _decode
+from asset_factory.connected_uv2_exact_mikk import build_library
 
 CHANNELS=("albedo","roughness","metallic","ao","normal")
 
@@ -72,6 +73,7 @@ def run_all(args,w,levels,pairs,baking,detail):
     require(detail["status"]=="PASS" and len(detail["transfers"])==2,"normal transfer requires full scalar coverage")
     sources={i:(editor,n,sha) for i,editor,n,sha in select_sources(args,w,levels,pairs)}
     root=w/"current-normal-transfer";root.mkdir()
+    library=build_library(root)
     source_normal=selected_normal(w,baking["levels"][0])
     results=[]
     for level in (1,2):
@@ -84,7 +86,7 @@ def run_all(args,w,levels,pairs,baking,detail):
             for trial in ("a","b"):
                 start=time.monotonic()
                 r=native(args,loc/trial,"connected_uv2_cross_lod_normal_blender.py",
-                    (source/"asset.glb",target/"asset.glb",source_normal,scalar),"APEX_CROSS_LOD_NORMAL ")
+                    (source/"asset.glb",target/"asset.glb",source_normal,scalar,library),"APEX_CROSS_LOD_NORMAL ")
                 elapsed.append(round(time.monotonic()-start,3))
                 require(r["source_target_hashes"]==[sha,target_sha] and r["normal_source_sha256"]==digest(source_normal)
                     and r["texels"]==detail["transfers"][level-1]["texels"],"normal provenance or coverage drift")

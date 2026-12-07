@@ -9,7 +9,23 @@ concurrency:
   group: advanced-graphics-lab-${{ github.ref }}
   cancel-in-progress: true
 jobs:
+  exact-controls:
+    if: github.ref == 'refs/heads/lab/advanced-graphics'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+          ref: ${{ github.sha }}
+      - name: Pinned reference MikkTSpace C ABI controls
+        run: |
+          test "$(git hash-object labs/advanced_graphics/vendor/mikktspace/mikktspace.c)" = 0342ae0146f1e14854ad8d3309bbbc3d27adc9bc
+          test "$(git hash-object labs/advanced_graphics/vendor/mikktspace/mikktspace.h)" = 52c44a713c60ebff71133a41e0711bbf7199fc5e
+          gcc -std=c99 -O2 -fPIC -shared -ffp-contract=off -fno-fast-math labs/advanced_graphics/exact_mikk.c labs/advanced_graphics/vendor/mikktspace/mikktspace.c -lm -o "$RUNNER_TEMP/agl_exact_mikk.so"
+          python3 -I labs/advanced_graphics/test_exact_mikk.py "$RUNNER_TEMP/agl_exact_mikk.so"
   native:
+    needs: exact-controls
     if: github.ref == 'refs/heads/lab/advanced-graphics'
     runs-on: ubuntu-latest
     timeout-minutes: 60
