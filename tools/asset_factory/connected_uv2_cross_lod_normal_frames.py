@@ -19,7 +19,30 @@ def frames(part):
         n=np.asarray([tuple(x.vector) for x in mesh.corner_normals],np.float64)
         t=np.asarray([tuple(x.tangent) for x in mesh.loops],np.float64)
         sign=np.asarray([x.bitangent_sign for x in mesh.loops],np.float64)
-        require(np.allclose(n,np.asarray([part["normals"][i] for i in corners]),atol=2e-4),"authored normal drift")
+        authored=np.asarray([part["normals"][i] for i in corners],np.float64)
+        # Keep the original gate exactly; record actionable diagnostics before rejecting.
+        close=np.isclose(n,authored,atol=2e-4)
+        if not np.all(close):
+            delta=np.abs(n-authored)
+            bad=np.flatnonzero(~np.all(close,axis=1))
+            worst=int(np.unravel_index(np.argmax(delta),delta.shape)[0])
+            lengths=np.linalg.norm(authored,axis=1)
+            actual_lengths=np.linalg.norm(n,axis=1)
+            denom=lengths*actual_lengths
+            angles=np.full(len(n),np.nan)
+            valid=np.isfinite(denom)&(denom>1e-8)
+            angles[valid]=np.degrees(np.arccos(np.clip(
+                np.sum(n[valid]*authored[valid],axis=1)/denom[valid],-1,1)))
+            import json
+            print("APEX_AUTHORED_NORMAL_DRIFT "+json.dumps({
+                "corners":len(corners),"failed_corners":int(len(bad)),
+                "worst_corner":worst,"vertex":int(corners[worst]),
+                "face":worst//3,"max_component_error":float(delta.max()),
+                "max_angle_deg":float(np.nanmax(angles)) if valid.any() else None,
+                "authored_normal":authored[worst].tolist(),"blender_normal":n[worst].tolist(),
+                "authored_length_min":float(lengths.min()),"authored_length_max":float(lengths.max()),
+                "promotion":"BLOCKED"},sort_keys=True),flush=True)
+        require(np.allclose(n,authored,atol=2e-4),"authored normal drift")
         require(np.isfinite(t).all() and np.max(abs(np.linalg.norm(t,axis=1)-1))<.002 and
                 np.max(abs(np.sum(n*t,axis=1)))<.002 and np.all(abs(sign)==1),"invalid Mikk frames")
         b=np.cross(n,t)*sign[:,None]
