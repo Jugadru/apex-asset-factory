@@ -76,5 +76,6 @@ jobs:
             ${{ runner.temp }}/uv2-intelligent-projection-${{ matrix.family }}/current-detail-transfer/**/a/output/*.png
             ${{ runner.temp }}/uv2-intelligent-projection-${{ matrix.family }}/current-detail-transfer/**/*.log
             ${{ runner.temp }}/uv2-intelligent-projection-${{ matrix.family }}/production-review.json
+            ${{ runner.temp }}/uv2-intelligent-projection-${{ matrix.family }}/production-switch/*.log
           retention-days: 14
           if-no-files-found: warn
