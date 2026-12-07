@@ -1,6 +1,5 @@
 import sys
 import struct
-import copy
 import unittest
 from pathlib import Path
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
@@ -53,7 +52,7 @@ def fixture():
     uv=access([(0,0),(1,0),(0,1)],"VEC2",5126,"2f")
     ids=access([(0,),(1,),(2,)],"SCALAR",5123,"H")
     d["meshes"][0]["primitives"]=[{"attributes":{"POSITION":p,"NORMAL":n,"TANGENT":t,"TEXCOORD_0":uv,"TEXCOORD_1":uv},"indices":ids,"material":0}]
-    d["images"]=[{"bufferView":view(png(1,bytes([128,128,255]))),"mimeType":"image/png"}]
+    d["images"]=[{"bufferView":view(png(256,bytes([128,128,255])*(256*256))),"mimeType":"image/png"}]
     d["buffers"][0]["byteLength"]=len(b)
     return d,b
 
