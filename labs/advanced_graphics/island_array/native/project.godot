@@ -1,0 +1,4 @@
+[application]
+config/name="AGL-002.1 frame fixture"
+[rendering]
+renderer/rendering_method="gl_compatibility"
