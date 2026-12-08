@@ -1,0 +1,134 @@
+"""Bounded production-only identity diagnosis; no changes to the locked assets.
+
+Two independent default and two independent single-thread exports per affected
+level, all executed and retained as receipts. No retry-until-green, no mutation
+of a generated GLB and no release or artifact upload of candidate bytes.
+"""
+import hashlib
+import json
+import struct
+from types import SimpleNamespace
+from asset_factory.build import HERE,build,digest,read_request
+from asset_factory.validate_glb import inspect
+from asset_factory.uv_repair import repair
+from asset_factory.legacy_authored_chain import require
+from asset_factory.production_review_manifest import inspect_review_glb,articulation,verify_articulation
+from asset_factory.legacy_compat_chain import verify_compatibility_profile
+
+# From native level receipts of run 47890157754, source SHA 20d452a.
+# These are the pre-atlas repaired GLB digests, not substitute approval hashes.
+PRE_ATLAS={
+    ("gt",1):"8b0d1bca5805994d3d9121643dd5b10d8665a910e64cd611b564cc459fe80fdd",
+    ("endurance",0):"ba668a529ae7e63e5c3a73277d265e53f07a65e97a6554abe3b303af74c58b2c",
+    ("endurance",1):"1025b12594e99a691e8430a5b3eb6d6291248fb2bc2175b6ad7d876900c59c98",
+}
+TRIALS=(("default-a",None),("default-b",None),("serial-a",1),("serial-b",1))
+ATTRS=("POSITION","NORMAL","TEXCOORD_0")
+
+def primitives(doc,decoded):
+    result={}
+    for node in doc["nodes"]:
+        for prim in doc["meshes"][node["mesh"]]["primitives"]:
+            key=(node["name"],doc["materials"][prim["material"]]["name"])
+            require(key not in result,"duplicate raw component/material")
+            result[key]={k:decoded[prim["attributes"][k]] for k in ATTRS}
+            result[key]["indices"]=decoded[prim["indices"]]
+    return result
+
+def field_delta(a,b,field):
+    if len(a)!=len(b):return {"rows_a":len(a),"rows_b":len(b),"status":"COUNT_DRIFT"}
+    if field=="indices":
+        count=sum(x!=y for x,y in zip(a,b))
+        return {"changed_rows":count,"rows":len(a),"status":"DIFFERENT" if count else "EXACT"}
+    count=words=0;maximum=0.0;examples=[]
+    for i,(x,y) in enumerate(zip(a,b)):
+        changed=False
+        for j,(u,v) in enumerate(zip(x,y)):
+            aa,bb=struct.pack("<f",u),struct.pack("<f",v)
+            if aa!=bb:
+                changed=True;words+=1;maximum=max(maximum,abs(u-v))
+                if len(examples)<8:examples.append({"row":i,"axis":j,"a":aa.hex(),"b":bb.hex(),"delta":abs(u-v)})
+        count+=changed
+    return {"rows":len(a),"changed_rows":count,"changed_words":words,"max_abs_delta":maximum,
+            "examples":examples,"status":"DIFFERENT" if words else "EXACT"}
+
+def compare(a,b,budget):
+    qa,ad,ax=inspect(a,budget);qb,bd,bx=inspect(b,budget)
+    ap,bp=primitives(ad,ax),primitives(bd,bx)
+    require(ap.keys()==bp.keys(),"raw component/material coverage drift")
+    rows=[]
+    for key in sorted(ap):
+        fields={k:field_delta(ap[key][k],bp[key][k],k) for k in (*ATTRS,"indices")}
+        if any(v["status"]!="EXACT" for v in fields.values()):
+            rows.append({"component":key[0],"material":key[1],"fields":fields})
+    return {"sha_a":qa["sha256"],"sha_b":qb["sha256"],
+            "json_equal":ad==bd,"changed_document_keys":sorted(k for k in ad.keys()|bd.keys() if ad.get(k)!=bd.get(k)),
+            "changed_components":rows,"status":"EXACT" if qa["sha256"]==qb["sha256"] else "DIFFERENT"}
+
+def run_trials(args,w,expected,actual,locked_motion):
+    level=expected["level"];target=PRE_ATLAS[(args.family,level)]
+    request=HERE/("demo_wheel_"+args.family+".json")
+    budget=read_request(request)["triangle_budget"]
+    loc=w/"identity-diagnostics"/f"lod{level}";loc.mkdir(parents=True)
+    original=w/"source"/f"lod{level}"/"staging"/"asset.glb"
+    original_repaired=w/f"level{level}"/"baseline"/"repaired.glb"
+    result={"level":level,"locked_pre_atlas_sha256":target,
+            "original_raw_sha256":digest(original),"original_pre_atlas_sha256":digest(original_repaired),
+            "trials":[],"comparisons":{},"recovery":"NOT_NEEDED" if actual["sha256"]==expected["sha256"] else "NOT_RECOVERED",
+            "status":"INCONCLUSIVE","publication":"BLOCKED","promotion":"BLOCKED"}
+    paths={};eligible=[];recovered=None
+    try:
+        # Run every declared trial, independent of identity matches.
+        for label,threads in TRIALS:
+            trial={"name":label,"threads":"default" if threads is None else threads,"status":"FAIL"}
+            result["trials"].append(trial)
+            try:
+                source=loc/label
+                report=build(request,args.blender,args.godot,source,False,derived_lod=level,blender_threads=threads)
+                require(report["status"]=="BUILT","controlled build: "+str(report.get("error")))
+                raw=source/"staging"/"asset.glb"
+                repaired=loc/(label+"-repaired.glb")
+                rr=repair(raw,repaired,digest(raw),budget)
+                trial.update(raw_sha256=digest(raw),pre_atlas_sha256=rr["sha256"],
+                    raw_delta=compare(original,raw,budget),repair_delta=compare(original_repaired,repaired,budget),
+                    locked_pre_atlas_match=rr["sha256"]==target,status="PASS")
+                paths[label]=raw
+                if rr["sha256"]==target:eligible.append((label,source))
+            except Exception as exc:trial["error"]=str(exc)
+        for a,b in (("default-a","default-b"),("serial-a","serial-b"),("default-a","serial-a")):
+            if a in paths and b in paths:
+                result["comparisons"][a+"/"+b]=compare(paths[a],paths[b],budget)
+        result["status"]="MEASURED" if all(t["status"]=="PASS" for t in result["trials"]) else "INCONCLUSIVE"
+        if actual["sha256"]!=expected["sha256"] and eligible and result["status"]=="MEASURED":
+            # One predeclared choice by trial order, based on the independently
+            # locked pre-atlas bytes, not on post-hoc visual or quality metrics.
+            label,source=eligible[0]
+            result["selected_trial"]=label
+            from asset_factory.legacy_connected_atlas import evaluate
+            opts=SimpleNamespace(**vars(args),layout="connected",persist=False,bake_all=False,bake_lod0=False,
+                normal_lod0=False,normal_diagnose=False,normal_winding=False,normal_index=False,
+                normal_index_qualify=False,normal_proxy=False,normal_runtime=False,normal_sidecar=False,normal_all=False)
+            candidate=loc/"recovered-native";candidate.mkdir()
+            native=evaluate(opts,source,candidate,level)
+            result["native_recovery"]=native
+            require(native["status"]=="PASS" and native["structural"]["source_sha256"]==target,
+                    "recovered native gates or pre-atlas identity failed")
+            file=candidate/"editor"/"asset.glb"
+            require(native["standalone_glb_sha256"]==expected["sha256"]==digest(file)
+                    and file.stat().st_size==expected["bytes"],"final locked GLB identity not reproduced")
+            qa,parts=inspect_review_glb(file.read_bytes(),budget)
+            require(qa["triangles"]==expected["triangles"] and len(parts["transforms"])==expected["components"]
+                    and sorted({k[1] for k in parts["parts"]})==expected["materials"],"recovered inventory drift")
+            verify_articulation(locked_motion["corners"],articulation(parts))
+            verify_compatibility_profile(file.parent/"asset.glb.import")
+            recovered=file
+            result["recovery"]="EXACT_MATCH"
+            result["recovered_sha256"]=digest(file)
+    except Exception as exc:
+        result["error"]=str(exc);result["status"]="INCONCLUSIVE"
+    finally:
+        (loc/"identity-trials.json").write_text(json.dumps(result,indent=2,sort_keys=True,allow_nan=False)+"\n")
+        print("APEX_IDENTITY_TRIALS "+json.dumps({"family":args.family,"level":level,"status":result["status"],
+            "recovery":result["recovery"],"trials":[{k:v for k,v in t.items() if k not in ("raw_delta","repair_delta")} for t in result["trials"]],
+            "error":result.get("error")},sort_keys=True),flush=True)
+    return result,recovered
