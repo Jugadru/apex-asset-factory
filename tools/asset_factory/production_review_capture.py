@@ -90,6 +90,18 @@ def main():
             source=w/a["workspace_path"]
             require(source.resolve()==source and w in source.parents and source.is_file()
                     and source.stat().st_size==a["bytes"] and digest(source)==a["sha256"],"actual GLB bytes drift")
+            from asset_factory.production_identity_trials import PRE_ATLAS,run_trials
+            if (args.family,e["level"]) in PRE_ATLAS:
+                trial,recovered=run_trials(args,w,e,a,lock["families"][args.family]["articulation_static"])
+                row["identity_diagnostics"]={"status":trial["status"],"recovery":trial["recovery"],
+                    "receipt":f"identity-diagnostics/lod{e['level']}/identity-trials.json"}
+                require(trial["status"]=="MEASURED","controlled identity diagnostics incomplete")
+                if recovered is not None:
+                    row["initial_actual_sha256"]=a["sha256"]
+                    source=recovered
+                    a=e
+                    row["actual_sha256"]=digest(source)
+                    row["recovery"]="EXACT_MATCH"
             if not match_identity(e,a):
                 row["error"]="locked candidate differs; no approval capture"
                 continue
