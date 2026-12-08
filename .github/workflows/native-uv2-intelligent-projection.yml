@@ -32,6 +32,7 @@ jobs:
           python3 -I -m unittest discover -s tools/tests -p test_connected_uv2_material_seam.py
           python3 -I -m unittest discover -s tools/tests -p test_production_review_manifest.py
           python3 -I -m unittest discover -s tools/tests -p test_production_review_capture.py
+          python3 -I -m unittest discover -s tools/tests -p test_production_identity_trials.py
       - name: Verify exact pinned runtime archives
         id: runtime
         shell: bash
@@ -86,6 +87,8 @@ jobs:
             ${{ runner.temp }}/uv2-intelligent-projection-${{ matrix.family }}/review-captures/lod*/*.png
             ${{ runner.temp }}/uv2-intelligent-projection-${{ matrix.family }}/review-captures/lod*/*.log
             ${{ runner.temp }}/uv2-intelligent-projection-${{ matrix.family }}/review-render-work/**/*.log
+            ${{ runner.temp }}/uv2-intelligent-projection-${{ matrix.family }}/identity-diagnostics/**/identity-trials.json
+            ${{ runner.temp }}/uv2-intelligent-projection-${{ matrix.family }}/identity-diagnostics/**/blender.log
           retention-days: 14
           if-no-files-found: warn
 
