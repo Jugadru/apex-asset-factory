@@ -84,14 +84,15 @@ def plan(args,w,source,budget):
     require(digest(source)==qa["sha256"],"atlas source changed")
     return target,expected,labels,structural
 
-def evaluate(args,source,w,level,*,recovered_raw=None):
+def evaluate(args,source,w,level,*,recovered_raw=None,production_recovery=None):
     row={"level":level,"status":"FAIL","promotion":"BLOCKED","native_blender":"NOT_RUN",
          "native_godot":"NOT_RUN","visual":"NOT_RUN","baking":"NOT_RUN","persisted_atlas":"NOT_RUN"}
     pbr=w/"baseline"
     original=source/"staging/asset.glb";original_sha=digest(original)
     size=FAMILIES[args.family]
-    base=stage(source,original_sha,args.blender,args.godot,pbr,size,False,True,True,recovered_raw=recovered_raw)
+    base=stage(source,original_sha,args.blender,args.godot,pbr,size,False,True,True,recovered_raw=recovered_raw,production_recovery=production_recovery)
     if recovered_raw is not None:row["recovered_source"]=base.get("recovered_source")
+    if production_recovery is not None:row["archival_pre_atlas"]=base.get("archival_pre_atlas")
     require(base["status"]=="PASS","baseline stage: "+str(base.get("error")))
     a=base["asset"];row["triangles"]=a["triangles"]
     # The current geometry may improve independently of archival counts.
