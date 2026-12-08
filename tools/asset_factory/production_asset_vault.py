@@ -17,6 +17,7 @@ ROOT=Path(__file__).resolve().parents[2]
 FAMILIES=("2012","gt","endurance")
 SOURCE="20d452a3e4a4620c77153872848954041f18d4b1"
 RUN=47890157754
+LOCK_BLOB="2654d8df462f4d6facd6d682eeea6dec82025a4b"
 
 def require(ok,msg):
     if not ok:raise ValueError(msg)
@@ -63,6 +64,8 @@ class Vault:
     def __init__(self,root,lock_path):
         self.root=private_directory(root)
         raw=regular_bytes(lock_path,1024*1024)
+        require(hashlib.sha1(b"blob "+str(len(raw)).encode()+b"\x00"+raw).hexdigest()==LOCK_BLOB,
+                "production lock blob differs from original")
         lock=json.loads(raw)
         require(lock["schema"]==1 and lock["source_sha"]==SOURCE and lock["native_run"]==RUN
                 and lock["approval"]=="PENDING_HUMAN_REVIEW","wrong production review lock")
