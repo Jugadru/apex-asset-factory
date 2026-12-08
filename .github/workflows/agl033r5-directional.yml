@@ -1,0 +1,169 @@
+name: AGL-003.3 REV5 - directional isolated filtering and ABBA
+on:
+  push:
+    branches: [lab/advanced-graphics-directional-tail]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: agl033r5-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  exact-controls:
+    if: github.ref == 'refs/heads/lab/advanced-graphics-directional-tail'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+          ref: ${{ github.sha }}
+      - name: Hybrid planning unit controls
+        run: python3 labs/advanced_graphics/hybrid/test_hybrid.py
+      - name: Pinned reference MikkTSpace C ABI controls
+        run: |
+          test "$(git hash-object labs/advanced_graphics/vendor/mikktspace/mikktspace.c)" = 0342ae0146f1e14854ad8d3309bbbc3d27adc9bc
+          test "$(git hash-object labs/advanced_graphics/vendor/mikktspace/mikktspace.h)" = 52c44a713c60ebff71133a41e0711bbf7199fc5e
+          gcc -std=c99 -O2 -fPIC -shared -ffp-contract=off -fno-fast-math labs/advanced_graphics/exact_mikk.c labs/advanced_graphics/vendor/mikktspace/mikktspace.c -lm -o "$RUNNER_TEMP/agl_exact_mikk.so"
+          python3 -I labs/advanced_graphics/test_exact_mikk.py "$RUNNER_TEMP/agl_exact_mikk.so"
+  native:
+    needs: exact-controls
+    if: github.ref == 'refs/heads/lab/advanced-graphics-directional-tail'
+    runs-on: ubuntu-latest
+    timeout-minutes: 140
+    strategy:
+      fail-fast: false
+      matrix:
+        family: ['2012', 'gt', 'endurance']
+    env:
+      LIBGL_ALWAYS_SOFTWARE: '1'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+          ref: ${{ github.sha }}
+      - name: Provision isolated compiler dependencies before native work
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends python3-numpy python3-scipy python3-pil
+          /usr/bin/python3 -c 'import sys,numpy,scipy,PIL; print(sys.executable,sys.version,numpy.__version__,scipy.__version__,PIL.__version__)'
+          dpkg-query -W python3-numpy python3-scipy python3-pil
+          /usr/bin/python3 labs/advanced_graphics/hybrid_optimized/test_optimized.py
+          /usr/bin/python3 labs/advanced_graphics/hybrid_compiler/test_compiler.py
+      - name: Projection correspondence unit tests
+        run: |
+          python3 -I -m unittest discover -s tools/tests -p test_connected_uv2_projection_policy.py
+          python3 -I -m unittest discover -s tools/tests -p test_connected_uv2_uv0_history.py
+          python3 -I -m unittest discover -s tools/tests -p test_connected_uv2_current_quality.py
+          python3 -I -m unittest discover -s tools/tests -p test_connected_uv2_current_baking.py
+          python3 -I -m unittest discover -s tools/tests -p test_connected_uv2_material_seam.py
+      - name: Verify exact pinned runtime archives
+        id: runtime
+        shell: bash
+        env:
+          BLENDER_ARCHIVE_MIRROR: ${{ vars.APEX_BLENDER_PINNED_ARCHIVE_URL }}
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP"
+          python3 -I "$GITHUB_WORKSPACE/tools/acquire_pinned_blender.py" "$RUNNER_TEMP"
+          curl --fail --location --proto '=https' --tlsv1.2 --retry 2 --max-time 300 'https://github.com/godotengine/godot/releases/download/4.7.2-stable/Godot_v4.7.2-stable_linux.x86_64.zip' -o godot.zip
+          echo 'cadd3204e728a35d3f13adb7fd0d7902636b79f6b95c40c265eb73b6c35329e4  godot.zip' | sha256sum -c -
+          mkdir runtime-blender runtime-godot
+          tar -xJf blender.tar.xz --strip-components=1 -C runtime-blender
+          unzip -q godot.zip -d runtime-godot
+          "$RUNNER_TEMP/runtime-blender/blender" --version
+          "$RUNNER_TEMP/runtime-godot/Godot_v4.7.2-stable_linux.x86_64" --version
+      - name: Lab isolated controls (diagnostic, not promotion)
+        run: |
+          "$RUNNER_TEMP/runtime-blender/blender" --background --factory-startup --threads 1 --python-exit-code 1 --python labs/advanced_graphics/normal_drift_probe.py
+          "$RUNNER_TEMP/runtime-godot/Godot_v4.7.2-stable_linux.x86_64" --headless --path labs/advanced_graphics/godot --script res://probe.gd
+          g++ -std=c++17 -O3 -ffp-contract=off -fno-tree-vectorize labs/advanced_graphics/normal_simd.cpp -o "$RUNNER_TEMP/normal_simd"
+          "$RUNNER_TEMP/normal_simd"
+      - name: Verify native atlas, self baking, cross-LOD texels, AO, normals and lit PBR
+        shell: bash
+        env:
+          FAMILY: ${{ matrix.family }}
+          SOURCE_SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          command -v xvfb-run
+          python3 -I "$GITHUB_WORKSPACE/tools/asset_factory/legacy_connected_atlas.py" \
+            --intelligent-projection --current-bake-all --current-detail-transfer --current-normal-transfer --family "$FAMILY" --candidate-sha "$SOURCE_SHA" \
+            --blender "$RUNNER_TEMP/runtime-blender/blender" \
+            --godot "$RUNNER_TEMP/runtime-godot/Godot_v4.7.2-stable_linux.x86_64" \
+            --workspace "$RUNNER_TEMP/uv2-intelligent-projection-$FAMILY"
+
+      - name: Multi-scale conventional atlas diagnostic (not hybrid qualification)
+        if: success()
+        run: |
+          python3 labs/advanced_graphics/hybrid/distance_ci.py "$RUNNER_TEMP/uv2-intelligent-projection-${{ matrix.family }}" "$RUNNER_TEMP/runtime-godot/Godot_v4.7.2-stable_linux.x86_64"
+
+      - name: Optimized compiler and hierarchy controls
+        run: |
+          xvfb-run -a "$RUNNER_TEMP/runtime-godot/Godot_v4.7.2-stable_linux.x86_64" --path labs/advanced_graphics/hybrid_optimized/native --rendering-method gl_compatibility --audio-driver Dummy --script res://adapter_fixture.gd
+      - name: Calibrate diagnostic IDs
+        run: |
+          xvfb-run -a "$RUNNER_TEMP/runtime-godot/Godot_v4.7.2-stable_linux.x86_64" --path labs/advanced_graphics/hybrid_optimized/native --rendering-method gl_compatibility --audio-driver Dummy --script res://id_calibrate.gd -- "$RUNNER_TEMP/id-palette.png"
+          /usr/bin/python3 -c 'from PIL import Image; import sys; im=Image.open(sys.argv[1]).convert("RGB"); assert all(abs(c-(48+6*i))<=2 for i in range(32) for c in im.getpixel((10+20*i,40)))' "$RUNNER_TEMP/id-palette.png"
+      - name: Qualify optimized full original GLB scenes with explicit footprint recovery
+        run: |
+          /usr/bin/python3 labs/advanced_graphics/hybrid_optimized/recovery_driver.py "$RUNNER_TEMP/uv2-intelligent-projection-${{ matrix.family }}" "$RUNNER_TEMP/runtime-godot/Godot_v4.7.2-stable_linux.x86_64" "${{ matrix.family }}"
+      - name: Qualify grouped recovery against same-runner split controls
+        run: |
+          /usr/bin/python3 labs/advanced_graphics/hybrid_optimized/grouped_recovery_driver.py "$RUNNER_TEMP/uv2-intelligent-projection-${{ matrix.family }}" "$RUNNER_TEMP/runtime-godot/Godot_v4.7.2-stable_linux.x86_64" "${{ matrix.family }}"
+      - name: Balanced ABBA and BAAB benchmark on original 2012 LOD1
+        if: matrix.family == '2012'
+        run: |
+          /usr/bin/python3 labs/advanced_graphics/hybrid_optimized/abba_2012.py "$RUNNER_TEMP/uv2-intelligent-projection-${{ matrix.family }}" "$RUNNER_TEMP/runtime-godot/Godot_v4.7.2-stable_linux.x86_64" "${{ matrix.family }}"
+      - name: Qualify directional isolated adaptive mip tail (no conventional fallback)
+        run: |
+          /usr/bin/python3 labs/advanced_graphics/hybrid_optimized/test_directional_tail.py
+          /usr/bin/python3 labs/advanced_graphics/hybrid_optimized/test_isolated_tail.py
+          /usr/bin/python3 labs/advanced_graphics/hybrid_optimized/directional_driver.py "$RUNNER_TEMP/uv2-intelligent-projection-${{ matrix.family }}" "$RUNNER_TEMP/runtime-godot/Godot_v4.7.2-stable_linux.x86_64" "${{ matrix.family }}"
+      - name: Retain current baking evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: current-baking-${{ matrix.family }}-${{ github.sha }}
+          path: |
+            ${{ runner.temp }}/uv2-intelligent-projection-${{ matrix.family }}/connected-uv2.json
+            ${{ runner.temp }}/uv2-intelligent-projection-${{ matrix.family }}/current-baking/**/receipt.json
+            ${{ runner.temp }}/uv2-intelligent-projection-${{ matrix.family }}/current-baking/**/a/*.png
+            ${{ runner.temp }}/uv2-intelligent-projection-${{ matrix.family }}/current-baking/**/*.log
+            ${{ runner.temp }}/uv2-intelligent-projection-${{ matrix.family }}/current-detail-transfer/**/receipt.json
+            ${{ runner.temp }}/uv2-intelligent-projection-${{ matrix.family }}/current-detail-transfer/**/a/ao.png
+            ${{ runner.temp }}/uv2-intelligent-projection-${{ matrix.family }}/current-detail-transfer/**/a/output/*.png
+            ${{ runner.temp }}/uv2-intelligent-projection-${{ matrix.family }}/current-detail-transfer/**/*.log
+            ${{ runner.temp }}/uv2-intelligent-projection-${{ matrix.family }}/current-normal-transfer/**/receipt.json
+            ${{ runner.temp }}/uv2-intelligent-projection-${{ matrix.family }}/current-normal-transfer/**/a/output/**/*.png
+            ${{ runner.temp }}/uv2-intelligent-projection-${{ matrix.family }}/current-normal-transfer/**/lit/*-a/*.png
+            ${{ runner.temp }}/uv2-intelligent-projection-${{ matrix.family }}/current-normal-transfer/**/lit/self-a/frame-audit.json
+            ${{ runner.temp }}/uv2-intelligent-projection-${{ matrix.family }}/current-normal-transfer/**/*.log
+            ${{ runner.temp }}/uv2-intelligent-projection-${{ matrix.family }}/agl003/**/*
+            ${{ runner.temp }}/uv2-intelligent-projection-${{ matrix.family }}/agl033r2/**/receipt.json
+            ${{ runner.temp }}/uv2-intelligent-projection-${{ matrix.family }}/agl033r2/**/manifest.json
+            ${{ runner.temp }}/uv2-intelligent-projection-${{ matrix.family }}/agl033r2/**/*.png
+            ${{ runner.temp }}/uv2-intelligent-projection-${{ matrix.family }}/agl033r2/**/*.log
+            ${{ runner.temp }}/uv2-intelligent-projection-${{ matrix.family }}/agl033r2/**/ids.json
+            ${{ runner.temp }}/uv2-intelligent-projection-${{ matrix.family }}/current-normal-transfer/**/lit/project/agl033r2-*.log
+            ${{ runner.temp }}/uv2-intelligent-projection-${{ matrix.family }}/agl033r3/**/receipt.json
+            ${{ runner.temp }}/uv2-intelligent-projection-${{ matrix.family }}/agl033r3/**/*.png
+            ${{ runner.temp }}/uv2-intelligent-projection-${{ matrix.family }}/agl033r3/**/*.log
+            ${{ runner.temp }}/uv2-intelligent-projection-${{ matrix.family }}/agl033r3/**/ids.json
+            ${{ runner.temp }}/uv2-intelligent-projection-${{ matrix.family }}/current-normal-transfer/**/lit/project/agl033r3-*.log
+            ${{ runner.temp }}/uv2-intelligent-projection-${{ matrix.family }}/agl033r5/**/receipt.json
+            ${{ runner.temp }}/uv2-intelligent-projection-${{ matrix.family }}/agl033r5/**/manifest.json
+            ${{ runner.temp }}/uv2-intelligent-projection-${{ matrix.family }}/agl033r5/**/*.png
+            ${{ runner.temp }}/uv2-intelligent-projection-${{ matrix.family }}/agl033r5/**/*.log
+            ${{ runner.temp }}/uv2-intelligent-projection-${{ matrix.family }}/agl033r5/**/ids.json
+            ${{ runner.temp }}/uv2-intelligent-projection-${{ matrix.family }}/current-normal-transfer/**/lit/project/agl033r5-*.log
+            ${{ runner.temp }}/uv2-intelligent-projection-${{ matrix.family }}/agl033r5-abba/**/receipt.json
+            ${{ runner.temp }}/uv2-intelligent-projection-${{ matrix.family }}/agl033r5-abba/**/progress.json
+            ${{ runner.temp }}/uv2-intelligent-projection-${{ matrix.family }}/agl033r5-abba/**/*.log
+            ${{ runner.temp }}/uv2-intelligent-projection-${{ matrix.family }}/current-normal-transfer/**/lit/project/asset.glb
+            ${{ runner.temp }}/uv2-intelligent-projection-${{ matrix.family }}/current-normal-transfer/**/lit/project/asset.glb.import
+            ${{ runner.temp }}/uv2-intelligent-projection-${{ matrix.family }}/current-normal-transfer/**/lit/project/project.godot
+            ${{ runner.temp }}/id-palette.png
+          retention-days: 14
+          if-no-files-found: warn
