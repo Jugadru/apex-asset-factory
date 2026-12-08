@@ -131,6 +131,11 @@ def run_trials(args,w,expected,actual,locked_motion):
         if actual["sha256"]!=expected["sha256"] and not eligible and result["status"]=="MEASURED":
             # Reuse the bounded historical search (whole observed components,
             # then correlated groups). Never guess new float words or modify originals.
+            if args.family=="endurance" and level==1:
+                from asset_factory.production_archived_uv0 import restore_endurance_observations
+                prior,receipt=restore_endurance_observations({"original":original,**paths},loc,budget)
+                result["prior_observations"]=receipt
+                repaired_paths.update(prior)
             path=loc/"archival-pre-atlas.glb"
             before={k:digest(v) for k,v in repaired_paths.items()}
             result["archival_search"]=recover(repaired_paths,budget,target,path)
