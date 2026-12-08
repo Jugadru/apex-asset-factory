@@ -31,6 +31,7 @@ jobs:
           python3 -I -m unittest discover -s tools/tests -p test_connected_uv2_current_baking.py
           python3 -I -m unittest discover -s tools/tests -p test_connected_uv2_material_seam.py
           python3 -I -m unittest discover -s tools/tests -p test_production_review_manifest.py
+          python3 -I -m unittest discover -s tools/tests -p test_production_review_capture.py
       - name: Verify exact pinned runtime archives
         id: runtime
         shell: bash
@@ -60,6 +61,33 @@ jobs:
             --blender "$RUNNER_TEMP/runtime-blender/blender" \
             --godot "$RUNNER_TEMP/runtime-godot/Godot_v4.7.2-stable_linux.x86_64" \
             --workspace "$RUNNER_TEMP/uv2-intelligent-projection-$FAMILY"
+
+      - name: Reproduce locked review candidates and capture real native images
+        if: success() && github.event.pull_request.head.ref == 'production/03b-qualified-texels'
+        shell: bash
+        env:
+          FAMILY: ${{ matrix.family }}
+          SOURCE_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          python3 -I "$GITHUB_WORKSPACE/tools/asset_factory/production_review_capture.py" \
+            --family "$FAMILY" --candidate-sha "$SOURCE_SHA" \
+            --blender "$RUNNER_TEMP/runtime-blender/blender" \
+            --godot "$RUNNER_TEMP/runtime-godot/Godot_v4.7.2-stable_linux.x86_64" \
+            --workspace "$RUNNER_TEMP/uv2-intelligent-projection-$FAMILY"
+
+      - name: Retain review screenshots and identity receipts only
+        if: always() && github.event.pull_request.head.ref == 'production/03b-qualified-texels'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: production-review-captures-${{ matrix.family }}-${{ github.event.pull_request.head.sha }}
+          path: |
+            ${{ runner.temp }}/uv2-intelligent-projection-${{ matrix.family }}/review-captures/recovery.json
+            ${{ runner.temp }}/uv2-intelligent-projection-${{ matrix.family }}/review-captures/lod*/*.png
+            ${{ runner.temp }}/uv2-intelligent-projection-${{ matrix.family }}/review-captures/lod*/*.log
+            ${{ runner.temp }}/uv2-intelligent-projection-${{ matrix.family }}/review-render-work/**/*.log
+          retention-days: 14
+          if-no-files-found: warn
 
       - name: Retain current baking evidence
         if: always()
