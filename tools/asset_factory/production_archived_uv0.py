@@ -235,3 +235,66 @@ def restore_endurance_lod0(paths,loc,budget):
             "exact_pre_atlas":{"status":"PASS","path":pre.name,"sha256":LOD0_PRE},
             "scope":"actual independently observed export, not final GLB recovery","publication":"BLOCKED"}
     return {},{"status":"BLOCKED","reason":"no authenticated LOD0 raw source"}
+
+
+# Observed native GT LOD1 original, CI 48088599595, artifact 16181987371
+# SHA256 2e544f668ae9de31955cc8af49cc65293261e479f51d766943197f8f0dfa1e48.
+# Independently observed as default-b in CI 47977774003 (16133732698).
+GT1_BASE="c363a6ff29fcf805f7beb64e23cfbac8bf5579b30f282cda837cf9c541c08e7d"
+GT1_BASE_PRE="145537048c618bff10695814f62a40f1b9ff73cbf43de0ea748b83fdb4562a2a"
+GT1_SERIAL="2b914c794bc39f4c74c2ab9c77b8d30207ec57504f0be8adf85d399bd357ff42"
+GT1_SERIAL_PRE="266fc0fe8e2d1db97e158e8999f94796d16788c3a2227526fc60c5359b38f6ef"
+GT1_PRIOR="38955597a3558fa12fb055aa930961d9cb8f22f7637185d83f5ff63e3d6f1e97"
+GT1_PRIOR_PRE="f34109dd0283add0d66973e171495d326e90181014a16d99f5ce9d585d25a9c3"
+GT1_WITNESS="9ce8c61298029cfbf85947c4548c5050c2b338830704bbafb438a5de84fd4f34"
+GT1_PRE="8b0d1bca5805994d3d9121643dd5b10d8665a910e64cd611b564cc459fe80fdd"
+GT1_GROUPS=(
+    ("Mirror_L","paint",76,0,"4a4ec33e","4b4ec33e"),
+    ("Taillight_R","tail",76,0,"58adc93e","59adc93e"),
+    ("Mirror_R","paint",76,0,"4b4ec33e","4a4ec33e"),
+    ("WingSupport_R","carbon",76,0,"951ab73e","961ab73e"),
+)
+
+def reconstruct_gt1_witness(raw,offsets):
+    """Rehydrate a recorded full export, not an inferred new UV target."""
+    source=hashlib.sha256(raw).hexdigest()
+    if source==GT1_WITNESS:return raw
+    choices={GT1_BASE:(0,),GT1_SERIAL:(0,1),GT1_PRIOR:(0,1,2,3)}
+    require(source in choices,"unknown GT1 raw source")
+    payload=bytearray(raw);changed=set()
+    for i in choices[source]:
+        node,mat,start,axis,before,after=GT1_GROUPS[i]
+        for row in range(start,start+4):
+            off=offsets[(node,mat,row,axis)]
+            require(off not in changed and raw[off:off+4].hex()==before,"GT1 witness UV provenance")
+            payload[off:off+4]=bytes.fromhex(after)
+            changed.add(off)
+    require(len(changed)==4*len(choices[source])
+            and hashlib.sha256(payload).hexdigest()==GT1_WITNESS,"GT1 witness identity")
+    return bytes(payload)
+
+def restore_gt1_observation(paths,loc,budget):
+    known={GT1_BASE:GT1_BASE_PRE,GT1_SERIAL:GT1_SERIAL_PRE,
+           GT1_PRIOR:GT1_PRIOR_PRE,GT1_WITNESS:GT1_PRE}
+    for label,path in paths.items():
+        sha=digest(path)
+        if sha not in known:continue
+        raw,offsets=named_uv_offsets(path,budget)
+        source_pre=loc/"gt1-witness-source-repaired.glb"
+        rr=repair(path,source_pre,sha,budget)
+        require(rr["sha256"]==known[sha]==digest(source_pre),"GT1 source repaired identity")
+        candidate=loc/"gt1-archived-witness.glb"
+        with candidate.open("xb") as f:f.write(reconstruct_gt1_witness(raw,offsets))
+        qa,_,_=inspect(candidate,budget)
+        require(qa["sha256"]==GT1_WITNESS==digest(candidate),"GT1 witness inspection")
+        pre=loc/"gt1-archived-witness-repaired.glb"
+        rr=repair(candidate,pre,GT1_WITNESS,budget)
+        require(rr["sha256"]==GT1_PRE==digest(pre) and digest(path)==sha,"GT1 witness repaired identity")
+        # The target here is an actual archived native observation, not a synthesized
+        # subset. It may join the independent observed-word provenance pool.
+        return {"gt1-archived-witness":pre},{"status":"PASS","source":label,
+            "source_sha256":sha,"source_pre_atlas_sha256":known[sha],
+            "artifacts":[16181987371,16133732698],"witness_raw_sha256":GT1_WITNESS,
+            "exact_pre_atlas":{"status":"PASS","path":pre.name,"sha256":GT1_PRE},
+            "scope":"recorded native observation; final GLB gates still required","publication":"BLOCKED"}
+    return {},{"status":"BLOCKED","reason":"no authenticated GT1 raw source"}

@@ -170,3 +170,35 @@ class ProductionIdentityTrialsTests(unittest.TestCase):
                 t.reconstruct_lod0_witness(raw,bad)
             with patch.object(t,"LOD0_WITNESS","0"*64),self.assertRaises(ValueError):
                 t.reconstruct_lod0_witness(raw,offsets)
+
+
+    def test_gt1_archived_native_witness(self):
+        import hashlib
+        from unittest.mock import patch
+        from asset_factory import production_archived_uv0 as t
+        offsets={};prior=bytearray(b"HEAD")
+        for node,mat,start,axis,before,after in t.GT1_GROUPS:
+            for row in range(start,start+4):
+                offsets[(node,mat,row,axis)]=len(prior)
+                prior.extend(bytes.fromhex(before))
+        def changed(indices):
+            data=bytearray(prior)
+            for i in indices:
+                node,mat,start,axis,before,after=t.GT1_GROUPS[i]
+                for row in range(start,start+4):
+                    off=offsets[(node,mat,row,axis)]
+                    data[off:off+4]=bytes.fromhex(after)
+            return bytes(data)
+        original=bytes(prior);base=changed((1,2,3));serial=changed((2,3));exact=changed((0,1,2,3))
+        sha=lambda data:hashlib.sha256(data).hexdigest()
+        with patch.multiple(t,GT1_BASE=sha(base),GT1_SERIAL=sha(serial),
+                            GT1_PRIOR=sha(original),GT1_WITNESS=sha(exact)):
+            for raw,n in ((base,4),(serial,8),(original,16),(exact,0)):
+                self.assertEqual(t.reconstruct_gt1_witness(raw,offsets),exact)
+                self.assertEqual(sum(raw[i:i+4]!=exact[i:i+4] for i in offsets.values()),n)
+            self.assertEqual(bytes(prior),original)
+            with self.assertRaises(ValueError):t.reconstruct_gt1_witness(base+b"tampered",offsets)
+            bad=dict(offsets);bad[next(iter(bad))]=0
+            with self.assertRaises(ValueError):t.reconstruct_gt1_witness(base,bad)
+            with patch.object(t,"GT1_WITNESS","0"*64),self.assertRaises(ValueError):
+                t.reconstruct_gt1_witness(base,offsets)
