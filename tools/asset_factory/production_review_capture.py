@@ -1,0 +1,110 @@
+"""Recover exact review candidates in the existing CI workspace; no GLB upload.
+
+A qualified current GLB is not necessarily the originally locked GLB.
+Render each exact match; retain explicit mismatch evidence, never update the lock.
+"""
+import argparse
+import json
+import shutil
+import sys
+from pathlib import Path
+
+ROOT=Path(__file__).resolve().parents[2]
+sys.path.insert(0,str(ROOT/"tools"))
+from asset_factory.build import HERE,digest
+from asset_factory.legacy_authored_chain import require,marker,strict_log
+from asset_factory.legacy_compat_chain import verify_compatibility_profile
+from asset_factory.pixel_compare import _decode
+from asset_factory.secure_run import run
+
+def match_identity(expected,actual):
+    return all(expected[k]==actual[k] for k in
+        ("level","sha256","bytes","triangles","components","materials","material_route","workspace_path"))
+
+def image_receipt(path):
+    pixels,sha=_decode(path,960,540)
+    corner=pixels[:3]
+    foreground=sum(max(abs(a-b) for a,b in zip(pixels[i:i+3],corner))>12
+                   for i in range(0,len(pixels),4))
+    require(5000<=foreground<=960*540-5000,"capture empty or background missing")
+    return {"sha256":sha,"width":960,"height":540,"non_background_pixels":foreground}
+
+def capture(args,w,source,e,out):
+    out.mkdir()
+    # No GLB is placed in the retained evidence folder.
+    loc=w/"review-render-work"/f"lod{e['level']}"
+    loc.mkdir(parents=True)
+    editor=loc/"editor";editor.mkdir()
+    for name in ("asset.glb","asset.glb.import","project.godot"):
+        shutil.copyfile(source.parent/name,editor/name)
+    require(digest(editor/"asset.glb")==e["sha256"],"capture source copy drift")
+    verify_compatibility_profile(editor/"asset.glb.import")
+    log=strict_log(run([args.godot,"--headless","--editor","--import","--path",str(editor)],
+        editor,editor/"import.log",120))
+    verify_compatibility_profile(editor/"asset.glb.import")
+    script=(HERE/"legacy_authored_capture.gd").read_text()
+    anchor="Vector3(6, 4.5, -7)"
+    require(script.count(anchor)==1,"camera anchor drift")
+    results={}
+    for view,offset in (("front",anchor),("rear","Vector3(-6, 4.5, 7)")):
+        gd=editor/("review-"+view+".gd")
+        gd.write_text(script.replace(anchor,offset))
+        png=out/("godot-"+view+".png")
+        log=strict_log(run(["xvfb-run","-a",args.godot,"--path",str(editor),
+            "--rendering-method","gl_compatibility","--audio-driver","Dummy",
+            "--script",str(gd),"--","editor",str(png)],editor,editor/("capture-"+view+".log"),90))
+        marker(log,"APEX_IMPORT ")
+        results[png.name]=image_receipt(png)
+    blender=loc/"blender";blender.mkdir()
+    log=run([args.blender,"--background","--factory-startup","--threads","1","--python-exit-code","1",
+        "--python",str(HERE/"production_review_render_blender.py"),"--",str(editor/"asset.glb"),
+        str(out),str(e["triangles"])],blender,blender/"render.log",220)
+    require("APEX_REVIEW_BLENDER PASS "+str(e["triangles"]) in log,"Blender capture receipt missing")
+    for view in ("front","rear"):
+        png=out/("blender-"+view+".png")
+        results[png.name]=image_receipt(png)
+    require(digest(source)==digest(editor/"asset.glb")==e["sha256"],"capture mutated GLB")
+    for p in [editor/"import.log",editor/"capture-front.log",editor/"capture-rear.log",blender/"render.log"]:
+        shutil.copyfile(p,out/p.name)
+    return results
+
+def main():
+    p=argparse.ArgumentParser(description=__doc__)
+    for k in ("workspace","family","blender","godot","candidate-sha"):p.add_argument("--"+k,required=True)
+    args=p.parse_args()
+    w=Path(args.workspace).resolve(strict=True)
+    lock=json.loads((ROOT/"docs/production-03b-review-lock.json").read_text())
+    actual=json.loads((w/"production-review.json").read_text())
+    require(lock["schema"]==actual["schema"]==1 and lock["approval"]=="PENDING_HUMAN_REVIEW","lock schema/approval")
+    require(actual["status"]=="PASS" and actual["candidate_sha"]==args.candidate_sha
+            and actual["family"]==args.family,"qualified review provenance")
+    expected=lock["families"][args.family]["levels"]
+    require([e["level"] for e in expected]==[e["level"] for e in actual["levels"]]==[0,1,2],"level coverage")
+    out=w/"review-captures";out.mkdir()
+    rows=[]
+    for e,a in zip(expected,actual["levels"]):
+        row={"level":e["level"],"expected_sha256":e["sha256"],"actual_sha256":a["sha256"],
+             "identity":"FAIL","capture":"NOT_RUN"}
+        rows.append(row)
+        try:
+            source=w/a["workspace_path"]
+            require(source.resolve()==source and w in source.parents and source.is_file()
+                    and source.stat().st_size==a["bytes"] and digest(source)==a["sha256"],"actual GLB bytes drift")
+            if not match_identity(e,a):
+                row["error"]="locked candidate differs; no approval capture"
+                continue
+            row["identity"]="PASS"
+            row["images"]=capture(args,w,source,a,out/f"lod{e['level']}")
+            row["capture"]="PASS"
+        except Exception as exc:
+            row["capture"]="FAIL";row["error"]=str(exc)
+    result={"schema":1,"family":args.family,"candidate_sha":args.candidate_sha,
+            "lock_source_sha":lock["source_sha"],"lock_native_run":lock["native_run"],
+            "status":"PASS" if all(r["identity"]==r["capture"]=="PASS" for r in rows) else "FAIL",
+            "levels":rows,"human_review":"NOT_RUN","publication":"BLOCKED","promotion":"BLOCKED",
+            "scope":"real Blender CPU Cycles and Godot Compatibility software captures; not physical GPU benchmark"}
+    (out/"recovery.json").write_text(json.dumps(result,indent=2,sort_keys=True)+"\n")
+    print("APEX_REVIEW_RECOVERY "+json.dumps(result,sort_keys=True),flush=True)
+    return int(result["status"]!="PASS")
+
+if __name__=="__main__":sys.exit(main())
