@@ -5,6 +5,7 @@ level, all executed and retained as receipts. No retry-until-green, no mutation
 of a generated GLB and no release or artifact upload of candidate bytes.
 """
 import hashlib
+import itertools
 import json
 import struct
 from types import SimpleNamespace
@@ -93,6 +94,65 @@ def verify_observed_repaired(reference,recovered,observations,budget,target):
             "reference_sha256":hashlib.sha256(raw).hexdigest(),"sha256":target,
             "masked_layout_sha256":layout,"observations":len(variants),"changed_words":changes}
 
+def recover_mixed_endurance(paths,reference,budget,target,out,prior):
+    """Production-only search of one/two mixed observed UV component blocks."""
+    raw,mapping=uv_offsets(reference,budget)
+    layout=masked_layout(raw,mapping)
+    result={"status":"BOUNDED_SKIP","attempted":0,"layout":layout,"tiers":{},
+            "expected_sha256":target,"scope":"observed UV words only; exact hash required"}
+    rows=[r for r in prior["groups"] if r["layout"]==layout]
+    if len(rows)!=1:
+        result["reason"]="reference layout not uniquely observed";return result
+    row=rows[0]
+    groups={}
+    for word in row["variable_words"]:
+        offset=word["offset"]
+        require(tuple(word["corner"])==mapping.get(offset),"archival UV offset drift")
+        groups.setdefault(mapping[offset][0],[]).append(offset)
+    if len(groups)!=6 or any(len(v)!=4 for v in groups.values()):
+        result["reason"]="not the declared six four-word blocks";return result
+    observations=[]
+    for path in paths.values():
+        data,other=uv_offsets(path,budget)
+        if other==mapping and masked_layout(data,other)==layout:
+            observations.append(data)
+    blocks=[]
+    for offsets in sorted(tuple(sorted(v)) for v in groups.values()):
+        observed=sorted({tuple(data[o:o+4] for o in offsets) for data in observations})
+        if len(observed)!=2 or any(a==b for a,b in zip(*observed)):
+            result["reason"]="not two complementary observed component vectors";return result
+        mixed=tuple(v for v in itertools.product(*zip(*observed)) if v not in observed)
+        require(len(mixed)==14,"mixed component coverage")
+        blocks.append((offsets,observed,mixed))
+    total=6*14*2**5+15*14**2*2**4
+    from asset_factory.connected_uv2_uv0_history import MAX_COMBINATIONS
+    if total>MAX_COMBINATIONS-row["attempted"]:
+        result["reason"]="existing per-layout budget";return result
+    result.update(status="NO_MATCH",combinations=total,prior_attempted=row["attempted"])
+    data=bytearray(raw)
+    start=min(o for offsets,_,_ in blocks for o in offsets)
+    prefix=hashlib.sha256(memoryview(raw)[:start])
+    tail=memoryview(data)[start:]
+    for tier in (1,2):
+        result["tiers"][str(tier)]=0
+        for selected in itertools.combinations(range(len(blocks)),tier):
+            vectors=(mixed if i in selected else observed for i,(_,observed,mixed) in enumerate(blocks))
+            for values in itertools.product(*vectors):
+                for (offsets,_,_),vector in zip(blocks,values):
+                    for off,value in zip(offsets,vector):data[off:off+4]=value
+                result["attempted"]+=1
+                result["tiers"][str(tier)]+=1
+                h=prefix.copy();h.update(tail)
+                if h.hexdigest()!=target:continue
+                require(hashlib.sha256(data).hexdigest()==target,"whole file identity mismatch")
+                with out.open("xb") as f:f.write(data)
+                require(digest(out)==target,"mixed recovery reread mismatch")
+                result.update(status="PASS",selected=[{"offset":o,"bits":data[o:o+4].hex()}
+                    for offsets,_,_ in blocks for o in offsets])
+                return result
+    require(result["attempted"]==total,"mixed search count mismatch")
+    return result
+
 def run_trials(args,w,expected,actual,locked_motion):
     level=expected["level"];target=PRE_ATLAS[(args.family,level)]
     request=HERE/("demo_wheel_"+args.family+".json")
@@ -139,8 +199,13 @@ def run_trials(args,w,expected,actual,locked_motion):
             path=loc/"archival-pre-atlas.glb"
             before={k:digest(v) for k,v in repaired_paths.items()}
             result["archival_search"]=recover(repaired_paths,budget,target,path)
+            if (result["archival_search"]["status"]!="PASS"
+                    and args.family=="endurance" and level==1):
+                result["mixed_search"]=recover_mixed_endurance(repaired_paths,original_repaired,
+                    budget,target,path,result["archival_search"])
             require(before=={k:digest(v) for k,v in repaired_paths.items()},"observed repaired bytes mutated")
-            if result["archival_search"]["status"]=="PASS":
+            if (result["archival_search"]["status"]=="PASS"
+                    or result.get("mixed_search",{}).get("status")=="PASS"):
                 result["archival_verification"]=verify_observed_repaired(original_repaired,path,
                     list(repaired_paths.values()),budget,target)
                 archival={"family":args.family,"level":level,"path":path,

@@ -43,3 +43,38 @@ class ProductionIdentityTrialsTests(unittest.TestCase):
             files["recovered"]=(b"FAIL"+b+d+b"TAIL",mapping)
             with self.assertRaises(ValueError):
                 t.verify_observed_repaired("reference","recovered",["one","two"],1,hashlib.sha256(files["recovered"][0]).hexdigest())
+
+    def test_mixed_endurance_bounded_exact_recovery(self):
+        import hashlib
+        import tempfile
+        from unittest.mock import patch
+        from asset_factory import production_identity_trials as t
+        mapping={4+4*i:(f"component-{i//4}",0,i%4,0) for i in range(24)}
+        a=b"HEAD"+struct.pack("<I",0x3f800000)*24+b"TAIL"
+        b=b"HEAD"+struct.pack("<I",0x3f800001)*24+b"TAIL"
+        observations={"a":a,"b":b}
+        prior={"groups":[{"layout":t.masked_layout(a,mapping),"attempted":136,
+                          "variable_words":[{"offset":o,"corner":k} for o,k in mapping.items()]}]}
+        target=bytearray(a)
+        target[4:8]=b[4:8]
+        target[20:24]=b[20:24]
+        with tempfile.TemporaryDirectory() as td, patch.object(t,"uv_offsets",
+                side_effect=lambda path,budget:(observations[path],mapping)):
+            out=Path(td)/"recovered.glb"
+            paths={"a":"a","b":"b"}
+            result=t.recover_mixed_endurance(paths,"a",1,hashlib.sha256(target).hexdigest(),out,prior)
+            self.assertEqual(result["status"],"PASS")
+            self.assertEqual(out.read_bytes(),target)
+            self.assertEqual(observations,{"a":a,"b":b})
+            with self.assertRaises(FileExistsError):
+                t.recover_mixed_endurance(paths,"a",1,hashlib.sha256(target).hexdigest(),out,prior)
+            missing=Path(td)/"missing.glb"
+            result=t.recover_mixed_endurance(paths,"a",1,"0"*64,missing,prior)
+            self.assertEqual(result["status"],"NO_MATCH")
+            self.assertEqual(result["attempted"],49728)
+            self.assertEqual(result["tiers"],{"1":2688,"2":47040})
+            self.assertFalse(missing.exists())
+            prior["groups"][0]["attempted"]=20000
+            result=t.recover_mixed_endurance(paths,"a",1,"0"*64,missing,prior)
+            self.assertEqual(result["status"],"BOUNDED_SKIP")
+            self.assertEqual(result["attempted"],0)
