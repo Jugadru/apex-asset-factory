@@ -115,7 +115,10 @@ def inspect_attributes(path, budget, layout=None):
                    "attribute_presence":"PASS","textures":0})
     return result
 
-def build(request, blender, godot, workspace, capture=False, derived_lod=0):
+def build(request, blender, godot, workspace, capture=False, derived_lod=0, *, blender_threads=None):
+    # Optional controlled diagnostic only; default export path stays unchanged.
+    if blender_threads is not None and (type(blender_threads) is not int or blender_threads!=1):
+        raise ValueError("only explicit single-thread export is supported")
     r = read_request(Path(request))
     if type(derived_lod) is not int or derived_lod not in (0,1,2) or (derived_lod and r["schema"]==1):
         raise ValueError("LOD variants require schema 2–8 and level 0–2")
@@ -166,7 +169,7 @@ def build(request, blender, godot, workspace, capture=False, derived_lod=0):
         stage = w/"staging"
         stage.mkdir()
         asset = stage/"asset.glb"
-        run([b,"--background","--factory-startup","--python-exit-code","1","--python",
+        run([b,"--background","--factory-startup",*(["--threads","1"] if blender_threads==1 else []),"--python-exit-code","1","--python",
              str(HERE/generator),"--","--request",str(w/"request.json"),"--output",str(asset)]+(["--derived-lod",str(derived_lod)] if derived_lod else []),
             w,w/"blender.log",180)
         report["stages"]["export"]="PASS"
