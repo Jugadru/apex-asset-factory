@@ -19,7 +19,7 @@ CHANNELS=("albedo","roughness","metallic","ao","normal")
 def srgb_to_linear(a):
     return np.where(a<=.04045,a/12.92,((a+.055)/1.055)**2.4)
 def linear_to_srgb(a):
-    return np.where(a<=.0031308,12.92*a,1.055*np.maximum(a,0)**(1/2.4)-.055)
+    return np.where(a<=.0031308,a*12.92,1.055*np.maximum(a,0)**(1/2.4)-.055)
 def terminal(box):
     x,y,X,Y=box
     if min(X-x,Y-y)<1:raise ValueError("invalid box")
