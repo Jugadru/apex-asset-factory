@@ -26,3 +26,45 @@ Integration sequence after the new review passes:
 3. Run current game FAST + targeted 24-car visual/articulation and replay/authority regression. Compare physical GPU only where measured. Keep old assets and fallback. Release or publication requires separate approval.
 
 No asset publication, game commit, motion gate, or game FAST performed by this follow-up. Native review on the new SHA remains NOT_RUN until CI completes. All research commits on PR #29 remain untouched.
+
+## Identity recovery follow-up — 2026-12-08
+
+The immutable approval lock remains tied to source 20d452a and run 47890157754.
+Run 47940530598 (fbd6ee6) reproduced 7/9 final hashes; Endurance LOD0
+and LOD1 differed. Run 47967635339 (9670ead) reproduced 7/9: Endurance
+LOD0 recovered exact identity, GT LOD1 and Endurance LOD1 differed.
+All nine current native geometry/self-bake/detail gates passed on 9670ead;
+the review identity gate correctly failed for those two levels.
+Contracts run 47967635350 passed 256 tests. 28/36 native 960x540 images
+were generated and retained (2012 12, GT 8, Endurance 8).
+Capture artifact IDs 16128006372, 16126899063, 16127768293; no GLBs.
+The downloaded archives and each capture SHA were checked independently.
+
+Comparison of full connected-uv2.json receipts from the three runs:
+six hashes differ together whenever a level varies, beginning with
+structural.source_sha256 (UV0 repaired GLB before atlas), then
+structural.atlas_sha256, serialized_tangents.reference_sha256,
+parent_sha256, sha256 and standalone_glb_sha256. The non-list scalar
+metrics compared are unchanged. This is not proof of equality of every
+vertex or texel. Historical raw bytes and repaired bytes were not
+retained, so the precise original float/component difference is unknown.
+Do not blame atlas projection or baking without evidence.
+
+Predeclared targeted experiment: GT LOD1, Endurance LOD0 and LOD1,
+two independent default exports and two single-thread exports per level.
+The normal factory build still uses the same default as before.
+Report raw and repaired byte hashes, exact attribute/index row deltas
+by named component/material, metadata differences and fixed pair comparisons.
+Execute all four trials even if a matching pre-atlas digest occurs.
+If initial final identity fails and a trial matches the independently
+recorded historical pre-atlas hash, evaluate the first such trial in fixed
+order using existing native geometry, UV, tangents and visual gates.
+Accept for capture only after final SHA, inventory and articulation exactly
+satisfy the immutable lock. No lock update, no arbitrary rounding or
+normalization, no retry-until-green. The newly qualified exact copy inherits
+the prior same-bytes lock evidence; do not claim fresh all-LOD transfer
+was run on the recovered copy. Retain diagnostic JSON/logs and capture
+images, not GLBs. All new native results remain NOT_RUN pending CI.
+Actual delivery/staging of nine GLB files remains blocked until an
+authorized non-public handoff is available; in-run reproduction alone is
+not durable recovery. PR #29 and game PR #245 unchanged; GE-01 blocked.
