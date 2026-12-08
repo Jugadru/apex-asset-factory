@@ -14,6 +14,7 @@ from asset_factory.uv_repair import repair
 from asset_factory.legacy_authored_chain import require
 from asset_factory.production_review_manifest import inspect_review_glb,articulation,verify_articulation
 from asset_factory.legacy_compat_chain import verify_compatibility_profile
+from asset_factory.connected_uv2_uv0_history import recover,uv_offsets
 
 # From native level receipts of run 47890157754, source SHA 20d452a.
 # These are the pre-atlas repaired GLB digests, not substitute approval hashes.
@@ -65,6 +66,33 @@ def compare(a,b,budget):
             "json_equal":ad==bd,"changed_document_keys":sorted(k for k in ad.keys()|bd.keys() if ad.get(k)!=bd.get(k)),
             "changed_components":rows,"status":"EXACT" if qa["sha256"]==qb["sha256"] else "DIFFERENT"}
 
+def masked_layout(raw,mapping):
+    data=bytearray(raw)
+    for offset in mapping:data[offset:offset+4]=bytes(4)
+    return hashlib.sha256(data).hexdigest()
+
+def verify_observed_repaired(reference,recovered,observations,budget,target):
+    """Independently verify an archival copy; only recorded UV words may vary."""
+    raw,mapping=uv_offsets(reference,budget)
+    candidate,cm=uv_offsets(recovered,budget)
+    layout=masked_layout(raw,mapping)
+    require(cm==mapping and masked_layout(candidate,cm)==layout,"non-UV archival drift")
+    require(hashlib.sha256(candidate).hexdigest()==target,"archival pre-atlas hash mismatch")
+    variants=[]
+    for path in observations:
+        payload,pm=uv_offsets(path,budget)
+        if pm==mapping and masked_layout(payload,pm)==layout:
+            variants.append(payload)
+    require(bool(variants),"no matching observed layout")
+    changes=[]
+    for off,key in sorted(mapping.items()):
+        if candidate[off:off+4]==raw[off:off+4]:continue
+        require(any(v[off:off+4]==candidate[off:off+4] for v in variants),"unobserved archival UV word")
+        changes.append({"offset":off,"corner":key,"before":raw[off:off+4].hex(),"after":candidate[off:off+4].hex()})
+    return {"status":"PASS","scope":"exact archival pre-atlas copy; not deterministic export",
+            "reference_sha256":hashlib.sha256(raw).hexdigest(),"sha256":target,
+            "masked_layout_sha256":layout,"observations":len(variants),"changed_words":changes}
+
 def run_trials(args,w,expected,actual,locked_motion):
     level=expected["level"];target=PRE_ATLAS[(args.family,level)]
     request=HERE/("demo_wheel_"+args.family+".json")
@@ -76,7 +104,7 @@ def run_trials(args,w,expected,actual,locked_motion):
             "original_raw_sha256":digest(original),"original_pre_atlas_sha256":digest(original_repaired),
             "trials":[],"comparisons":{},"recovery":"NOT_NEEDED" if actual["sha256"]==expected["sha256"] else "NOT_RECOVERED",
             "status":"INCONCLUSIVE","publication":"BLOCKED","promotion":"BLOCKED"}
-    paths={};eligible=[];recovered=None
+    paths={};repaired_paths={"original":original_repaired};eligible=[];recovered=None
     try:
         # Run every declared trial, independent of identity matches.
         for label,threads in TRIALS:
@@ -92,13 +120,27 @@ def run_trials(args,w,expected,actual,locked_motion):
                 trial.update(raw_sha256=digest(raw),pre_atlas_sha256=rr["sha256"],
                     raw_delta=compare(original,raw,budget),repair_delta=compare(original_repaired,repaired,budget),
                     locked_pre_atlas_match=rr["sha256"]==target,status="PASS")
-                paths[label]=raw
+                paths[label]=raw;repaired_paths[label]=repaired
                 if rr["sha256"]==target:eligible.append((label,source))
             except Exception as exc:trial["error"]=str(exc)
         for a,b in (("default-a","default-b"),("serial-a","serial-b"),("default-a","serial-a")):
             if a in paths and b in paths:
                 result["comparisons"][a+"/"+b]=compare(paths[a],paths[b],budget)
         result["status"]="MEASURED" if all(t["status"]=="PASS" for t in result["trials"]) else "INCONCLUSIVE"
+        archival=None
+        if actual["sha256"]!=expected["sha256"] and not eligible and result["status"]=="MEASURED":
+            # Reuse the bounded historical search (whole observed components,
+            # then correlated groups). Never guess new float words or modify originals.
+            path=loc/"archival-pre-atlas.glb"
+            before={k:digest(v) for k,v in repaired_paths.items()}
+            result["archival_search"]=recover(repaired_paths,budget,target,path)
+            require(before=={k:digest(v) for k,v in repaired_paths.items()},"observed repaired bytes mutated")
+            if result["archival_search"]["status"]=="PASS":
+                result["archival_verification"]=verify_observed_repaired(original_repaired,path,
+                    list(repaired_paths.values()),budget,target)
+                archival={"family":args.family,"level":level,"path":path,
+                          "observations":list(repaired_paths.values())}
+                eligible.append(("ARCHIVAL_PRE_ATLAS",w/"source"/f"lod{level}"))
         if actual["sha256"]!=expected["sha256"] and eligible and result["status"]=="MEASURED":
             # One predeclared choice by trial order, based on the independently
             # locked pre-atlas bytes, not on post-hoc visual or quality metrics.
@@ -109,7 +151,7 @@ def run_trials(args,w,expected,actual,locked_motion):
                 normal_lod0=False,normal_diagnose=False,normal_winding=False,normal_index=False,
                 normal_index_qualify=False,normal_proxy=False,normal_runtime=False,normal_sidecar=False,normal_all=False)
             candidate=loc/"recovered-native";candidate.mkdir()
-            native=evaluate(opts,source,candidate,level)
+            native=evaluate(opts,source,candidate,level,production_recovery=archival)
             result["native_recovery"]=native
             require(native["status"]=="PASS" and native["structural"]["source_sha256"]==target,
                     "recovered native gates or pre-atlas identity failed")
