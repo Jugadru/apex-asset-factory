@@ -52,14 +52,49 @@ VARIANTS=(
  ("prior-serial-b",(0,1,2,3,5),"3e8cb87279f6baaedd0fe62cc41dee2f77a3556e58bbe7d4c10a9ac2b8a99e93","9baf32894fe83c2dc8cba109395bf5590f8639e1a4b72f1d4e708a91e1f1ce45"),
 )
 
-def restore_endurance_observations(paths,loc,budget):
-    base=next((p for p in paths.values() if digest(p)==BASE),None)
-    if base is None:return {},{"status":"BLOCKED","reason":"prior raw anchor unavailable"}
-    raw,mapping=uv_offsets(base,budget)
-    _,doc,_=inspect(base,budget)
+def reverse_endurance_anchor(raw,offsets,groups):
+    """Invert only a complete, already authenticated historical observation."""
+    candidate=bytearray(raw)
+    for i,(node,mat,start,axis,before,after) in enumerate(GROUPS):
+        for row in range(start,start+4):
+            off=offsets[(node,mat,row,axis)]
+            require(raw[off:off+4].hex()==(after if i in groups else before),
+                    "prior variant word drift")
+            candidate[off:off+4]=bytes.fromhex(before)
+    return bytes(candidate)
+
+
+def named_uv_offsets(path,budget):
+    raw,mapping=uv_offsets(path,budget)
+    _,doc,_=inspect(path,budget)
     offsets={(node,doc["materials"][mat]["name"],row,axis):off
              for off,(node,mat,row,axis) in mapping.items()}
     require(len(offsets)==len(mapping),"UV mapping not unique")
+    return raw,offsets
+
+
+def restore_endurance_observations(paths,loc,budget):
+    base=next((p for p in paths.values() if digest(p)==BASE),None)
+    anchor_receipt={"mode":"DIRECT","sha256":BASE}
+    if base is None:
+        known={target:(name,groups) for name,groups,target,_ in VARIANTS}
+        for label,path in paths.items():
+            sha=digest(path)
+            if sha not in known:continue
+            name,groups=known[sha]
+            raw,offsets=named_uv_offsets(path,budget)
+            payload=reverse_endurance_anchor(raw,offsets,groups)
+            require(hashlib.sha256(payload).hexdigest()==BASE,"inverse anchor hash mismatch")
+            base=loc/"prior-anchor.glb"
+            with base.open("xb") as f:f.write(payload)
+            qa,_,_=inspect(base,budget)
+            require(qa["sha256"]==BASE and digest(base)==BASE and digest(path)==sha,
+                    "inverse anchor inspection or source drift")
+            anchor_receipt={"mode":"INVERSE_EXACT","source":label,"variant":name,
+                            "source_sha256":sha,"sha256":BASE}
+            break
+    if base is None:return {},{"status":"BLOCKED","reason":"prior raw anchor unavailable"}
+    raw,offsets=named_uv_offsets(base,budget)
     recovered={};receipts=[]
     for name,groups,target,pre in VARIANTS:
         candidate=bytearray(raw)
@@ -79,4 +114,4 @@ def restore_endurance_observations(paths,loc,budget):
         require(rr["sha256"]==pre,"prior repaired observation hash mismatch")
         recovered[name]=repaired;receipts.append({"name":name,"raw_sha256":target,"pre_atlas_sha256":pre})
     require(digest(base)==BASE,"prior observation anchor mutation")
-    return recovered,{"status":"PASS","artifact":16132679391,"observations":receipts}
+    return recovered,{"status":"PASS","artifact":16132679391,"anchor":anchor_receipt,"observations":receipts}

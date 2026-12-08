@@ -78,3 +78,26 @@ class ProductionIdentityTrialsTests(unittest.TestCase):
             result=t.recover_mixed_endurance(paths,"a",1,"0"*64,missing,prior)
             self.assertEqual(result["status"],"BOUNDED_SKIP")
             self.assertEqual(result["attempted"],0)
+
+    def test_inverse_endurance_observation(self):
+        import hashlib
+        from asset_factory.production_archived_uv0 import GROUPS,VARIANTS,reverse_endurance_anchor
+        offsets={};base=bytearray(b"HEAD")
+        for node,mat,start,axis,before,after in GROUPS:
+            for row in range(start,start+4):
+                offsets[(node,mat,row,axis)]=len(base)
+                base.extend(bytes.fromhex(before))
+        for _,groups,_,_ in VARIANTS:
+            variant=bytearray(base)
+            for i in groups:
+                node,mat,start,axis,before,after=GROUPS[i]
+                for row in range(start,start+4):
+                    off=offsets[(node,mat,row,axis)]
+                    variant[off:off+4]=bytes.fromhex(after)
+            frozen=bytes(variant)
+            actual=reverse_endurance_anchor(frozen,offsets,groups)
+            self.assertEqual(hashlib.sha256(actual).digest(),hashlib.sha256(base).digest())
+            self.assertEqual(bytes(variant),frozen)
+            variant[4:8]=b"FAIL"
+            with self.assertRaises(ValueError):
+                reverse_endurance_anchor(bytes(variant),offsets,groups)

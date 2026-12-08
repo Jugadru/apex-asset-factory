@@ -68,6 +68,49 @@ def capture(args,w,source,e,out):
         shutil.copyfile(p,out/p.name)
     return results
 
+def archived_2012_reference(args,raw,loc,budget):
+    """Rebuild the uncorrected control from the same archived raw bytes."""
+    from asset_factory.uv_repair import repair
+    from asset_factory.material_factory import generate
+    from asset_factory.atlas_capture import capture_full_detail
+    from asset_factory.legacy_authored_chain import FAMILIES,capture as native_capture
+    from asset_factory.legacy_compat_chain import compatibility_profile,native_audit
+    from asset_factory.legacy_authored_profile_probe import exact
+    from asset_factory.pixel_compare import compare_pngs
+    source_sha=digest(raw)
+    loc.mkdir()
+    repaired=loc/"repaired.glb"
+    rr=repair(raw,repaired,source_sha,budget)
+    staging=loc/"staging";staging.mkdir()
+    asset=generate(repaired,rr["sha256"],staging/"asset.glb",budget,FAMILIES[args.family],True)
+    require(asset["uv_degenerate_triangles"]==0 and asset["normal_maps"]=="PASS",
+            "archival reference PBR gate")
+    (staging/"project.godot").write_text('[application]\nconfig/name="APEX archived reference"\n[display]\nwindow/size/viewport_width=960\nwindow/size/viewport_height=540\n[rendering]\nrenderer/rendering_method="gl_compatibility"\n')
+    shutil.copyfile(HERE/"staging.gd",staging/"staging.gd")
+    history=loc/"historical";repeat=loc/"historical-repeat"
+    for h in (history,repeat):capture_full_detail(staging,h,args.godot,asset["sha256"])
+    editor=loc/"editor";editor.mkdir()
+    shutil.copyfile(staging/"asset.glb",editor/"asset.glb")
+    shutil.copyfile(history/"project.godot",editor/"project.godot")
+    (editor/"asset.glb.import").write_text(compatibility_profile((history/"asset.glb.import").read_text()))
+    strict_log(run([args.godot,"--headless","--editor","--import","--path",str(editor)],
+        editor,editor/"import.log",120))
+    verify_compatibility_profile(editor/"asset.glb.import")
+    mesh=native_audit(args,editor,asset)
+    first=native_capture(args,editor,"editor","a");second=native_capture(args,editor,"editor","b")
+    comparisons={k:compare_pngs(x,y,960,540) for k,x,y in (
+        ("historical_aa",history/"capture.png",repeat/"capture.png"),
+        ("editor_aa",first,second),("historical_editor",history/"capture.png",first))}
+    require(all(exact(v) for v in comparisons.values()),"archival reference exact visual gate")
+    require(digest(raw)==source_sha and digest(editor/"asset.glb")==asset["sha256"],
+            "archival reference source drift")
+    (loc/"receipt.json").write_text(json.dumps({"status":"PASS","source_sha256":source_sha,
+        "asset_sha256":asset["sha256"],"mesh":mesh,"visual":comparisons,
+        "scope":"uncorrected same archival source; zero pixel tolerance","promotion":"BLOCKED"},
+        indent=2,sort_keys=True,allow_nan=False)+"\n")
+    return first
+
+
 def recover_2012(args,w,expected,locked_motion):
     from types import SimpleNamespace
     from asset_factory.build import read_request
@@ -83,9 +126,15 @@ def recover_2012(args,w,expected,locked_motion):
     raw=isolated/"staging/asset.glb"
     receipt=restore_2012(original,raw,budget)
     (loc/"archive-source.json").write_text(json.dumps(receipt,indent=2,sort_keys=True)+"\n")
+    reference=archived_2012_reference(args,raw,loc/"archived-reference",budget)
+    from asset_factory.pixel_compare import compare_pngs
+    (loc/"cross-source-diagnostic.json").write_text(json.dumps({
+        "scope":"current raw versus archival raw; informational, not steering-only control",
+        "comparison":compare_pngs(w/"level1/editor/editor-a.png",reference,960,540),
+        "promotion":"BLOCKED"},indent=2,sort_keys=True,allow_nan=False)+"\n")
     native=loc/"recovered-native"
     row=qualify(SimpleNamespace(**vars(args),layout="connected"),raw,
-        w/"intelligent-0-1/a-raw.glb",native,1,w/"level1/editor/editor-a.png")
+        w/"intelligent-0-1/a-raw.glb",native,1,reference)
     candidate=native/"editor/asset.glb"
     require(row["status"]=="PASS" and row["candidate_sha256"]==expected["sha256"]==digest(candidate)
             and candidate.stat().st_size==expected["bytes"],"2012 final archive identity")
