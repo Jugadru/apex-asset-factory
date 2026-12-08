@@ -196,11 +196,16 @@ def run_trials(args,w,expected,actual,locked_motion):
                 prior,receipt=restore_endurance_observations({"original":original,**paths},loc,budget)
                 result["prior_observations"]=receipt
                 repaired_paths.update(prior)
+            elif args.family=="endurance" and level==0:
+                from asset_factory.production_archived_uv0 import restore_endurance_lod0
+                prior,receipt=restore_endurance_lod0({"original":original,**paths},loc,budget)
+                result["prior_observations"]=receipt
+                repaired_paths.update(prior)
             path=loc/"archival-pre-atlas.glb"
             before={k:digest(v) for k,v in repaired_paths.items()}
             exact_receipt=result.get("prior_observations",{}).get("exact_pre_atlas",{})
             if exact_receipt.get("status")=="PASS":
-                exact_path=loc/"exact-target-repaired.glb"
+                exact_path=loc/("lod0-local-witness-repaired.glb" if level==0 else "exact-target-repaired.glb")
                 require(exact_receipt["path"]==exact_path.name
                         and exact_receipt["sha256"]==target==digest(exact_path),"local exact pre-atlas receipt")
                 with path.open("xb") as f:f.write(exact_path.read_bytes())

@@ -134,3 +134,39 @@ class ProductionIdentityTrialsTests(unittest.TestCase):
                 t.exact_endurance_raw(raw,witness,bad)
             with patch.object(t,"EXACT_RAW","0"*64),self.assertRaises(ValueError):
                 t.exact_endurance_raw(raw,witness,offsets)
+
+    def test_endurance_lod0_authenticated_witness(self):
+        import hashlib
+        from unittest.mock import patch
+        from asset_factory import production_archived_uv0 as t
+        groups=t.LOD0_GROUPS+(t.LOD0_ALT_GROUP,)
+        offsets={};base=bytearray(b"HEAD")
+        for node,mat,start,axis,before,after in groups:
+            for row in range(start,start+4):
+                offsets[(node,mat,row,axis)]=len(base)
+                base.extend(bytes.fromhex(after if node=="SideSkirt_L" else before))
+        alt=bytearray(base)
+        node,mat,start,axis,before,after=t.LOD0_ALT_GROUP
+        for row in range(start,start+4):
+            off=offsets[(node,mat,row,axis)]
+            alt[off:off+4]=bytes.fromhex(before)
+        witness=bytearray(base)
+        for node,mat,start,axis,before,after in t.LOD0_GROUPS:
+            for row in range(start,start+4):
+                off=offsets[(node,mat,row,axis)]
+                witness[off:off+4]=bytes.fromhex(after)
+        raw,alternate,exact=map(bytes,(base,alt,witness))
+        sha=lambda data:hashlib.sha256(data).hexdigest()
+        with patch.multiple(t,LOD0_BASE=sha(raw),LOD0_ALT=sha(alternate),LOD0_WITNESS=sha(exact)):
+            self.assertEqual(t.reconstruct_lod0_witness(raw,offsets),exact)
+            self.assertEqual(t.reconstruct_lod0_witness(alternate,offsets),exact)
+            self.assertEqual(t.reconstruct_lod0_witness(exact,offsets),exact)
+            self.assertEqual(bytes(base),raw)
+            self.assertEqual(bytes(alt),alternate)
+            with self.assertRaises(ValueError):
+                t.reconstruct_lod0_witness(raw+b"tampered",offsets)
+            bad=dict(offsets);bad[next(iter(bad))]=0
+            with self.assertRaises(ValueError):
+                t.reconstruct_lod0_witness(raw,bad)
+            with patch.object(t,"LOD0_WITNESS","0"*64),self.assertRaises(ValueError):
+                t.reconstruct_lod0_witness(raw,offsets)

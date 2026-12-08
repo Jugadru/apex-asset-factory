@@ -176,3 +176,62 @@ def restore_endurance_observations(paths,loc,budget):
         "changed_words":16,"witness_raw_sha256":LOCAL_WITNESS,"path":exact_pre.name,
         "scope":"authenticated local observation subset; final identity still requires native evaluation",
         "publication":"BLOCKED"}}
+
+# Native pinned Blender local observation: 2026-12-08.
+# CI 48132697374: common trial and initial source raw/repaired hashes.
+LOD0_BASE="2067a96b94364be2807db655a12cea9727dcb4d737603e9d3b30e76bd9254095"
+LOD0_BASE_PRE="4ecd9cd107807c1800a49f7d45ee40de8e04491282abb6f6f4732e6e74e5f110"
+LOD0_ALT="16f185734a979ec8c8745c99aca22627bd952f4d1ad10464748bd944ef173d00"
+LOD0_ALT_PRE="22dd6ed3e2a2df72489baed12e38eccbfa50c513e94090e46fde13fbb450da40"
+LOD0_WITNESS="4c78535189a486a40ac88f486a9dc98acf615b036a3a338f435e635245c64cbe"
+LOD0_PRE="ba668a529ae7e63e5c3a73277d265e53f07a65e97a6554abe3b303af74c58b2c"
+LOD0_GROUPS=(
+ ("FrontSplitter","carbon",120,1,"fcec823e","faec823e"),
+ ("RearDiffuser","carbon",131,0,"0badbf3e","0cadbf3e"),
+ ("WingSupport_L","carbon",131,0,"8fc2b53e","90c2b53e"),
+ ("WingSupport_L","carbon",174,0,"90c2b53e","8fc2b53e"),
+ ("WingSupport_R","carbon",131,0,"90c2b53e","8fc2b53e"),
+ ("WingSupport_R","carbon",174,0,"8fc2b53e","90c2b53e"),
+)
+LOD0_ALT_GROUP=("SideSkirt_L","carbon",158,1,"d6a3803e","d8a3803e")
+
+def reconstruct_lod0_witness(raw,offsets):
+    """Restore only a fully authenticated, independently observed local export."""
+    source=hashlib.sha256(raw).hexdigest()
+    require(source in (LOD0_BASE,LOD0_ALT,LOD0_WITNESS),"unknown LOD0 raw source")
+    if source==LOD0_WITNESS:return raw
+    groups=LOD0_GROUPS+((LOD0_ALT_GROUP,) if source==LOD0_ALT else ())
+    payload=bytearray(raw);changed=set()
+    for node,mat,start,axis,before,after in groups:
+        for row in range(start,start+4):
+            off=offsets[(node,mat,row,axis)]
+            require(off not in changed and raw[off:off+4].hex()==before,
+                    "LOD0 witness UV provenance")
+            payload[off:off+4]=bytes.fromhex(after)
+            changed.add(off)
+    require(len(changed)==(28 if source==LOD0_ALT else 24)
+            and hashlib.sha256(payload).hexdigest()==LOD0_WITNESS,"LOD0 local witness identity")
+    return bytes(payload)
+
+def restore_endurance_lod0(paths,loc,budget):
+    known={LOD0_BASE:LOD0_BASE_PRE,LOD0_ALT:LOD0_ALT_PRE,LOD0_WITNESS:LOD0_PRE}
+    for label,path in paths.items():
+        sha=digest(path)
+        if sha not in known:continue
+        raw,offsets=named_uv_offsets(path,budget)
+        # Independently authenticate the raw/repaired source pair.
+        source_pre=loc/"lod0-witness-source-repaired.glb"
+        rr=repair(path,source_pre,sha,budget)
+        require(rr["sha256"]==known[sha]==digest(source_pre),"LOD0 source repaired identity")
+        candidate=loc/"lod0-local-witness.glb"
+        with candidate.open("xb") as f:f.write(reconstruct_lod0_witness(raw,offsets))
+        qa,_,_=inspect(candidate,budget)
+        require(qa["sha256"]==LOD0_WITNESS==digest(candidate),"LOD0 witness inspection")
+        pre=loc/"lod0-local-witness-repaired.glb"
+        rr=repair(candidate,pre,LOD0_WITNESS,budget)
+        require(rr["sha256"]==LOD0_PRE==digest(pre) and digest(path)==sha,"LOD0 witness repaired identity")
+        return {"lod0-local-witness":pre},{"status":"PASS","source":label,"source_sha256":sha,
+            "source_pre_atlas_sha256":known[sha],"witness_raw_sha256":LOD0_WITNESS,
+            "exact_pre_atlas":{"status":"PASS","path":pre.name,"sha256":LOD0_PRE},
+            "scope":"actual independently observed export, not final GLB recovery","publication":"BLOCKED"}
+    return {},{"status":"BLOCKED","reason":"no authenticated LOD0 raw source"}
