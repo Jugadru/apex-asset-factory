@@ -68,9 +68,38 @@ def capture(args,w,source,e,out):
         shutil.copyfile(p,out/p.name)
     return results
 
+def recover_2012(args,w,expected,locked_motion):
+    from types import SimpleNamespace
+    from asset_factory.build import read_request
+    from asset_factory.production_archived_uv0 import restore_2012
+    from asset_factory.connected_uv2_steering_vehicle_copy import qualify
+    from asset_factory.production_review_manifest import inspect_review_glb,articulation,verify_articulation
+    loc=w/"identity-diagnostics"/"lod1";loc.mkdir(parents=True)
+    original=w/"source/lod1/staging/asset.glb"
+    request=original.parent.parent/"request.json"
+    budget=read_request(request)["triangle_budget"]
+    isolated=loc/"archived-source";(isolated/"staging").mkdir(parents=True)
+    shutil.copyfile(request,isolated/"request.json")
+    raw=isolated/"staging/asset.glb"
+    receipt=restore_2012(original,raw,budget)
+    (loc/"archive-source.json").write_text(json.dumps(receipt,indent=2,sort_keys=True)+"\\n")
+    native=loc/"recovered-native"
+    row=qualify(SimpleNamespace(**vars(args),layout="connected"),raw,
+        w/"intelligent-0-1/a-raw.glb",native,1,w/"level1/editor/editor-a.png")
+    candidate=native/"editor/asset.glb"
+    require(row["status"]=="PASS" and row["candidate_sha256"]==expected["sha256"]==digest(candidate)
+            and candidate.stat().st_size==expected["bytes"],"2012 final archive identity")
+    qa,parts=inspect_review_glb(candidate.read_bytes(),budget)
+    require(qa["triangles"]==expected["triangles"] and len(parts["transforms"])==expected["components"]
+            and sorted({k[1] for k in parts["parts"]})==expected["materials"],"2012 archive inventory")
+    verify_articulation(locked_motion["corners"],articulation(parts))
+    verify_compatibility_profile(candidate.parent/"asset.glb.import")
+    return candidate
+
 def main():
     p=argparse.ArgumentParser(description=__doc__)
     for k in ("workspace","family","blender","godot","candidate-sha"):p.add_argument("--"+k,required=True)
+    p.add_argument("--vault-root",type=Path,help="existing owner-only LOCAL vault; forbidden in public CI")
     args=p.parse_args()
     w=Path(args.workspace).resolve(strict=True)
     lock=json.loads((ROOT/"docs/production-03b-review-lock.json").read_text())
@@ -80,6 +109,10 @@ def main():
             and actual["family"]==args.family,"qualified review provenance")
     expected=lock["families"][args.family]["levels"]
     require([e["level"] for e in expected]==[e["level"] for e in actual["levels"]]==[0,1,2],"level coverage")
+    vault=None
+    if args.vault_root is not None:
+        from asset_factory.production_asset_vault import Vault
+        vault=Vault(args.vault_root,ROOT/"docs/production-03b-review-lock.json")
     out=w/"review-captures";out.mkdir()
     rows=[]
     for e,a in zip(expected,actual["levels"]):
@@ -102,12 +135,20 @@ def main():
                     a=e
                     row["actual_sha256"]=digest(source)
                     row["recovery"]="EXACT_MATCH"
+            if args.family=="2012" and e["level"]==1 and not match_identity(e,a):
+                row["initial_actual_sha256"]=a["sha256"]
+                source=recover_2012(args,w,e,lock["families"][args.family]["articulation_static"])
+                a=e
+                row["actual_sha256"]=digest(source)
+                row["recovery"]="ARCHIVAL_EXACT_MATCH"
             if not match_identity(e,a):
                 row["error"]="locked candidate differs; no approval capture"
                 continue
             row["identity"]="PASS"
             row["images"]=capture(args,w,source,a,out/f"lod{e['level']}")
             row["capture"]="PASS"
+            if vault is not None:
+                row["vault"]=vault.deposit(args.family,e["level"],source)
         except Exception as exc:
             row["capture"]="FAIL";row["error"]=str(exc)
     result={"schema":1,"family":args.family,"candidate_sha":args.candidate_sha,
