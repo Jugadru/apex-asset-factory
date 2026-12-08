@@ -1,0 +1,104 @@
+extends RefCounted
+# Experimental adapter: preserve existing MeshInstance3D nodes, hierarchy and local transforms.
+# Refuse unsupported geometry attributes rather than discard them.
+static func snapshot(car:Node3D) -> Dictionary:
+    var out:Dictionary={}
+    for n in car.find_children("*","Node3D",true,false):
+        out[str(car.get_path_to(n))]=n.transform
+    return out
+static func build(car:Node3D,rows:Array,manifest:Dictionary,textures:Dictionary,shader:Shader) -> Dictionary:
+    var original:=snapshot(car)
+    var tiles:Dictionary={}
+    for t in manifest.uv_remap:
+        var s:int=int(t.surface)
+        if not tiles.has(s):tiles[s]=[]
+        tiles[s].append(t)
+    var source_index:=0
+    var total:=0
+    var pending:Array=[]
+    for item in car.find_children("*","MeshInstance3D",true,false):
+        var part:=item as MeshInstance3D
+        var src:=part.mesh as ArrayMesh
+        if src==null or src.get_blend_shape_count()!=0 or part.skin!=null or part.material_override!=null:return {"error":"unsupported source mesh"}
+        var result:=ArrayMesh.new()
+        var overrides:Array=[]
+        for s in range(src.get_surface_count()):
+            if source_index>=rows.size() or not tiles.has(source_index):return {"error":"missing source surface"}
+            var row:Dictionary=rows[source_index]
+            var a:Array=src.surface_get_arrays(s)
+            var p:PackedVector3Array=a[Mesh.ARRAY_VERTEX]
+            var n:PackedVector3Array=a[Mesh.ARRAY_NORMAL]
+            var uv:PackedVector2Array=a[Mesh.ARRAY_TEX_UV]
+            var uv2:PackedVector2Array=a[Mesh.ARRAY_TEX_UV2]
+            var ids:PackedInt32Array=a[Mesh.ARRAY_INDEX]
+            if row.component!=str(part.name) or int(row.surface)!=s or src.surface_get_primitive_type(s)!=Mesh.PRIMITIVE_TRIANGLES:return {"error":"source surface identity"}
+            if p.size()*3!=row.p.size() or n.size()!=p.size() or uv.size()!=p.size() or uv2.size()!=p.size() or ids.size()!=row.ids.size() or row.frames.size()!=p.size()*4:return {"error":"source extent"}
+            for k in range(a.size()):
+                if k not in [Mesh.ARRAY_VERTEX,Mesh.ARRAY_NORMAL,Mesh.ARRAY_TANGENT,Mesh.ARRAY_TEX_UV,Mesh.ARRAY_TEX_UV2,Mesh.ARRAY_INDEX] and a[k]!=null:return {"error":"unsupported vertex attribute"}
+            for i in range(p.size()):
+                if p[i]!=Vector3(row.p[3*i],row.p[3*i+1],row.p[3*i+2]) or n[i]!=Vector3(row.n[3*i],row.n[3*i+1],row.n[3*i+2]) or uv2[i]!=Vector2(row.uv[2*i],row.uv[2*i+1]):return {"error":"source corner drift"}
+            for i in range(ids.size()):
+                if ids[i]!=int(row.ids[i]):return {"error":"source index drift"}
+            var seen:=PackedByteArray()
+            seen.resize(ids.size()/3)
+            seen.fill(0)
+            var batches:Dictionary={}
+            for t in tiles[source_index]:
+                var key:String="%dx%d-%d"%[int(t.shape[0]),int(t.shape[1]),int(t.layer)]
+                if not batches.has(key):batches[key]=[]
+                batches[key].append(t)
+            for key in batches:
+                var pp:=PackedVector3Array()
+                var nn:=PackedVector3Array()
+                var uu:=PackedVector2Array()
+                var vv:=PackedVector2Array()
+                var tt:=PackedFloat32Array()
+                var layer:int=int(batches[key][0].layer)
+                var shape:Array=batches[key][0].shape
+                for t in batches[key]:
+                    for j in range(t.faces.size()):
+                        var fi:int=int(t.faces[j])
+                        if fi<0 or fi>=seen.size() or seen[fi]!=0:return {"error":"face ownership"}
+                        seen[fi]=1
+                        for c in range(3):
+                            var i:int=ids[3*fi+c]
+                            pp.append(p[i]);nn.append(n[i]);uu.append(uv[i])
+                            vv.append(Vector2(t.uv[j][c][0],t.uv[j][c][1]))
+                            for k in range(4):tt.append(float(row.frames[4*i+k]))
+                var arrays:Array=[]
+                arrays.resize(Mesh.ARRAY_MAX)
+                arrays[Mesh.ARRAY_VERTEX]=pp;arrays[Mesh.ARRAY_NORMAL]=nn;arrays[Mesh.ARRAY_TANGENT]=tt;arrays[Mesh.ARRAY_TEX_UV]=uu;arrays[Mesh.ARRAY_TEX_UV2]=vv
+                result.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,arrays)
+                var actual:Array=result.surface_get_arrays(result.get_surface_count()-1)
+                if actual[Mesh.ARRAY_VERTEX]!=pp or actual[Mesh.ARRAY_TEX_UV]!=uu or actual[Mesh.ARRAY_TEX_UV2]!=vv:return {"error":"rebuilt geometry/UV drift"}
+                for j in range(nn.size()):
+                    if actual[Mesh.ARRAY_NORMAL][j].distance_to(nn[j])>0.002:return {"error":"rebuilt normal drift"}
+                var texkey:String="%dx%d"%[int(shape[0]),int(shape[1])]
+                if not textures.has(texkey):return {"error":"missing texture group"}
+                var mat:=ShaderMaterial.new()
+                mat.shader=shader
+                mat.set_shader_parameter("layer",float(layer))
+                for ci in range(3):
+                    for mip in range(3):mat.set_shader_parameter(["col","orm","nor"][ci]+str(mip),textures[texkey][ci*3+mip])
+                result.surface_set_material(result.get_surface_count()-1,mat)
+                total+=int(pp.size()/3)
+            if seen.count(1)!=seen.size():return {"error":"missing face"}
+            overrides.append(part.get_surface_override_material(s))
+            source_index+=1
+        pending.append({"node":part,"original":src,"candidate":result,"overrides":overrides,"path":str(car.get_path_to(part))})
+    if source_index!=rows.size() or total!=int(manifest.triangles):return {"error":"scene triangle/surface accounting"}
+    # Build everything before changing any node. Retain references for rollback.
+    for q in pending:
+        var part:MeshInstance3D=q.node
+        for s in range(part.mesh.get_surface_count()):part.set_surface_override_material(s,null)
+        part.mesh=q.candidate
+    if snapshot(car)!=original:
+        restore(pending)
+        return {"error":"hierarchy or transform changed"}
+    return {"status":"PASS","triangles":total,"parts":pending,"hierarchy":original}
+static func restore(parts:Array) -> void:
+    for q in parts:
+        var node:MeshInstance3D=q.node
+        for s in range(node.mesh.get_surface_count()):node.set_surface_override_material(s,null)
+        node.mesh=q.original
+        for s in range(q.overrides.size()):node.set_surface_override_material(s,q.overrides[s])
