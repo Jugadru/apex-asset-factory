@@ -78,7 +78,13 @@ def curved_cabin(request,parts,level):
     section=[(.68,0),(.94,.10),(1,.30),(.94,.53),(.78,.77),(.61,.94),(.48,1),(.20,1)]
     section=section+[(-x,z) for x,z in reversed(section)]
     verts=[]
-    for y in stations(profile,(24,12,8)[level]):
+    # GT has a paint/glass seam defined on the authored polygons. An
+    # independently coarsened LOD2 shifts this material boundary far enough
+    # that some target paint texels have no paint source within 0.1 diagonal.
+    # Keep the high-detail cabin at LOD2 for now; the rest of the vehicle
+    # remains simplified. A later seam-constrained decimator may replace it.
+    cabin_level=0 if gt and level==2 else level
+    for y in stations(profile,(24,12,8)[cabin_level]):
         half,lo,hi=smooth_profile(profile,y)
         verts.extend((x*half*w*factor,y*l,(lo+t*(hi-lo))*h) for x,t in section)
     return closed_sections(verts,len(section))

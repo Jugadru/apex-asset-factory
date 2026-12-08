@@ -39,6 +39,10 @@ def capture_full_detail(staging, workspace, godot, expected_sha):
     log = run([g, "--headless", "--path", str(w), "--editor", "--import"], w, w / "import.log", 120)
     if any(s in log for s in ("ERROR:", "SCRIPT ERROR", "Parse Error:")):
         raise ValueError("full-detail import errors")
+    case = src / "legacy-lod-case.txt"
+    if case.is_file():
+        from asset_factory.legacy_lod_build import install
+        install(w, g, case.read_text())
     profile = verify_precise_import(w)
     cmd = (["xvfb-run", "-a"] if shutil.which("xvfb-run") else []) + [
         g, "--path", str(w), "--rendering-method", "gl_compatibility", "--audio-driver", "Dummy",

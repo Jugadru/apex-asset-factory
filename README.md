@@ -2,6 +2,10 @@
 
 Independent graphics production infrastructure for APEX. Owner: Jugadru. Original procedural assets only until license and promotion gates pass. Source: [APEX-Simulation #184](https://github.com/Jugadru/APEX-Simulation/pull/184), exact SHA `f878b09aa5d66ef7d8302b2d94aa2a8d7db9c59b`. Foundation and Graphics Lab helpers are pinned copies for offline execution, not separate authorities.
 
+## Candidato v0.3.0.3B — nova tentativa
+
+[Plano e isolamento de regressões](docs/NEW_ATTEMPT_03B.md). Candidato sem promoção; a versão homologada anterior permanece como base.
+
 ## Next-Gen v0.3.0.3.1 homologada
 
 O candidato reúne o GT RC3, o Monoposto 2012 C02 e o Monoposto moderno M01 com quatro LODs explícitos por veículo. Os 12 LODs passaram na equivalência pixel a pixel do Godot. O bake PBR foi concluído e a aprovação artística do M01 está registrada pelo SHA-256 do manifesto. O FAST oficial passou no commit candidato, concluindo a homologação da versão.

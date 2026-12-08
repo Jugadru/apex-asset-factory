@@ -1,0 +1,731 @@
+{
+  "schema": 1,
+  "source_sha": "20d452a3e4a4620c77153872848954041f18d4b1",
+  "native_run": 47890157754,
+  "approval": "PENDING_HUMAN_REVIEW",
+  "families": {
+    "2012": {
+      "levels": [
+        {
+          "bytes": 3896264,
+          "components": 71,
+          "level": 0,
+          "material_route": "EMBEDDED_UV0",
+          "materials": [
+            "accent",
+            "alloy",
+            "caliper",
+            "carbon",
+            "metal",
+            "paint",
+            "rotor",
+            "rubber"
+          ],
+          "sha256": "4407e3f10ebe4c35c6b7b432c7486264f24738fb1143c7d9943efec6a3096d63",
+          "status": "REVIEW_CANDIDATE",
+          "triangles": 11804,
+          "workspace_path": "intelligent-0-1/vehicle-copy-lod0/editor/asset.glb"
+        },
+        {
+          "bytes": 2593340,
+          "components": 71,
+          "level": 1,
+          "material_route": "EMBEDDED_UV0",
+          "materials": [
+            "accent",
+            "alloy",
+            "caliper",
+            "carbon",
+            "metal",
+            "paint",
+            "rotor",
+            "rubber"
+          ],
+          "sha256": "8f4d1a23caba2cc8d8cc14b464ddb4518c3f6a5898514ad2076e133588770b43",
+          "status": "REVIEW_CANDIDATE",
+          "triangles": 6844,
+          "workspace_path": "intelligent-0-1/vehicle-copy-lod1/editor/asset.glb"
+        },
+        {
+          "bytes": 1897496,
+          "components": 71,
+          "level": 2,
+          "material_route": "EMBEDDED_UV0",
+          "materials": [
+            "accent",
+            "alloy",
+            "caliper",
+            "carbon",
+            "metal",
+            "paint",
+            "rotor",
+            "rubber"
+          ],
+          "sha256": "f3f5364ec1c53686c937115a816ba6b0414a34247fecc18550db0d02e2cc1487",
+          "status": "REVIEW_CANDIDATE",
+          "triangles": 4252,
+          "workspace_path": "intelligent-0-2/vehicle-copy-lod2/editor/asset.glb"
+        }
+      ],
+      "articulation_static": {
+        "corners": {
+          "L_F": {
+            "caliper": "Caliper_L_F",
+            "local_spin_axis": [
+              0,
+              1,
+              0
+            ],
+            "pit_service": [
+              "Wheel_L_F",
+              "Rim_L_F",
+              "Spokes_L_F",
+              "CenterNut_L_F"
+            ],
+            "pivot_m": [
+              -0.7695000171661377,
+              0.31349998712539673,
+              -1.2719999551773071
+            ],
+            "radius_m": 0.31350000895034735,
+            "spin": [
+              "Wheel_L_F",
+              "Rim_L_F",
+              "Hub_L_F",
+              "Spokes_L_F",
+              "CenterNut_L_F",
+              "BrakeDisc_L_F"
+            ],
+            "steering": [
+              "Wheel_L_F",
+              "Rim_L_F",
+              "Hub_L_F",
+              "Spokes_L_F",
+              "CenterNut_L_F",
+              "BrakeDisc_L_F",
+              "Caliper_L_F"
+            ],
+            "suspension": [
+              "Wheel_L_F",
+              "Rim_L_F",
+              "Hub_L_F",
+              "Spokes_L_F",
+              "CenterNut_L_F",
+              "BrakeDisc_L_F",
+              "Caliper_L_F"
+            ]
+          },
+          "L_R": {
+            "caliper": "Caliper_L_R",
+            "local_spin_axis": [
+              0,
+              1,
+              0
+            ],
+            "pit_service": [
+              "Wheel_L_R",
+              "Rim_L_R",
+              "Spokes_L_R",
+              "CenterNut_L_R"
+            ],
+            "pivot_m": [
+              -0.7497000098228455,
+              0.31349998712539673,
+              1.2960000038146973
+            ],
+            "radius_m": 0.31350000895034735,
+            "spin": [
+              "Wheel_L_R",
+              "Rim_L_R",
+              "Hub_L_R",
+              "Spokes_L_R",
+              "CenterNut_L_R",
+              "BrakeDisc_L_R"
+            ],
+            "steering": [],
+            "suspension": [
+              "Wheel_L_R",
+              "Rim_L_R",
+              "Hub_L_R",
+              "Spokes_L_R",
+              "CenterNut_L_R",
+              "BrakeDisc_L_R",
+              "Caliper_L_R"
+            ]
+          },
+          "R_F": {
+            "caliper": "Caliper_R_F",
+            "local_spin_axis": [
+              0,
+              1,
+              0
+            ],
+            "pit_service": [
+              "Wheel_R_F",
+              "Rim_R_F",
+              "Spokes_R_F",
+              "CenterNut_R_F"
+            ],
+            "pivot_m": [
+              0.7695000171661377,
+              0.31349998712539673,
+              -1.2719999551773071
+            ],
+            "radius_m": 0.31350000895034735,
+            "spin": [
+              "Wheel_R_F",
+              "Rim_R_F",
+              "Hub_R_F",
+              "Spokes_R_F",
+              "CenterNut_R_F",
+              "BrakeDisc_R_F"
+            ],
+            "steering": [
+              "Wheel_R_F",
+              "Rim_R_F",
+              "Hub_R_F",
+              "Spokes_R_F",
+              "CenterNut_R_F",
+              "BrakeDisc_R_F",
+              "Caliper_R_F"
+            ],
+            "suspension": [
+              "Wheel_R_F",
+              "Rim_R_F",
+              "Hub_R_F",
+              "Spokes_R_F",
+              "CenterNut_R_F",
+              "BrakeDisc_R_F",
+              "Caliper_R_F"
+            ]
+          },
+          "R_R": {
+            "caliper": "Caliper_R_R",
+            "local_spin_axis": [
+              0,
+              1,
+              0
+            ],
+            "pit_service": [
+              "Wheel_R_R",
+              "Rim_R_R",
+              "Spokes_R_R",
+              "CenterNut_R_R"
+            ],
+            "pivot_m": [
+              0.7497000098228455,
+              0.31349998712539673,
+              1.2960000038146973
+            ],
+            "radius_m": 0.31350000895034735,
+            "spin": [
+              "Wheel_R_R",
+              "Rim_R_R",
+              "Hub_R_R",
+              "Spokes_R_R",
+              "CenterNut_R_R",
+              "BrakeDisc_R_R"
+            ],
+            "steering": [],
+            "suspension": [
+              "Wheel_R_R",
+              "Rim_R_R",
+              "Hub_R_R",
+              "Spokes_R_R",
+              "CenterNut_R_R",
+              "BrakeDisc_R_R",
+              "Caliper_R_R"
+            ]
+          }
+        },
+        "status": "PASS"
+      }
+    },
+    "gt": {
+      "levels": [
+        {
+          "bytes": 5052176,
+          "components": 46,
+          "level": 0,
+          "material_route": "EMBEDDED_UV0",
+          "materials": [
+            "alloy",
+            "caliper",
+            "carbon",
+            "glass",
+            "light",
+            "metal",
+            "paint",
+            "rotor",
+            "rubber",
+            "tail"
+          ],
+          "sha256": "487e0d8b396f54a4db58584fe95f29c81b3b921c13f6a6f9ee48cbefc3dae225",
+          "status": "REVIEW_CANDIDATE",
+          "triangles": 15080,
+          "workspace_path": "level0/editor/asset.glb"
+        },
+        {
+          "bytes": 3156156,
+          "components": 46,
+          "level": 1,
+          "material_route": "EMBEDDED_UV0",
+          "materials": [
+            "alloy",
+            "caliper",
+            "carbon",
+            "glass",
+            "light",
+            "metal",
+            "paint",
+            "rotor",
+            "rubber",
+            "tail"
+          ],
+          "sha256": "38f811ea02e9750db4033d1b377715392db1d73ebd21ea0a46a93d07f06c27c6",
+          "status": "REVIEW_CANDIDATE",
+          "triangles": 8168,
+          "workspace_path": "level1/editor/asset.glb"
+        },
+        {
+          "bytes": 2464700,
+          "components": 46,
+          "level": 2,
+          "material_route": "EMBEDDED_UV0",
+          "materials": [
+            "alloy",
+            "caliper",
+            "carbon",
+            "glass",
+            "light",
+            "metal",
+            "paint",
+            "rotor",
+            "rubber",
+            "tail"
+          ],
+          "sha256": "61b2ef0a4004245abfdb6a3354aab4f978007fa942c74c6658ad69682ae73c46",
+          "status": "REVIEW_CANDIDATE",
+          "triangles": 5416,
+          "workspace_path": "level2/editor/asset.glb"
+        }
+      ],
+      "articulation_static": {
+        "corners": {
+          "L_F": {
+            "caliper": "Caliper_L_F",
+            "local_spin_axis": [
+              0,
+              1,
+              0
+            ],
+            "pit_service": [
+              "Wheel_L_F",
+              "Rim_L_F",
+              "Spokes_L_F",
+              "CenterNut_L_F"
+            ],
+            "pivot_m": [
+              -0.824999988079071,
+              0.3301500082015991,
+              -1.2089999914169312
+            ],
+            "radius_m": 0.3301500142779207,
+            "spin": [
+              "Wheel_L_F",
+              "Rim_L_F",
+              "Hub_L_F",
+              "Spokes_L_F",
+              "CenterNut_L_F",
+              "BrakeDisc_L_F"
+            ],
+            "steering": [
+              "Wheel_L_F",
+              "Rim_L_F",
+              "Hub_L_F",
+              "Spokes_L_F",
+              "CenterNut_L_F",
+              "BrakeDisc_L_F",
+              "Caliper_L_F"
+            ],
+            "suspension": [
+              "Wheel_L_F",
+              "Rim_L_F",
+              "Hub_L_F",
+              "Spokes_L_F",
+              "CenterNut_L_F",
+              "BrakeDisc_L_F",
+              "Caliper_L_F"
+            ]
+          },
+          "L_R": {
+            "caliper": "Caliper_L_R",
+            "local_spin_axis": [
+              0,
+              1,
+              0
+            ],
+            "pit_service": [
+              "Wheel_L_R",
+              "Rim_L_R",
+              "Spokes_L_R",
+              "CenterNut_L_R"
+            ],
+            "pivot_m": [
+              -0.800000011920929,
+              0.3301500082015991,
+              1.2089999914169312
+            ],
+            "radius_m": 0.3301500142779207,
+            "spin": [
+              "Wheel_L_R",
+              "Rim_L_R",
+              "Hub_L_R",
+              "Spokes_L_R",
+              "CenterNut_L_R",
+              "BrakeDisc_L_R"
+            ],
+            "steering": [],
+            "suspension": [
+              "Wheel_L_R",
+              "Rim_L_R",
+              "Hub_L_R",
+              "Spokes_L_R",
+              "CenterNut_L_R",
+              "BrakeDisc_L_R",
+              "Caliper_L_R"
+            ]
+          },
+          "R_F": {
+            "caliper": "Caliper_R_F",
+            "local_spin_axis": [
+              0,
+              1,
+              0
+            ],
+            "pit_service": [
+              "Wheel_R_F",
+              "Rim_R_F",
+              "Spokes_R_F",
+              "CenterNut_R_F"
+            ],
+            "pivot_m": [
+              0.824999988079071,
+              0.3301500082015991,
+              -1.2089999914169312
+            ],
+            "radius_m": 0.3301500142779207,
+            "spin": [
+              "Wheel_R_F",
+              "Rim_R_F",
+              "Hub_R_F",
+              "Spokes_R_F",
+              "CenterNut_R_F",
+              "BrakeDisc_R_F"
+            ],
+            "steering": [
+              "Wheel_R_F",
+              "Rim_R_F",
+              "Hub_R_F",
+              "Spokes_R_F",
+              "CenterNut_R_F",
+              "BrakeDisc_R_F",
+              "Caliper_R_F"
+            ],
+            "suspension": [
+              "Wheel_R_F",
+              "Rim_R_F",
+              "Hub_R_F",
+              "Spokes_R_F",
+              "CenterNut_R_F",
+              "BrakeDisc_R_F",
+              "Caliper_R_F"
+            ]
+          },
+          "R_R": {
+            "caliper": "Caliper_R_R",
+            "local_spin_axis": [
+              0,
+              1,
+              0
+            ],
+            "pit_service": [
+              "Wheel_R_R",
+              "Rim_R_R",
+              "Spokes_R_R",
+              "CenterNut_R_R"
+            ],
+            "pivot_m": [
+              0.800000011920929,
+              0.3301500082015991,
+              1.2089999914169312
+            ],
+            "radius_m": 0.3301500142779207,
+            "spin": [
+              "Wheel_R_R",
+              "Rim_R_R",
+              "Hub_R_R",
+              "Spokes_R_R",
+              "CenterNut_R_R",
+              "BrakeDisc_R_R"
+            ],
+            "steering": [],
+            "suspension": [
+              "Wheel_R_R",
+              "Rim_R_R",
+              "Hub_R_R",
+              "Spokes_R_R",
+              "CenterNut_R_R",
+              "BrakeDisc_R_R",
+              "Caliper_R_R"
+            ]
+          }
+        },
+        "status": "PASS"
+      }
+    },
+    "endurance": {
+      "levels": [
+        {
+          "bytes": 4760228,
+          "components": 47,
+          "level": 0,
+          "material_route": "EMBEDDED_UV0",
+          "materials": [
+            "alloy",
+            "caliper",
+            "carbon",
+            "glass",
+            "light",
+            "metal",
+            "paint",
+            "rotor",
+            "rubber",
+            "tail"
+          ],
+          "sha256": "143332a1b034aab75d3042905b03769cdb1b2b4d3f42a1b42de11d412b310cc5",
+          "status": "REVIEW_CANDIDATE",
+          "triangles": 15116,
+          "workspace_path": "level0/editor/asset.glb"
+        },
+        {
+          "bytes": 2960504,
+          "components": 47,
+          "level": 1,
+          "material_route": "EMBEDDED_UV0",
+          "materials": [
+            "alloy",
+            "caliper",
+            "carbon",
+            "glass",
+            "light",
+            "metal",
+            "paint",
+            "rotor",
+            "rubber",
+            "tail"
+          ],
+          "sha256": "53f73f2d9484117539092bf3fd5394ec7ff2634c86a89174a8af4d990f8a3a64",
+          "status": "REVIEW_CANDIDATE",
+          "triangles": 8236,
+          "workspace_path": "level1/editor/asset.glb"
+        },
+        {
+          "bytes": 2092868,
+          "components": 47,
+          "level": 2,
+          "material_route": "EMBEDDED_UV0",
+          "materials": [
+            "alloy",
+            "caliper",
+            "carbon",
+            "glass",
+            "light",
+            "metal",
+            "paint",
+            "rotor",
+            "rubber",
+            "tail"
+          ],
+          "sha256": "a839cf227e1022a57a23d670dd9d71afaaa7bdbf223fe76b654fef33e875cb55",
+          "status": "REVIEW_CANDIDATE",
+          "triangles": 4940,
+          "workspace_path": "level2/editor/asset.glb"
+        }
+      ],
+      "articulation_static": {
+        "corners": {
+          "L_F": {
+            "caliper": "Caliper_L_F",
+            "local_spin_axis": [
+              0,
+              1,
+              0
+            ],
+            "pit_service": [
+              "Wheel_L_F",
+              "Rim_L_F",
+              "Spokes_L_F",
+              "CenterNut_L_F"
+            ],
+            "pivot_m": [
+              -0.824999988079071,
+              0.296999990940094,
+              -1.2999999523162842
+            ],
+            "radius_m": 0.2970000105172588,
+            "spin": [
+              "Wheel_L_F",
+              "Rim_L_F",
+              "Hub_L_F",
+              "Spokes_L_F",
+              "CenterNut_L_F",
+              "BrakeDisc_L_F"
+            ],
+            "steering": [
+              "Wheel_L_F",
+              "Rim_L_F",
+              "Hub_L_F",
+              "Spokes_L_F",
+              "CenterNut_L_F",
+              "BrakeDisc_L_F",
+              "Caliper_L_F"
+            ],
+            "suspension": [
+              "Wheel_L_F",
+              "Rim_L_F",
+              "Hub_L_F",
+              "Spokes_L_F",
+              "CenterNut_L_F",
+              "BrakeDisc_L_F",
+              "Caliper_L_F"
+            ]
+          },
+          "L_R": {
+            "caliper": "Caliper_L_R",
+            "local_spin_axis": [
+              0,
+              1,
+              0
+            ],
+            "pit_service": [
+              "Wheel_L_R",
+              "Rim_L_R",
+              "Spokes_L_R",
+              "CenterNut_L_R"
+            ],
+            "pivot_m": [
+              -0.800000011920929,
+              0.296999990940094,
+              1.2999999523162842
+            ],
+            "radius_m": 0.2970000105172588,
+            "spin": [
+              "Wheel_L_R",
+              "Rim_L_R",
+              "Hub_L_R",
+              "Spokes_L_R",
+              "CenterNut_L_R",
+              "BrakeDisc_L_R"
+            ],
+            "steering": [],
+            "suspension": [
+              "Wheel_L_R",
+              "Rim_L_R",
+              "Hub_L_R",
+              "Spokes_L_R",
+              "CenterNut_L_R",
+              "BrakeDisc_L_R",
+              "Caliper_L_R"
+            ]
+          },
+          "R_F": {
+            "caliper": "Caliper_R_F",
+            "local_spin_axis": [
+              0,
+              1,
+              0
+            ],
+            "pit_service": [
+              "Wheel_R_F",
+              "Rim_R_F",
+              "Spokes_R_F",
+              "CenterNut_R_F"
+            ],
+            "pivot_m": [
+              0.824999988079071,
+              0.296999990940094,
+              -1.2999999523162842
+            ],
+            "radius_m": 0.2970000105172588,
+            "spin": [
+              "Wheel_R_F",
+              "Rim_R_F",
+              "Hub_R_F",
+              "Spokes_R_F",
+              "CenterNut_R_F",
+              "BrakeDisc_R_F"
+            ],
+            "steering": [
+              "Wheel_R_F",
+              "Rim_R_F",
+              "Hub_R_F",
+              "Spokes_R_F",
+              "CenterNut_R_F",
+              "BrakeDisc_R_F",
+              "Caliper_R_F"
+            ],
+            "suspension": [
+              "Wheel_R_F",
+              "Rim_R_F",
+              "Hub_R_F",
+              "Spokes_R_F",
+              "CenterNut_R_F",
+              "BrakeDisc_R_F",
+              "Caliper_R_F"
+            ]
+          },
+          "R_R": {
+            "caliper": "Caliper_R_R",
+            "local_spin_axis": [
+              0,
+              1,
+              0
+            ],
+            "pit_service": [
+              "Wheel_R_R",
+              "Rim_R_R",
+              "Spokes_R_R",
+              "CenterNut_R_R"
+            ],
+            "pivot_m": [
+              0.800000011920929,
+              0.296999990940094,
+              1.2999999523162842
+            ],
+            "radius_m": 0.2970000105172588,
+            "spin": [
+              "Wheel_R_R",
+              "Rim_R_R",
+              "Hub_R_R",
+              "Spokes_R_R",
+              "CenterNut_R_R",
+              "BrakeDisc_R_R"
+            ],
+            "steering": [],
+            "suspension": [
+              "Wheel_R_R",
+              "Rim_R_R",
+              "Hub_R_R",
+              "Spokes_R_R",
+              "CenterNut_R_R",
+              "BrakeDisc_R_R",
+              "Caliper_R_R"
+            ]
+          }
+        },
+        "status": "PASS"
+      }
+    }
+  }
+}

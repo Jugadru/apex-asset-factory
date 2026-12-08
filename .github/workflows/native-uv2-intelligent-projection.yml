@@ -1,0 +1,115 @@
+name: Asset Factory - intelligent projection diagnostics
+on:
+  pull_request:
+    branches: [experiment/legacy-index-qualification-03b, main]
+permissions:
+  contents: read
+concurrency:
+  group: uv2-intelligent-projection-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  native:
+    if: github.event.pull_request.head.repo.full_name == github.repository && (github.event.pull_request.head.ref == 'experiment/intelligent-projection-lab-03b' || (github.event.pull_request.head.ref == 'production/03b-qualified-texels' && github.base_ref == 'main'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        family: ['2012', 'gt', 'endurance']
+    env:
+      LIBGL_ALWAYS_SOFTWARE: '1'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+          ref: ${{ github.event.pull_request.head.sha }}
+      - name: Projection correspondence unit tests
+        run: |
+          python3 -I -m unittest discover -s tools/tests -p test_connected_uv2_projection_policy.py
+          python3 -I -m unittest discover -s tools/tests -p test_connected_uv2_uv0_history.py
+          python3 -I -m unittest discover -s tools/tests -p test_connected_uv2_current_quality.py
+          python3 -I -m unittest discover -s tools/tests -p test_connected_uv2_current_baking.py
+          python3 -I -m unittest discover -s tools/tests -p test_connected_uv2_material_seam.py
+          python3 -I -m unittest discover -s tools/tests -p test_production_review_manifest.py
+          python3 -I -m unittest discover -s tools/tests -p test_production_review_capture.py
+          python3 -I -m unittest discover -s tools/tests -p test_production_asset_vault.py
+          python3 -I -m unittest discover -s tools/tests -p test_production_identity_trials.py
+      - name: Verify exact pinned runtime archives
+        id: runtime
+        shell: bash
+        env:
+          BLENDER_ARCHIVE_MIRROR: ${{ vars.APEX_BLENDER_PINNED_ARCHIVE_URL }}
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP"
+          python3 -I "$GITHUB_WORKSPACE/tools/acquire_pinned_blender.py" "$RUNNER_TEMP"
+          curl --fail --location --proto '=https' --tlsv1.2 --retry 2 --max-time 300 'https://github.com/godotengine/godot/releases/download/4.7.2-stable/Godot_v4.7.2-stable_linux.x86_64.zip' -o godot.zip
+          echo 'cadd3204e728a35d3f13adb7fd0d7902636b79f6b95c40c265eb73b6c35329e4  godot.zip' | sha256sum -c -
+          mkdir runtime-blender runtime-godot
+          tar -xJf blender.tar.xz --strip-components=1 -C runtime-blender
+          unzip -q godot.zip -d runtime-godot
+          "$RUNNER_TEMP/runtime-blender/blender" --version
+          "$RUNNER_TEMP/runtime-godot/Godot_v4.7.2-stable_linux.x86_64" --version
+      - name: Verify native atlas, self baking, cross-LOD texels and AO
+        shell: bash
+        env:
+          FAMILY: ${{ matrix.family }}
+          SOURCE_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          command -v xvfb-run
+          python3 -I "$GITHUB_WORKSPACE/tools/asset_factory/legacy_connected_atlas.py" \
+            --intelligent-projection --current-bake-all --current-detail-transfer --production-review --family "$FAMILY" --candidate-sha "$SOURCE_SHA" \
+            --blender "$RUNNER_TEMP/runtime-blender/blender" \
+            --godot "$RUNNER_TEMP/runtime-godot/Godot_v4.7.2-stable_linux.x86_64" \
+            --workspace "$RUNNER_TEMP/uv2-intelligent-projection-$FAMILY"
+
+      - name: Reproduce locked review candidates and capture real native images
+        if: success() && github.event.pull_request.head.ref == 'production/03b-qualified-texels'
+        shell: bash
+        env:
+          FAMILY: ${{ matrix.family }}
+          SOURCE_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          python3 -I "$GITHUB_WORKSPACE/tools/asset_factory/production_review_capture.py" \
+            --family "$FAMILY" --candidate-sha "$SOURCE_SHA" \
+            --blender "$RUNNER_TEMP/runtime-blender/blender" \
+            --godot "$RUNNER_TEMP/runtime-godot/Godot_v4.7.2-stable_linux.x86_64" \
+            --workspace "$RUNNER_TEMP/uv2-intelligent-projection-$FAMILY"
+
+      - name: Retain review screenshots and identity receipts only
+        if: always() && github.event.pull_request.head.ref == 'production/03b-qualified-texels'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: production-review-captures-${{ matrix.family }}-${{ github.event.pull_request.head.sha }}
+          path: |
+            ${{ runner.temp }}/uv2-intelligent-projection-${{ matrix.family }}/review-captures/recovery.json
+            ${{ runner.temp }}/uv2-intelligent-projection-${{ matrix.family }}/review-captures/lod*/*.png
+            ${{ runner.temp }}/uv2-intelligent-projection-${{ matrix.family }}/review-captures/lod*/*.log
+            ${{ runner.temp }}/uv2-intelligent-projection-${{ matrix.family }}/review-render-work/**/*.log
+            ${{ runner.temp }}/uv2-intelligent-projection-${{ matrix.family }}/identity-diagnostics/**/identity-trials.json
+            ${{ runner.temp }}/uv2-intelligent-projection-${{ matrix.family }}/identity-diagnostics/**/archive-source.json
+            ${{ runner.temp }}/uv2-intelligent-projection-${{ matrix.family }}/identity-diagnostics/**/receipt.json
+            ${{ runner.temp }}/uv2-intelligent-projection-${{ matrix.family }}/identity-diagnostics/**/blender.log
+          retention-days: 14
+          if-no-files-found: warn
+
+      - name: Retain current baking evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: current-baking-${{ matrix.family }}-${{ github.event.pull_request.head.sha }}
+          path: |
+            ${{ runner.temp }}/uv2-intelligent-projection-${{ matrix.family }}/connected-uv2.json
+            ${{ runner.temp }}/uv2-intelligent-projection-${{ matrix.family }}/current-baking/**/receipt.json
+            ${{ runner.temp }}/uv2-intelligent-projection-${{ matrix.family }}/current-baking/**/a/*.png
+            ${{ runner.temp }}/uv2-intelligent-projection-${{ matrix.family }}/current-baking/**/*.log
+            ${{ runner.temp }}/uv2-intelligent-projection-${{ matrix.family }}/current-detail-transfer/**/receipt.json
+            ${{ runner.temp }}/uv2-intelligent-projection-${{ matrix.family }}/current-detail-transfer/**/a/ao.png
+            ${{ runner.temp }}/uv2-intelligent-projection-${{ matrix.family }}/current-detail-transfer/**/a/output/*.png
+            ${{ runner.temp }}/uv2-intelligent-projection-${{ matrix.family }}/current-detail-transfer/**/*.log
+            ${{ runner.temp }}/uv2-intelligent-projection-${{ matrix.family }}/production-review.json
+            ${{ runner.temp }}/uv2-intelligent-projection-${{ matrix.family }}/production-switch/*.log
+          retention-days: 14
+          if-no-files-found: warn

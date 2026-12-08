@@ -31,7 +31,7 @@ def source_contract(source,source_sha,size):
     return req,base,asset
 
 
-def stage(source,source_sha,blender,godot,workspace,size=256,capture=False,repair_uv=False,normal_maps=False,uv_atlas=False,atlas_resolution=2048,*,atlas_layout="independent"):
+def stage(source,source_sha,blender,godot,workspace,size=256,capture=False,repair_uv=False,normal_maps=False,uv_atlas=False,atlas_resolution=2048,*,atlas_layout="independent",legacy_lod_case=None,recovered_raw=None,production_recovery=None):
     source=Path(source).absolute();w=Path(workspace).absolute()
     require(not w.exists() and not w.is_symlink() and ROOT not in w.resolve().parents and w.resolve()!=ROOT and source.resolve() not in w.resolve().parents,"new external workspace required")
     w=w.resolve();w.mkdir()
@@ -39,6 +39,7 @@ def stage(source,source_sha,blender,godot,workspace,size=256,capture=False,repai
     if repair_uv:report["stages"]={k:"NOT_RUN" for k in ("source","uv_repair","textures","blender_import","godot_import","capture")}
     if uv_atlas:report["stages"]={k:"NOT_RUN" for k in ("source","uv_repair","uv_atlas","textures","blender_import","godot_import","capture")}
     try:
+        require(production_recovery is None or (repair_uv and recovered_raw is None and not uv_atlas),"archival pre-atlas recovery scope")
         require(type(uv_atlas) is bool and (not uv_atlas or repair_uv),"atlas requires explicit UV repair")
         require(atlas_layout in ("independent","paired","adaptive") and (atlas_layout=="independent" or uv_atlas),"invalid experimental atlas layout")
         if atlas_layout in ("paired","adaptive"):report["experimental_layout"]=atlas_layout
@@ -46,12 +47,38 @@ def stage(source,source_sha,blender,godot,workspace,size=256,capture=False,repai
         require(not normal_maps or repair_uv,"normal maps require explicit UV repair")
         req,base,asset=source_contract(source,source_sha,size)
         report.update(source_id=req["id"],source_version=req["version"],source_lod=base["derived_lod"],source_report_sha256=digest(source/"report.json"));report["stages"]["source"]="PASS"
+        generated_asset=asset;generated_sha=source_sha
+        if recovered_raw is not None:
+            from asset_factory.connected_uv2_historical_uv0_lock import verify_pair,HISTORICAL
+            require(req["schema"]==8 and base["derived_lod"]==1,"historical LOD1 recovery scope")
+            asset=Path(recovered_raw).absolute()
+            verify_pair(generated_asset,asset,req["triangle_budget"])
+            source_sha=HISTORICAL
+            report["recovered_source"]={"mode":"HISTORICAL_EXACT_COPY",
+                "generated_sha256":generated_sha,"historical_sha256":source_sha,
+                "promotion":"BLOCKED"}
         staging=w/"staging";staging.mkdir();target=staging/"asset.glb"
         material_source,material_sha=asset,source_sha
         if repair_uv:
-            material_source=w/"repaired.glb"
+            material_source=w/("repaired-generated.glb" if production_recovery is not None else "repaired.glb")
             report["uv_repair"]=repair(asset,material_source,source_sha,req["triangle_budget"])
             material_sha=report["uv_repair"]["sha256"];report["stages"]["uv_repair"]="PASS"
+            if production_recovery is not None:
+                from asset_factory.production_identity_trials import PRE_ATLAS,verify_observed_repaired
+                key=(production_recovery["family"],production_recovery["level"])
+                require(key in PRE_ATLAS and req["category"]==key[0] and base["derived_lod"]==key[1],
+                        "archival pre-atlas family/level")
+                original_repair=material_source
+                target_sha=PRE_ATLAS[key]
+                candidate=Path(production_recovery["path"])
+                require(candidate.is_file() and not candidate.is_symlink(),"regular archival input")
+                report["archival_pre_atlas"]=verify_observed_repaired(original_repair,candidate,
+                    production_recovery["observations"],req["triangle_budget"],target_sha)
+                material_source=w/"repaired.glb"
+                with material_source.open("xb") as stream:stream.write(candidate.read_bytes())
+                require(digest(material_source)==target_sha and digest(original_repair)==material_sha,
+                        "archival copy or generated repair drift")
+                material_sha=target_sha
         if uv_atlas:
             atlas_source=w/"atlas.glb"
             atlas_builder=export_paired if atlas_layout in ("paired","adaptive") else generate_atlas
@@ -83,6 +110,9 @@ def stage(source,source_sha,blender,godot,workspace,size=256,capture=False,repai
         log=run([g,"--headless","--path",str(staging),"--editor","--import"],w,w/"godot-import.log",120)
         require(not any(s in log for s in ("ERROR:","SCRIPT ERROR","Parse Error:")),"Godot import errors")
         if uv_atlas:report["godot_import_profile"]=verify_precise_import(staging)
+        if legacy_lod_case is not None:
+            from asset_factory.legacy_lod_build import install
+            install(staging,g,legacy_lod_case)
         log=run([g,"--headless","--path",str(staging),"--script","res://pbr_godot.gd","--",str(expected),str(size)]+(["--uv-clean"] if repair_uv else [])+(["--normal-maps"] if normal_maps else [])+(["--uv-atlas","--uv-audit-output",str(w/"godot-uv.json")] if uv_atlas else []),w,w/"godot-test.log",60)
         require("APEX_PBR_GODOT PASS" in log and "ERROR:" not in log,"Godot PBR fixture failed")
         if repair_uv:require(f"APEX_UV_GODOT PASS {report['asset']['triangles']}" in log.splitlines(),"Godot UV count mismatch")
@@ -100,6 +130,7 @@ def stage(source,source_sha,blender,godot,workspace,size=256,capture=False,repai
             log=run((["xvfb-run","-a"] if shutil.which("xvfb-run") else [])+[g,"--path",str(staging),"--rendering-method","gl_compatibility","--audio-driver","Dummy","--script","res://staging.gd","--","--capture"],w,w/"godot-capture.log",60)
             require("ERROR:" not in log,"capture error");report["capture"]=inspect_png(staging/"capture.png",960,540);report["stages"]["capture"]="PASS"
         require(digest(target)==report["asset"]["sha256"] and digest(asset)==source_sha and digest(material_source)==material_sha,"asset changed during staging")
+        require(digest(generated_asset)==generated_sha,"generated original changed during staging")
         report["status"]="PASS"
     except (ValueError,OSError,KeyError,TypeError,subprocess.SubprocessError) as exc:
         report["error"]=str(exc)

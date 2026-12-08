@@ -9,36 +9,12 @@ import math
 import struct
 
 from asset_factory.material_factory import glb
-from asset_factory.visual_isolation import unpack, sha
+from asset_factory.authored_mesh_contract import geometry, rows, unpack, sha
 from asset_factory.validate_glb import require, MAX_BYTES
 
 
 def f32(x):
     return struct.unpack("<f",struct.pack("<f",x))[0]
-
-
-def rows(doc,buf,index,width):
-    a=doc["accessors"][index];v=doc["bufferViews"][a["bufferView"]]
-    require("sparse" not in a and not a.get("normalized",False),"unsupported accessor")
-    typ=a["componentType"]
-    require((typ==5126 and a["type"]=="VEC"+str(width)) or
-            (width==1 and typ in (5121,5123,5125) and a["type"]=="SCALAR"),"accessor type")
-    fmt=struct.Struct("<"+{5121:"B",5123:"H",5125:"I",5126:"f"}[typ]*width)
-    start=v.get("byteOffset",0)+a.get("byteOffset",0)
-    stride=v.get("byteStride",fmt.size)
-    count=a["count"]
-    require(type(count) is int and count>0 and start>=0 and stride>=fmt.size and
-            start+(count-1)*stride+fmt.size<=v.get("byteOffset",0)+v["byteLength"]<=len(buf),"accessor range")
-    return [fmt.unpack_from(buf,start+i*stride) for i in range(count)]
-
-
-def geometry(doc,buf,prim):
-    a=prim["attributes"]
-    p,n,u=(rows(doc,buf,a[k],w) for k,w in (("POSITION",3),("NORMAL",3),("TEXCOORD_0",2)))
-    require(len(p)==len(n)==len(u),"attribute counts")
-    ids=[r[0] for r in rows(doc,buf,prim["indices"],1)]
-    require(len(ids)%3==0 and all(0<=i<len(p) for i in ids),"indices")
-    return [x+y+z for x,y,z in zip(p,n,u)],ids
 
 
 def match(keys,ids,native):

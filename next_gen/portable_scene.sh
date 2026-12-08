@@ -3,7 +3,8 @@ set -euo pipefail
 repo="$(cd "$(dirname "$0")/.." && pwd)"
 results="$(realpath "$1")"
 godot="$(realpath "$2")"
-for vehicle in gt monoposto-2012 monoposto-moderno; do
+vehicles="$(python3 "$repo/next_gen/fleet.py" names)"
+for vehicle in $vehicles; do
     stage="$results/$vehicle"
     cp "$repo/next_gen/godot/equivalence.gd" "$stage/godot/"
     for level in 0 1 2 3; do
