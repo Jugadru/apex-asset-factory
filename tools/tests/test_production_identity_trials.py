@@ -205,3 +205,26 @@ class ProductionIdentityTrialsTests(unittest.TestCase):
             with self.assertRaises(ValueError):t.reconstruct_gt1_witness(base,bad)
             with patch.object(t,"GT1_WITNESS","0"*64),self.assertRaises(ValueError):
                 t.reconstruct_gt1_witness(base,offsets)
+
+    def test_2012_lod0_archived_native_witness(self):
+        import hashlib
+        from unittest.mock import patch
+        from asset_factory import production_archived_uv0 as t
+        offsets={};source=bytearray(b"HEAD");target=bytearray(b"HEAD")
+        for node,mat,start,count,axis,before,after in t.A12_LOD0_GROUPS:
+            for row in range(start,start+count):
+                offsets[(node,mat,row,axis)]=len(source)
+                source.extend(bytes.fromhex(before));target.extend(bytes.fromhex(after))
+        raw,exact=bytes(source),bytes(target)
+        sha=lambda data:hashlib.sha256(data).hexdigest()
+        self.assertEqual(len(offsets),94)
+        with patch.multiple(t,A12_LOD0_SOURCE=sha(raw),A12_LOD0_TARGET=sha(exact)):
+            self.assertEqual(t.reconstruct_2012_lod0(raw,offsets),exact)
+            self.assertEqual(t.reconstruct_2012_lod0(exact,offsets),exact)
+            self.assertEqual(bytes(source),raw)
+            self.assertEqual(sum(raw[o:o+4]!=exact[o:o+4] for o in offsets.values()),94)
+            with self.assertRaises(ValueError):t.reconstruct_2012_lod0(raw+b"tampered",offsets)
+            bad=dict(offsets);bad[next(iter(bad))]=0
+            with self.assertRaises(ValueError):t.reconstruct_2012_lod0(raw,bad)
+            with patch.object(t,"A12_LOD0_TARGET","0"*64),self.assertRaises(ValueError):
+                t.reconstruct_2012_lod0(raw,offsets)

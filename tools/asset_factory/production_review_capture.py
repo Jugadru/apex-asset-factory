@@ -114,28 +114,34 @@ def archived_2012_reference(args,raw,loc,budget):
 def recover_2012(args,w,expected,locked_motion):
     from types import SimpleNamespace
     from asset_factory.build import read_request
-    from asset_factory.production_archived_uv0 import restore_2012
+    from asset_factory.production_archived_uv0 import restore_2012,restore_2012_lod0
     from asset_factory.connected_uv2_steering_vehicle_copy import qualify
     from asset_factory.production_review_manifest import inspect_review_glb,articulation,verify_articulation
-    loc=w/"identity-diagnostics"/"lod1";loc.mkdir(parents=True)
-    original=w/"source/lod1/staging/asset.glb"
+    level=expected["level"]
+    require(args.family=="2012" and level in (0,1),"2012 archival recovery scope")
+    loc=w/"identity-diagnostics"/f"lod{level}";loc.mkdir(parents=True)
+    original=w/"source"/f"lod{level}"/"staging/asset.glb"
     request=original.parent.parent/"request.json"
     budget=read_request(request)["triangle_budget"]
     isolated=loc/"archived-source";(isolated/"staging").mkdir(parents=True)
     shutil.copyfile(request,isolated/"request.json")
     raw=isolated/"staging/asset.glb"
-    receipt=restore_2012(original,raw,budget)
+    receipt=(restore_2012_lod0 if level==0 else restore_2012)(original,raw,budget)
     (loc/"archive-source.json").write_text(json.dumps(receipt,indent=2,sort_keys=True)+"\n")
     reference=archived_2012_reference(args,raw,loc/"archived-reference",budget)
     from asset_factory.pixel_compare import compare_pngs
     diagnostic=loc/"cross-source-diagnostic";diagnostic.mkdir()
     (diagnostic/"receipt.json").write_text(json.dumps({
         "scope":"current raw versus archival raw; informational, not steering-only control",
-        "comparison":compare_pngs(w/"level1/editor/editor-a.png",reference,960,540),
+        "comparison":compare_pngs(w/f"level{level}/editor/editor-a.png",reference,960,540),
         "promotion":"BLOCKED"},indent=2,sort_keys=True,allow_nan=False)+"\n")
     native=loc/"recovered-native"
     row=qualify(SimpleNamespace(**vars(args),layout="connected"),raw,
-        w/"intelligent-0-1/a-raw.glb",native,1,reference)
+        w/"intelligent-0-1/a-raw.glb",native,level,reference)
+    if level==0:
+        require(row["splice"]["copy_sha256"]=="2eaad65189dc431ac93778962fcbbd695cb1fade98a82ea1c7b3f2b1d8d1e3d7"
+                and row["uv0"]["sha256"]=="49e76dfa6715aa147970b6504932b78b2099b66ec30933b983bb2361e303ed5a",
+                "2012 LOD0 historical corrected source/pre-atlas identity")
     candidate=native/"editor/asset.glb"
     require(row["status"]=="PASS" and row["candidate_sha256"]==expected["sha256"]==digest(candidate)
             and candidate.stat().st_size==expected["bytes"],"2012 final archive identity")
@@ -185,7 +191,7 @@ def main():
                     a=e
                     row["actual_sha256"]=digest(source)
                     row["recovery"]="EXACT_MATCH"
-            if args.family=="2012" and e["level"]==1 and not match_identity(e,a):
+            if args.family=="2012" and e["level"] in (0,1) and not match_identity(e,a):
                 row["initial_actual_sha256"]=a["sha256"]
                 source=recover_2012(args,w,e,lock["families"][args.family]["articulation_static"])
                 a=e

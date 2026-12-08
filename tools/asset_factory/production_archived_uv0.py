@@ -307,3 +307,63 @@ def restore_gt1_observation(paths,loc,budget):
             "exact_pre_atlas":{"status":"PASS","path":pre.name,"sha256":GT1_PRE},
             "scope":"recorded native observation; final GLB gates still required","publication":"BLOCKED"}
     return {},{"status":"BLOCKED","reason":"no authenticated GT1 raw source"}
+
+# 2012 LOD0: two complete, independently reproduced pinned Blender exports.
+# CI 48166086732 (current) and 47890157754 (original review lock).
+A12_LOD0_SOURCE="f6210874c7dd468efeb3e8e0855e1ee74b99aef08b43afebe60f49b20805a645"
+A12_LOD0_TARGET="585108c1e31f2f9ac74abfcfa0fb832123a04374292d395aa97cbe12d557fffe"
+A12_LOD0_GROUPS=(
+ ("Cockpit_Backrest","carbon",120,4,1,"7c9e873e","7a9e873e"),
+ ("Cockpit_Seat","carbon",131,4,0,"03b5be3e","04b5be3e"),
+ ("Cockpit_Seat","carbon",174,4,0,"04b5be3e","03b5be3e"),
+ ("Cockpit_Seat","carbon",147,4,1,"006a7d3e","046a7d3e"),
+ ("Floor","carbon",174,4,0,"f897bf3e","f997bf3e"),
+ ("Floor","carbon",158,4,1,"0c67803e","0a67803e"),
+ ("Floor","carbon",131,4,1,"f02f7f3e","f42f7f3e"),
+ ("Floor","carbon",147,4,1,"f02f7f3e","f42f7f3e"),
+ ("Floor","carbon",201,4,1,"f498ff3e","f698ff3e"),
+ ("Livery_stripe","accent",131,4,0,"6bf0bc3e","6cf0bc3e"),
+ ("Livery_stripe","accent",174,4,0,"6cf0bc3e","6bf0bc3e"),
+ ("Livery_stripe","accent",147,4,0,"cb87213f","cc87213f"),
+ ("Livery_stripe","accent",205,3,1,"7d62003f","7e62003f"),
+ ("Livery_stripe","accent",158,4,1,"f6a8803e","f8a8803e"),
+ ("RearWing_support","carbon",151,3,0,"4068203f","4168203f"),
+ ("RearWing_support","carbon",131,4,0,"c871bc3e","c771bc3e"),
+ ("RearWing_support","carbon",120,4,1,"5455853e","5655853e"),
+ ("RearWing_support","carbon",201,4,1,"aaaafa3e","acaafa3e"),
+ ("Sidepod_inlet_L","carbon",100,4,0,"46171d3f","45171d3f"),
+ ("Sidepod_inlet_L","carbon",174,4,0,"a712be3e","a812be3e"),
+ ("Sidepod_inlet_R","carbon",100,4,0,"45171d3f","46171d3f"),
+ ("Sidepod_inlet_R","carbon",174,4,0,"a812be3e","a712be3e"),
+ ("Steering_Display","accent",147,4,0,"0fea203f","10ea203f"),
+ ("Steering_Display","accent",174,4,0,"e42bbe3e","e32bbe3e"),
+)
+
+def reconstruct_2012_lod0(raw,offsets):
+    source=hashlib.sha256(raw).hexdigest()
+    require(source in (A12_LOD0_SOURCE,A12_LOD0_TARGET),"unknown 2012 LOD0 raw source")
+    payload=bytearray(raw);seen=set()
+    for node,mat,start,count,axis,before,after in A12_LOD0_GROUPS:
+        for row in range(start,start+count):
+            off=offsets[(node,mat,row,axis)]
+            require(off not in seen and raw[off:off+4].hex()==(before if source==A12_LOD0_SOURCE else after),
+                    "2012 LOD0 UV witness provenance")
+            payload[off:off+4]=bytes.fromhex(after);seen.add(off)
+    require(len(seen)==94 and hashlib.sha256(payload).hexdigest()==A12_LOD0_TARGET,
+            "2012 LOD0 archived source identity")
+    return bytes(payload)
+
+def restore_2012_lod0(source,out,budget):
+    raw,offsets=named_uv_offsets(source,budget)
+    initial=hashlib.sha256(raw).hexdigest()
+    payload=reconstruct_2012_lod0(raw,offsets)
+    with out.open("xb") as f:f.write(payload)
+    qa,_,_=inspect(out,budget)
+    require(qa["sha256"]==A12_LOD0_TARGET==digest(out) and digest(source)==initial,
+            "2012 LOD0 archive inspection or source mutation")
+    require(qa["triangles"]==11804 and out.stat().st_size==500316,"2012 LOD0 archive inventory")
+    return {"status":"PASS","source_sha256":initial,"archival_sha256":A12_LOD0_TARGET,
+            "changed_words":94 if initial==A12_LOD0_SOURCE else 0,
+            "historical_native_run":47890157754,"observed_native_run":48166086732,
+            "scope":"two independently reproduced complete Blender raw exports; final native gates required",
+            "promotion":"BLOCKED"}
