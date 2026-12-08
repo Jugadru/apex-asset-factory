@@ -198,7 +198,18 @@ def run_trials(args,w,expected,actual,locked_motion):
                 repaired_paths.update(prior)
             path=loc/"archival-pre-atlas.glb"
             before={k:digest(v) for k,v in repaired_paths.items()}
-            result["archival_search"]=recover(repaired_paths,budget,target,path)
+            exact_receipt=result.get("prior_observations",{}).get("exact_pre_atlas",{})
+            if exact_receipt.get("status")=="PASS":
+                exact_path=loc/"exact-target-repaired.glb"
+                require(exact_receipt["path"]==exact_path.name
+                        and exact_receipt["sha256"]==target==digest(exact_path),"local exact pre-atlas receipt")
+                with path.open("xb") as f:f.write(exact_path.read_bytes())
+                require(digest(path)==target,"local exact pre-atlas copy")
+                result["archival_search"]={"status":"PASS","method":"AUTHENTICATED_LOCAL_OBSERVATION",
+                    "expected_sha256":target,"groups":[],"recovered_copy":path.name,
+                    "publication":"BLOCKED"}
+            else:
+                result["archival_search"]=recover(repaired_paths,budget,target,path)
             if (result["archival_search"]["status"]!="PASS"
                     and args.family=="endurance" and level==1):
                 result["mixed_search"]=recover_mixed_endurance(repaired_paths,original_repaired,

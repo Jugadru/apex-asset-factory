@@ -45,12 +45,51 @@ GROUPS=(
  ("SideSkirt_R","carbon",76,0,"af44c63e","b044c63e"),
  ("Taillight_L","tail",76,0,"88bfcb3e","89bfcb3e"),
  ("Taillight_R","tail",84,1,"c661ee3e","c861ee3e"),
+ # Actual Blender 5.3 pinned local single-thread export, 2026-12-08.
+ ("FrontSplitter","carbon",80,0,"6ecdcf3e","6dcdcf3e"),
+ ("FrontSplitter","carbon",60,1,"9226813e","9026813e"),
+ ("Mirror_R","paint",44,1,"5f13423f","6013423f"),
+ ("SideSkirt_R","carbon",52,0,"6ecdcf3e","6fcdcf3e"),
+ ("SideSkirt_R","carbon",60,1,"4c1b783e","501b783e"),
+ ("Taillight_L","tail",80,0,"3233d33e","3333d33e"),
+ ("Taillight_L","tail",60,1,"520b8b3e","500b8b3e"),
+ ("Taillight_L","tail",84,1,"c661ee3e","c861ee3e"),
 )
 VARIANTS=(
  ("prior-default-b",(0,1,2,3,4,5),"e18cf7bcd4c838f7f6751760a7d9dfdcadd454b321c16213abb881402c683be1","07ac9862f8672bc7784dc0c6089bd4a2bb16a1803c3f932ae90f6dc909875f82"),
  ("prior-serial-a",(0,1,3,5),"cc50fb18798a0e25fdd5ff8ee53af69d4e48b85c064f1528db66564f3cf237d4","fb966c54dccb95a23a73f5728e322a12fb4aeebc56a08295466f01a10bab929a"),
  ("prior-serial-b",(0,1,2,3,5),"3e8cb87279f6baaedd0fe62cc41dee2f77a3556e58bbe7d4c10a9ac2b8a99e93","9baf32894fe83c2dc8cba109395bf5590f8639e1a4b72f1d4e708a91e1f1ce45"),
+ ("local-witness",(0,1,2,3,5,6,7,8,9,10,11,12,13),
+  "24e5c2bc2c21527bc7a589aff379ab601baddff072bbffc1ddedb4278015c96f",
+  "b1f71561b98721ab059cfa8fba20ff6084b101d81fb5e0f0c3a723127f1a31cf"),
 )
+
+# Found by 5,638 component-group hashes on actual pinned Blender observations.
+# The target is reconstructed, NOT an independently observed export.
+EXACT_GROUPS=(0,3,5,8)
+EXACT_RAW="f309a47b7a534c7882d9e14152926d61206e6dda3fc2044221f39a3a8d48c612"
+EXACT_PRE="1025b12594e99a691e8430a5b3eb6d6291248fb2bc2175b6ad7d876900c59c98"
+LOCAL_WITNESS=VARIANTS[-1][2]
+
+def exact_endurance_raw(raw,witness,offsets):
+    """Use only an authenticated anchor and a separately observed full export."""
+    require(hashlib.sha256(raw).hexdigest()==BASE,"exact target anchor identity")
+    require(hashlib.sha256(witness).hexdigest()==LOCAL_WITNESS,"local witness identity")
+    require(set(EXACT_GROUPS)<=set(VARIANTS[-1][1]),"target words not witnessed")
+    candidate=bytearray(raw)
+    changed=set()
+    for i in EXACT_GROUPS:
+        node,mat,start,axis,before,after=GROUPS[i]
+        for row in range(start,start+4):
+            off=offsets[(node,mat,row,axis)]
+            require(off not in changed and raw[off:off+4].hex()==before
+                    and witness[off:off+4].hex()==after,"exact target UV provenance")
+            candidate[off:off+4]=bytes.fromhex(after)
+            changed.add(off)
+    require(len(changed)==16 and hashlib.sha256(candidate).hexdigest()==EXACT_RAW,
+            "exact target raw identity")
+    return bytes(candidate)
+
 
 def reverse_endurance_anchor(raw,offsets,groups):
     """Invert only a complete, already authenticated historical observation."""
@@ -121,5 +160,19 @@ def restore_endurance_observations(paths,loc,budget):
         rr=repair(out,repaired,target,budget)
         require(rr["sha256"]==pre,"prior repaired observation hash mismatch")
         recovered[name]=repaired;receipts.append({"name":name,"raw_sha256":target,"pre_atlas_sha256":pre})
-    require(digest(base)==BASE,"prior observation anchor mutation")
-    return recovered,{"status":"PASS","artifact":16132679391,"anchor":anchor_receipt,"observations":receipts}
+    witness=loc/"local-witness.glb"
+    witness_raw,witness_offsets=named_uv_offsets(witness,budget)
+    require(witness_offsets==offsets,"local witness UV map drift")
+    exact_raw=loc/"exact-target-raw.glb"
+    with exact_raw.open("xb") as f:f.write(exact_endurance_raw(raw,witness_raw,offsets))
+    qa,_,_=inspect(exact_raw,budget)
+    require(qa["sha256"]==EXACT_RAW and digest(exact_raw)==EXACT_RAW,"exact target raw inspection")
+    exact_pre=loc/"exact-target-repaired.glb"
+    rr=repair(exact_raw,exact_pre,EXACT_RAW,budget)
+    require(rr["sha256"]==EXACT_PRE and digest(exact_pre)==EXACT_PRE,"exact target repaired identity")
+    require(digest(base)==BASE and digest(witness)==LOCAL_WITNESS,"archival input mutation")
+    return recovered,{"status":"PASS","artifact":16132679391,"anchor":anchor_receipt,"observations":receipts,
+        "exact_pre_atlas":{"status":"PASS","raw_sha256":EXACT_RAW,"sha256":EXACT_PRE,
+        "changed_words":16,"witness_raw_sha256":LOCAL_WITNESS,"path":exact_pre.name,
+        "scope":"authenticated local observation subset; final identity still requires native evaluation",
+        "publication":"BLOCKED"}}

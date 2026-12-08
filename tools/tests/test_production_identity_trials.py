@@ -101,3 +101,36 @@ class ProductionIdentityTrialsTests(unittest.TestCase):
             variant[4:8]=b"FAIL"
             with self.assertRaises(ValueError):
                 reverse_endurance_anchor(bytes(variant),offsets,groups)
+
+    def test_endurance_exact_target_observed_subset(self):
+        import hashlib
+        from unittest.mock import patch
+        from asset_factory import production_archived_uv0 as t
+        offsets={};anchor=bytearray(b"HEAD")
+        for node,mat,start,axis,before,after in t.GROUPS:
+            for row in range(start,start+4):
+                offsets[(node,mat,row,axis)]=len(anchor)
+                anchor.extend(bytes.fromhex(before))
+        def changed(groups):
+            data=bytearray(anchor)
+            for i in groups:
+                node,mat,start,axis,before,after=t.GROUPS[i]
+                for row in range(start,start+4):
+                    off=offsets[(node,mat,row,axis)]
+                    data[off:off+4]=bytes.fromhex(after)
+            return bytes(data)
+        raw=bytes(anchor);witness=changed(t.VARIANTS[-1][1]);target=changed(t.EXACT_GROUPS)
+        sha=lambda data:hashlib.sha256(data).hexdigest()
+        with patch.multiple(t,BASE=sha(raw),LOCAL_WITNESS=sha(witness),EXACT_RAW=sha(target)):
+            self.assertEqual(t.exact_endurance_raw(raw,witness,offsets),target)
+            self.assertEqual(sha(raw),sha(anchor))
+            self.assertEqual(sum(raw[i:i+4]!=target[i:i+4] for i in offsets.values()),16)
+            with self.assertRaises(ValueError):
+                t.exact_endurance_raw(raw,witness+b"tampered",offsets)
+            with self.assertRaises(ValueError):
+                t.exact_endurance_raw(raw+b"tampered",witness,offsets)
+            bad=dict(offsets);bad[next(iter(bad))]=0
+            with self.assertRaises(ValueError):
+                t.exact_endurance_raw(raw,witness,bad)
+            with patch.object(t,"EXACT_RAW","0"*64),self.assertRaises(ValueError):
+                t.exact_endurance_raw(raw,witness,offsets)
