@@ -190,10 +190,13 @@ class ProductionIdentityTrialsTests(unittest.TestCase):
                     data[off:off+4]=bytes.fromhex(after)
             return bytes(data)
         original=bytes(prior);base=changed((1,2,3));serial=changed((2,3));exact=changed((0,1,2,3))
+        tail=changed((0,2,3));right=changed((0,));wing=changed((0,1,2))
         sha=lambda data:hashlib.sha256(data).hexdigest()
         with patch.multiple(t,GT1_BASE=sha(base),GT1_SERIAL=sha(serial),
-                            GT1_PRIOR=sha(original),GT1_WITNESS=sha(exact)):
-            for raw,n in ((base,4),(serial,8),(original,16),(exact,0)):
+                            GT1_PRIOR=sha(original),GT1_WITNESS=sha(exact),
+                            GT1_TAIL=sha(tail),GT1_RIGHT=sha(right),GT1_WING=sha(wing)):
+            for raw,n in ((base,4),(serial,8),(original,16),(exact,0),
+                          (tail,4),(right,12),(wing,4)):
                 self.assertEqual(t.reconstruct_gt1_witness(raw,offsets),exact)
                 self.assertEqual(sum(raw[i:i+4]!=exact[i:i+4] for i in offsets.values()),n)
             self.assertEqual(bytes(prior),original)

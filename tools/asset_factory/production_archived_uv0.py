@@ -248,6 +248,13 @@ GT1_PRIOR="38955597a3558fa12fb055aa930961d9cb8f22f7637185d83f5ff63e3d6f1e97"
 GT1_PRIOR_PRE="f34109dd0283add0d66973e171495d326e90181014a16d99f5ce9d585d25a9c3"
 GT1_WITNESS="9ce8c61298029cfbf85947c4548c5050c2b338830704bbafb438a5de84fd4f34"
 GT1_PRE="8b0d1bca5805994d3d9121643dd5b10d8665a910e64cd611b564cc459fe80fdd"
+# Further complete observations from verified historical CI receipts.
+GT1_TAIL="6db8f855afd17f8cd8b76cf96f0fe79f34c4734a856ff14f7d9974985d391484"
+GT1_TAIL_PRE="6b6bb518103e821c24d3a0bae909ba6234d1ed3322b005d9d793fb86f703c1c6"
+GT1_RIGHT="71b21abc7d0a9f1069a25418e4791111cb703e6a5263351bf17bbac1d2e8fecc"
+GT1_RIGHT_PRE="9f331ac3e82ab04a4509ec10f8f71fda7cfe49d57bae3f9e8cb1751139db1950"
+GT1_WING="05f336085d250fb5071cde594a79f52094739b1c38cb33f87f39db25e3648b9b"
+GT1_WING_PRE="ea4dc653a5c26126d583737877f88dec5ddafaea09ebfb3d64cbc392cdce1433"
 GT1_GROUPS=(
     ("Mirror_L","paint",76,0,"4a4ec33e","4b4ec33e"),
     ("Taillight_R","tail",76,0,"58adc93e","59adc93e"),
@@ -259,7 +266,8 @@ def reconstruct_gt1_witness(raw,offsets):
     """Rehydrate a recorded full export, not an inferred new UV target."""
     source=hashlib.sha256(raw).hexdigest()
     if source==GT1_WITNESS:return raw
-    choices={GT1_BASE:(0,),GT1_SERIAL:(0,1),GT1_PRIOR:(0,1,2,3)}
+    choices={GT1_BASE:(0,),GT1_SERIAL:(0,1),GT1_PRIOR:(0,1,2,3),
+             GT1_TAIL:(1,),GT1_RIGHT:(1,2,3),GT1_WING:(3,)}
     require(source in choices,"unknown GT1 raw source")
     payload=bytearray(raw);changed=set()
     for i in choices[source]:
@@ -275,7 +283,8 @@ def reconstruct_gt1_witness(raw,offsets):
 
 def restore_gt1_observation(paths,loc,budget):
     known={GT1_BASE:GT1_BASE_PRE,GT1_SERIAL:GT1_SERIAL_PRE,
-           GT1_PRIOR:GT1_PRIOR_PRE,GT1_WITNESS:GT1_PRE}
+           GT1_PRIOR:GT1_PRIOR_PRE,GT1_WITNESS:GT1_PRE,
+           GT1_TAIL:GT1_TAIL_PRE,GT1_RIGHT:GT1_RIGHT_PRE,GT1_WING:GT1_WING_PRE}
     for label,path in paths.items():
         sha=digest(path)
         if sha not in known:continue
@@ -294,7 +303,7 @@ def restore_gt1_observation(paths,loc,budget):
         # subset. It may join the independent observed-word provenance pool.
         return {"gt1-archived-witness":pre},{"status":"PASS","source":label,
             "source_sha256":sha,"source_pre_atlas_sha256":known[sha],
-            "artifacts":[16181987371,16133732698],"witness_raw_sha256":GT1_WITNESS,
+            "artifacts":[16181987371,16133732698,16195938852,16205536944,16189374464,16212009887],"witness_raw_sha256":GT1_WITNESS,
             "exact_pre_atlas":{"status":"PASS","path":pre.name,"sha256":GT1_PRE},
             "scope":"recorded native observation; final GLB gates still required","publication":"BLOCKED"}
     return {},{"status":"BLOCKED","reason":"no authenticated GT1 raw source"}
