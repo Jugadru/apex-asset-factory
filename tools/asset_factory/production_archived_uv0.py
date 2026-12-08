@@ -95,7 +95,15 @@ def restore_endurance_observations(paths,loc,budget):
             break
     if base is None:return {},{"status":"BLOCKED","reason":"prior raw anchor unavailable"}
     raw,offsets=named_uv_offsets(base,budget)
-    recovered={};receipts=[]
+    # The anchor is an observed raw/repaired pair from run 48088599595,
+    # not just a seed for other observations. Include it in the search pool.
+    anchor_pre="db7a6ee6d0e2eab30af2aeb727746605d45900120d044113532a75b9ee93dae9"
+    repaired_anchor=loc/"prior-anchor-repaired.glb"
+    rr=repair(base,repaired_anchor,BASE,budget)
+    require(rr["sha256"]==anchor_pre and digest(repaired_anchor)==anchor_pre,
+            "prior anchor repaired observation hash mismatch")
+    recovered={"prior-anchor":repaired_anchor}
+    receipts=[{"name":"prior-anchor","raw_sha256":BASE,"pre_atlas_sha256":anchor_pre}]
     for name,groups,target,pre in VARIANTS:
         candidate=bytearray(raw)
         for i in groups:

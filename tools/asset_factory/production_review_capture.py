@@ -128,7 +128,8 @@ def recover_2012(args,w,expected,locked_motion):
     (loc/"archive-source.json").write_text(json.dumps(receipt,indent=2,sort_keys=True)+"\n")
     reference=archived_2012_reference(args,raw,loc/"archived-reference",budget)
     from asset_factory.pixel_compare import compare_pngs
-    (loc/"cross-source-diagnostic.json").write_text(json.dumps({
+    diagnostic=loc/"cross-source-diagnostic";diagnostic.mkdir()
+    (diagnostic/"receipt.json").write_text(json.dumps({
         "scope":"current raw versus archival raw; informational, not steering-only control",
         "comparison":compare_pngs(w/"level1/editor/editor-a.png",reference,960,540),
         "promotion":"BLOCKED"},indent=2,sort_keys=True,allow_nan=False)+"\n")
