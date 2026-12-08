@@ -82,7 +82,7 @@ def recover_2012(args,w,expected,locked_motion):
     shutil.copyfile(request,isolated/"request.json")
     raw=isolated/"staging/asset.glb"
     receipt=restore_2012(original,raw,budget)
-    (loc/"archive-source.json").write_text(json.dumps(receipt,indent=2,sort_keys=True)+"\\n")
+    (loc/"archive-source.json").write_text(json.dumps(receipt,indent=2,sort_keys=True)+"\n")
     native=loc/"recovered-native"
     row=qualify(SimpleNamespace(**vars(args),layout="connected"),raw,
         w/"intelligent-0-1/a-raw.glb",native,1,w/"level1/editor/editor-a.png")
