@@ -1,0 +1,41 @@
+    var count:=0;var source_bytes:=0;var minimal_bytes:=0
+    diagnostic.set_shader_parameter("mode",0)
+    for scale in [1,2,4]:
+        cam.size=bounds.size.z*.9*float(scale)
+        for v in range(3):
+            cam.position=bounds.get_center()+offsets[v];cam.look_at(bounds.get_center())
+            for mode in ["mask","full","minimal"]:
+                for q in res.parts:
+                    var part:MeshInstance3D=q.node
+                    part.mesh=q.candidate;part.material_override=null
+                    if mode!="mask":
+                        var mesh:=full_identity(q.candidate,23) if mode=="full" else Identity.identity_mesh(q.candidate,23)
+                        if mesh==null:quit(41);return
+                        if mode=="full":source_bytes+=Identity.payload(mesh)
+                        else:minimal_bytes+=Identity.payload(mesh);count+=1
+                        part.mesh=mesh;part.material_override=diagnostic
+                    else:
+                        for i in range(q.candidate.get_surface_count()):
+                            var mat:ShaderMaterial=q.candidate.surface_get_material(i)
+                            mat.set_shader_parameter("mask_mode",true)
+                for k in range(4):await process_frame
+                await RenderingServer.frame_post_draw
+                if root.get_texture().get_image().save_png(args[2].path_join("s%d-v%d-%s.png"%[scale,v,mode]))!=OK:quit(39);return
+                for q in res.parts:q.node.mesh=q.candidate;q.node.material_override=null
+    Adapter.restore(res.parts)
+    if Adapter.snapshot(car)!=res.hierarchy:quit(11);return
+    if minimal_bytes>=source_bytes:quit(42);return
+    print("AGL033R13_PAYLOAD_FIXTURE ",JSON.stringify({"copies":count,"source_bytes":source_bytes,"minimal_bytes":minimal_bytes,"hierarchy_unchanged":true,"scope":"single-model diagnostic, no GPU memory claim"}))
+    quit()
+
+func full_identity(src:ArrayMesh,id:int)->ArrayMesh:
+    var dst:=ArrayMesh.new()
+    for i in range(src.get_surface_count()):
+        var ar:Array=src.surface_get_arrays(i)
+        var aux:PackedFloat32Array=ar[Mesh.ARRAY_CUSTOM0]
+        for j in range(aux.size()/4):aux[4*j+2]=float(id)
+        ar[Mesh.ARRAY_CUSTOM0]=aux
+        dst.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,ar,[],{},(Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT) | (Mesh.ARRAY_CUSTOM_R_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM1_SHIFT))
+        var actual:Array=dst.surface_get_arrays(i)
+        if actual[Mesh.ARRAY_CUSTOM0]!=aux or actual[Mesh.ARRAY_VERTEX]!=ar[Mesh.ARRAY_VERTEX] or actual[Mesh.ARRAY_INDEX]!=ar[Mesh.ARRAY_INDEX]:return null
+    return dst
