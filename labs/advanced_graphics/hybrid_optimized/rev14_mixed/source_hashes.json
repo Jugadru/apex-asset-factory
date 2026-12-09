@@ -1,0 +1,12 @@
+{
+  "native/indexed_cache_audit_adapter.gd": "e3186a3e2d192386af27330f60da443ac8a3847d29b218dee6525f0d529255e9",
+  "native/separable_cached.gdshader": "1181055aa5967be3fd003449986b48389f2f476d4aeb8594b1eccab9901b78f8",
+  "native/car_id_aligned.gdshader": "a105994aa599bcf5b723ece4a1bd2f83ec77da6116f59c34aeda5d13b50481d1",
+  "native/directional_diagnostic.gdshader": "ceb9e01dcda35db12af833d3aa6a50fc6ccc8836f2ba9eaff35bfd4954feafbb",
+  "native/directional_bank.gd": "6650d59ee2bc894e19be324037cc7430b32314b25ca7c2ce8850fc7f23f5d4f0",
+  "native/mixed_pool_fast_40_scene.gd": "399bafd407f9b41a1569cca607b97a99cfcb62673089ad9d8a66173b4d152812",
+  "native/reflection_probe_scene.gd": "4930bf751740e25ce96b75db83eb2cbec2e997d8721594f574bab4b3695894be",
+  "native/mixed_lazy_40_scene.gd": "0a927e89a70fb7bbdab52fc0edecc1090938e3f78560c64254cedd0e311fd3c6",
+  "prepare_local.py": "0f985aa37e971c0fa063c164c37580fdd4f58239be511283fd1bb194b3ff4f21",
+  "mixed_ci.py": "d595ac4789bac94c1295ff8c02e80474604d780d11b79f60262b9e64fe7dbe18"
+}
